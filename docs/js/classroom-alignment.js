@@ -41,6 +41,10 @@ const CLASSROOM_TEMPLATE_STANDARDS = {
     // into major groups (SC.3.L.15.1), whatever the subject feels like.
     'id-snapshot':         ['SC.K.N.1.2', 'SC.1.L.14.1', 'VA.4.C.1.2'],
     'clip-which-bird':     ['SC.K.N.1.2', 'SC.1.L.14.1', 'SC.1.N.1.2'],
+    // A recording from the feeder's own microphone: observing with the sense of
+    // hearing (K-2), and naming the bird from what was heard is inference from
+    // observation (3-5).
+    'song-which-bird':     ['SC.K.N.1.2', 'SC.1.L.14.1', 'SC.3.N.1.6'],
     'which-bird-is-color': ['SC.1.N.1.2', 'VA.1.O.1.1'],
     'what-color-is':       ['SC.1.N.1.2', 'VA.1.O.1.1'],
     'spot-the-feature':    ['SC.1.N.1.2', 'SC.K.L.14.3'],

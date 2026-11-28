@@ -111,7 +111,15 @@ as $$
      order by l.issued_at desc;
 $$;
 
-grant execute on function license_lookup_by_email(text) to anon;
+-- service_role ONLY. This used to be granted to anon (and PUBLIC held it by
+-- default), so anyone with the public site key could skip the license-lookup
+-- edge function and its magic-link check, call this directly with any email,
+-- and get that customer's keys and name. Closed 2026-11-28. The edge function
+-- calls it with the service role, so the portal is unaffected.
+revoke all on function license_lookup_by_email(text) from public;
+revoke all on function license_lookup_by_email(text) from anon;
+revoke all on function license_lookup_by_email(text) from authenticated;
+grant execute on function license_lookup_by_email(text) to service_role;
 
 -- ────────────────────────────────────────────────────────────────────────────
 -- record_manual_license: admin-only. Registers a key that was minted OUTSIDE

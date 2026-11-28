@@ -248,6 +248,8 @@ const ES_ENGLISH_ONLY_PREFIX = ['lang-', 'sound-'];
 const ES_PROMPTS = {
     'id-snapshot':        [/^Which bird came to our feeder\?$/, () => '¿Qué pájaro vino a nuestro comedero?'],
     'clip-which-bird':    [/^Watch the video\. Which bird is it\?$/, () => 'Mira el video. ¿Qué pájaro es?'],
+    'song-which-bird':    [/^(?:Listen! Which bird is singing\?|Listen to this recording from (.+)\. Which bird is it\?)$/,
+                           m => m[1] ? `Escucha esta grabación de ${m[1]}. ¿Qué pájaro es?` : '¡Escucha! ¿Qué pájaro está cantando?'],
     'which-bird-is-color':[/^Which of these birds is (.+)\?$/, m => ES_COLORS[m[1]] ? `¿Cuál de estos pájaros es ${ES_COLORS[m[1]]}?` : null],
     'what-color-is':      [/^What color is an? (.+)\?$/, m => `¿De qué color es ${esArt(m[1])}?`],
     'spot-the-feature':   [/^Which bird has (.+)\?$/, m => ES_FEATURES[m[1]] ? `¿Qué pájaro tiene ${ES_FEATURES[m[1]]}?` : null],

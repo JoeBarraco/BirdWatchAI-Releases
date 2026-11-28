@@ -124,7 +124,8 @@ function renderBirdOfTheDay(detections) {
         [best.rarity, best.feeders?.display_name, best.zip_code].filter(Boolean).join(' · ');
 
     const img = document.getElementById('botd-img');
-    if (best.image_url) { img.src = best.image_url; img.alt = best.species || ''; img.style.display = ''; }
+    // A photo of the bird, not a heard bird's spectrogram.
+    if (birdPhotoUrl(best)) { img.src = best.image_url; img.alt = best.species || ''; img.style.display = ''; }
     else                { img.style.display = 'none'; }
 
     document.getElementById('botd-banner').classList.add('visible');
@@ -260,6 +261,13 @@ function openDetailModal(id) {
     const img = document.getElementById('detail-img');
     if (d.image_url) { img.src = d.image_url; img.alt = d.species; img.style.display = ''; }
     else img.style.display = 'none';
+
+    // A heard bird: its picture above is the spectrogram; this is the song.
+    const audio = document.getElementById('detail-audio');
+    if (audio) {
+        if (isHeardDetection(d) && d.audio_url) { audio.src = d.audio_url; audio.style.display = ''; }
+        else { audio.pause(); audio.removeAttribute('src'); audio.style.display = 'none'; }
+    }
 
     const rarityClass = d.rarity ? 'rarity-' + d.rarity.toLowerCase().replace(/\s+/g, '-') : '';
     document.getElementById('detail-title').innerHTML =

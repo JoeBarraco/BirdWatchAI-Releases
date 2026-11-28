@@ -596,7 +596,7 @@ function buildGalleryData() {
             speciesMap[d.species] = { species: d.species, photos: [], lastSeen: d.detected_at, rarity: d.rarity };
         }
         const entry = speciesMap[d.species];
-        if (d.image_url) entry.photos.push({ id: d.id, url: d.image_url, date: d.detected_at, species: d.species });
+        if (birdPhotoUrl(d)) entry.photos.push({ id: d.id, url: d.image_url, date: d.detected_at, species: d.species });
         if (d.detected_at > entry.lastSeen) entry.lastSeen = d.detected_at;
         // Keep highest rarity
         if (!entry.rarity && d.rarity) entry.rarity = d.rarity;
@@ -927,7 +927,7 @@ function refreshSlideshowPhotos() {
         // Species-specific slideshow — only include photos of that species
         const visible = applyClientFilters(allDetections);
         newPhotos = visible
-            .filter(d => d.species === slideshowFilterSpecies && d.image_url)
+            .filter(d => d.species === slideshowFilterSpecies && birdPhotoUrl(d))
             .map(d => ({ id: d.id, url: d.image_url, date: d.detected_at, species: d.species }));
         if (!newPhotos.length) return;
     } else if (sort === 'liked') {
@@ -1015,7 +1015,7 @@ carouselModal.addEventListener('click', e => { if (e.target === carouselModal) c
 
 function openCarousel(species) {
     if (!species) return;
-    const photos = allDetections.filter(d => d.species === species && d.image_url);
+    const photos = allDetections.filter(d => d.species === species && birdPhotoUrl(d));
     document.getElementById('carousel-title').textContent = `📸 ${species} — ${photos.length} photo${photos.length !== 1 ? 's' : ''}`;
     const grid = document.getElementById('carousel-grid');
     if (!photos.length) {

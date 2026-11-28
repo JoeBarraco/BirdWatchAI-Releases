@@ -249,6 +249,21 @@ function isBirdDetection(d) {
     return !d || d.is_bird !== false;
 }
 
+// A bird identified by its song ("Listen for birdsong", server 0.5.477+; supabase/
+// setup-community-heard.sql). Its image_url is a spectrogram of the song, not a photo, and
+// audio_url is the recording. It is a bird — it counts in Stats and life lists like any other —
+// but anything that shows bird PHOTOS (Gallery, slideshow, carousel, map thumbnails, Bird of the
+// Day, classroom photo questions) must leave its picture out: use birdPhotoUrl().
+function isHeardDetection(d) {
+    return !!d && d.is_heard === true;
+}
+
+// The row's photo of the bird, or null when it has none — including a heard bird, whose picture
+// is a spectrogram.
+function birdPhotoUrl(d) {
+    return d && !isHeardDetection(d) ? (d.image_url || null) : null;
+}
+
 function applyClientFilters(data) {
     const { feeder, zip, coords, radiusMiles, species, rarity, search, favoritesOnly } = getFilters();
     // Pre-build the feederId → GPS index once per call so "Near me" can fall

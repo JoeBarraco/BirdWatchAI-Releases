@@ -1606,6 +1606,7 @@ async function loadClassroomData(room) {
               // and a squirrel turning up as the answer to "which bird came most?" would be
               // wrong in front of a class.
               + `&is_bird=eq.true`
+              + `&is_heard=eq.false`   // seen birds: a heard one didn't visit, and its picture is a spectrogram
               + `&detected_at=gte.${encodeURIComponent(since)}`
               + `&order=detected_at.desc`;
 
@@ -1619,6 +1620,18 @@ async function loadClassroomData(room) {
     // waits no longer than its slowest read rather than the sum of them.
     const yearPending = cmWantsYear(room)
         ? cmFetchYear(ids) : Promise.resolve(null);
+
+    // Heard birds — identified by their song by the feeder's microphone — with a recording.
+    // Kept out of `rows` (see the is_heard filter above) and read separately: they feed only the
+    // "who's singing?" questions, never the counts, charts or photos. A backend without the
+    // is_heard column (supabase/setup-community-heard.sql) fails this read, and the song
+    // questions simply sit out.
+    const songsPending = fetchAllRows(`${SUPABASE_URL}/rest/v1/community_detections`
+              + `?select=id,feeder_id,species,confidence,detected_at,image_url,audio_url`
+              + `&feeder_id=in.(${ids.join(',')})`
+              + `&is_heard=eq.true&audio_url=not.is.null`
+              + `&detected_at=gte.${encodeURIComponent(since)}`
+              + `&order=detected_at.desc`, hasAuthSession()).catch(() => null);
 
     let rows = [];
     try {
@@ -1698,6 +1711,21 @@ async function loadClassroomData(room) {
     // read failed, and every year template treats null as "sit this one out".
     const yearRoll = await yearPending;
 
+    // The recordings, signed like the photos (a private school feeder's are private:// markers),
+    // then handed to each summary as s.songs: clearest first, same as s.snapshots.
+    const songs = (await songsPending || []).filter(r => r && r.audio_url);
+    if (songs.length && typeof signPrivateMedia === 'function') {
+        try { await signPrivateMedia(songs); } catch { /* unsigned ones are dropped below */ }
+    }
+    const playable = songs.filter(r => r.audio_url && !isPrivateMedia(r.audio_url))
+                          .sort((a, b) => cmConfPct(b) - cmConfPct(a));
+    const songsOf = id => playable.filter(r => r.feeder_id === id);
+    [home, ...partners, ...each].filter(Boolean).forEach(x => { x.songs = songsOf(x.feederId); });
+    if (pooled) {
+        pooled.songs = playable;
+        (pooled.feeders || []).forEach(f => { f.songs = songsOf(f.feederId); });
+    }
+
     return { home, partners, all: [home, ...partners].filter(Boolean), each, pooled, scope,
              longRows, yearRoll };
 }
@@ -1765,6 +1793,7 @@ async function cmFetchMonthRows(ids, untilIso) {
               + `?select=feeder_id,species,detected_at`
               + `&feeder_id=in.(${ids.join(',')})`
               + `&is_bird=eq.true`   // birds only, as above
+              + `&is_heard=eq.false`   // seen birds: a heard one didn't visit, and its picture is a spectrogram
               + `&detected_at=gte.${encodeURIComponent(from)}`
               + `&detected_at=lt.${encodeURIComponent(untilIso)}`
               + `&order=detected_at.desc`;
@@ -2119,6 +2148,8 @@ function cmWindow(src, days) {
     const cutoff = Date.now() - days * 86400000;
     const rows = src.rows.filter(r => new Date(r.detected_at).getTime() >= cutoff);
     const out  = cmSummarize(src.feederId, src.name, rows, src.isHome, days);
+    // The recordings aren't in rows (they are heard, not seen), so carry them across too.
+    out.songs = (src.songs || []).filter(r => new Date(r.detected_at).getTime() >= cutoff);
 
     // Carry the pool flags across. Without this a narrowed pool looks like
     // an ordinary single feeder, and every question that checks isPool —
@@ -3198,7 +3229,11 @@ function classroomSoundHtml(q, revealed) {
     // "what does a cardinal sound like?" it is the answer.
     if (q.sound_on_reveal && !revealed) return '';
 
-    const credit = s.artist
+    // A feeder's own recording (a heard bird) credits the feeder; the library's recordings
+    // credit their author and licence, as CC BY / BY-SA require.
+    const credit = s.recordedAt
+        ? `<p class="classroom-shot-credit">Recorded by the microphone at ${esc(s.recordedAt)}</p>`
+        : s.artist
         ? `<p class="classroom-shot-credit">${esc(s.artist)}${
               s.licence ? ' / ' + esc(s.licence) : ''} · Wikimedia Commons</p>`
         : '';
@@ -4593,6 +4628,48 @@ const CLASSROOM_TEMPLATES = [
                    + ` at ${when.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}.`,
             fact: speciesFact(clip.species, band),
             detection_id: clip.id,
+        };
+    },
+},
+
+// A recording from the feeder's own microphone. A heard bird ("Listen for
+// birdsong" on the feeder) comes with its song and a spectrogram of it; the song
+// is the question and the spectrogram is the reveal, "here is what that sounded
+// like". Only clear recordings (CM_CONF_LABEL, like photos), and the feeder's own
+// birds as distractors first, so the class has to listen rather than guess.
+{
+    id: 'song-which-bird',
+    category: 'identification',
+    title: 'Who is singing?',
+    bands: ['k-2', '3-5', '6-8'],
+    build({ s, band, rng, feeder }) {
+        const good = (s.songs || []).filter(r => cmConfPct(r) >= CM_CONF_LABEL);
+        if (!good.length) return null;
+        const song = cmShuffle(good.slice(0, 6), rng)[0];
+
+        const others = s.species.map(x => x.species).filter(sp => sp !== song.species);
+        const want   = band === 'k-2' ? 2 : 3;
+        const pool   = cmShuffle(others, rng).concat(
+            cmShuffle(COMMON_FEEDER_SPECIES.filter(
+                sp => sp !== song.species && !others.includes(sp)), rng));
+        const built  = cmChoices(song.species, pool.slice(0, want), rng);
+        if (!built) return null;
+
+        const when = new Date(song.detected_at);
+        return {
+            prompt: band === 'k-2' ? 'Listen! Which bird is singing?'
+                                   : `Listen to this recording from ${feeder}. Which bird is it?`,
+            ...built,
+            sound: { file: song.audio_url, recordedAt: feeder },
+            // The spectrogram names the bird in its caption, so it waits for the reveal.
+            image: song.image_url ? { url: song.image_url, detection_id: song.id } : undefined,
+            image_on_reveal: true,
+            explain: `${song.species}, heard by the microphone at ${feeder} on `
+                   + `${when.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })}`
+                   + ` at ${when.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}. `
+                   + 'The picture is the song drawn out: time runs left to right, and higher notes are higher up.',
+            fact: speciesFact(song.species, band),
+            detection_id: song.id,
         };
     },
 },
@@ -12014,6 +12091,7 @@ function cmFetchPhotoWeek(feederId, at) {
                   + `?select=feeder_id,species,detected_at,image_url,confidence`
                   + `&feeder_id=eq.${encodeURIComponent(feederId)}`
                   + `&is_bird=eq.true`   // birds only: lessons are about birds
+                  + `&is_heard=eq.false`   // seen birds: a heard one didn't visit, and its picture is a spectrogram
                   + `&detected_at=gte.${encodeURIComponent(from.toISOString())}`
                   + `&detected_at=lt.${encodeURIComponent(to.toISOString())}`
                   + `&order=detected_at.desc`;
@@ -15584,6 +15662,9 @@ function cmReviewType(q) {
                 : q.geo ? 'map'
                 : q.video && q.video.url ? 'clip'
                 : q.chart ? 'chart'
+                // A song question's picture (its spectrogram) only appears on the reveal;
+                // what the class was given to work from was the recording.
+                : q.sound && q.image_on_reveal ? 'sound'
                 : q.image ? 'photo'
                 : q.map ? 'map'
                 : q.sound ? 'sound'
@@ -17309,6 +17390,7 @@ async function deleteClassroom(id) {
 async function cmCountDetections(feederId, fromIso, toIso) {
     const url = `${SUPABASE_URL}/rest/v1/community_detections?select=id`
               + `&is_bird=eq.true`   // predictions are about birds
+              + `&is_heard=eq.false`   // seen birds: a heard one didn't visit, and its picture is a spectrogram
               + `&feeder_id=eq.${feederId}`
               + `&detected_at=gte.${encodeURIComponent(fromIso)}`
               + `&detected_at=lt.${encodeURIComponent(toIso)}&limit=1`;

@@ -207,7 +207,8 @@ function renderFeed() {
                     <span class="species-link" data-species="${esc(d.species)}" style="cursor:pointer;text-decoration:underline dotted;">${esc(d.species)}</span>${d.rarity
                         ? ` <span class="${rarityClass}">· ${esc(d.rarity)}</span>` : ''}${isFirst
                         ? ' <span class="badge-first-season">🌱 First of Season</span>' : ''}${isBirdDetection(d)
-                        ? '' : ' <span class="badge-visitor" title="Not a bird: a visitor identified by the feeder">🐾 Visitor</span>'}
+                        ? '' : ' <span class="badge-visitor" title="Not a bird: a visitor identified by the feeder">🐾 Visitor</span>'}${isHeardDetection(d)
+                        ? ' <span class="badge-heard" title="Identified by its song. The picture is a spectrogram of the song.">🎵 Heard</span>' : ''}
                 </div>
                 <div class="card-meta">
                     ${d.feeders?.display_name ? `<span class="card-feeder">${feederMark(d.feeders)} ${esc(d.feeders.display_name)}</span>` : ''}${formatLocationChip(d)}
@@ -216,6 +217,7 @@ function renderFeed() {
                     <span class="card-meta-item">🕐 ${fmtDetectedAt(d.detected_at)}</span>${d.temperature != null
                         ? `<span class="card-meta-item">🌡️ ${d.temperature}°F</span>` : ''}
                 </div>
+                ${isHeardDetection(d) && d.audio_url ? `<audio class="card-audio" controls preload="none" src="${esc(d.audio_url)}" aria-label="${esc(d.species)} song"></audio>` : ''}
             </div>
             <div class="card-side">
                 ${lifeListBtn}
@@ -465,7 +467,7 @@ async function renderMap() {
                 locSpecies[fullKey] = { lat: pt.lat, lng: pt.lng, species: sp, count: 0, images: [] };
             }
             locSpecies[fullKey].count++;
-            if (d.image_url) locSpecies[fullKey].images.push(d.image_url);
+            if (birdPhotoUrl(d)) locSpecies[fullKey].images.push(birdPhotoUrl(d));
         }
 
         // ② Zip-only detections — fall back to geocoding
@@ -491,7 +493,7 @@ async function renderMap() {
                         locSpecies[fullKey] = { lat: coords[i].lat, lng: coords[i].lng, species: sp, count: 0, images: [] };
                     }
                     locSpecies[fullKey].count++;
-                    if (d.image_url) locSpecies[fullKey].images.push(d.image_url);
+                    if (birdPhotoUrl(d)) locSpecies[fullKey].images.push(birdPhotoUrl(d));
                 }
             });
         }

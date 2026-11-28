@@ -1462,6 +1462,7 @@ async function signPrivateMedia(detections) {
     for (const d of detections) {
         if (isPrivateMedia(d.image_url)) wanted.add(d.image_url);
         if (isPrivateMedia(d.video_url)) wanted.add(d.video_url);
+        if (isPrivateMedia(d.audio_url)) wanted.add(d.audio_url);   // a heard bird's song
         // A private feeder's logo is a marker like its photos. Many rows share
         // one feeder, so this is a handful of distinct markers however long the
         // feed is, and the Set collapses them to one signing request.
@@ -1476,6 +1477,7 @@ async function signPrivateMedia(detections) {
         for (const d of detections) {
             if (isPrivateMedia(d.image_url)) d.image_url = null;
             if (isPrivateMedia(d.video_url)) d.video_url = null;
+            if (isPrivateMedia(d.audio_url)) d.audio_url = null;
             if (isPrivateMedia(d.feeders?.logo_url)) d.feeders.logo_url = null;
         }
         return;
@@ -1538,6 +1540,10 @@ async function signPrivateMedia(detections) {
         if (isPrivateMedia(d.video_url)) {
             const hit = signedUrlCache.get(d.video_url);
             d.video_url = hit && hit.expiresAt > now ? hit.url : null;
+        }
+        if (isPrivateMedia(d.audio_url)) {
+            const hit = signedUrlCache.get(d.audio_url);
+            d.audio_url = hit && hit.expiresAt > now ? hit.url : null;
         }
         if (isPrivateMedia(d.feeders?.logo_url)) {
             const hit = signedUrlCache.get(d.feeders.logo_url);
