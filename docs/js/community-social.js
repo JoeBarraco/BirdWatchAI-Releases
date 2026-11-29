@@ -1501,6 +1501,34 @@ function closeAIPanel() {
     document.body.style.overflow = '';
 }
 
+// Wikipedia page-summary pictures for heard birds no feeder has photographed (heardExampleHtml in
+// community-views.js). Same source as the Web panel below. One lookup per species per visit;
+// a species without a picture stays hidden rather than showing a broken image.
+const wikiThumbCache = new Map();
+function wikiThumb(species) {
+    if (!wikiThumbCache.has(species)) {
+        const title = species.replace(/’/g, "'");
+        wikiThumbCache.set(species,
+            fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`)
+                .then(r => (r.ok ? r.json() : null))
+                .then(d => (d && d.thumbnail && d.thumbnail.source) || null)
+                .catch(() => null));
+    }
+    return wikiThumbCache.get(species);
+}
+function fillWikiPhotos(root) {
+    (root || document).querySelectorAll('img[data-wiki-photo]:not([data-wiki-done])').forEach(img => {
+        img.setAttribute('data-wiki-done', '1');
+        wikiThumb(img.getAttribute('data-wiki-photo')).then(url => {
+            if (!url || !img.isConnected) return;
+            img.src = url;
+            img.hidden = false;
+            const credit = img.parentElement && img.parentElement.querySelector('[data-wiki-credit]');
+            if (credit) credit.hidden = false;
+        });
+    });
+}
+
 async function fetchSpeciesSummary(species) {
     // Build quick links section immediately
     const linksHtml = `

@@ -218,6 +218,7 @@ function renderFeed() {
                         ? `<span class="card-meta-item">🌡️ ${d.temperature}°F</span>` : ''}
                 </div>
                 ${isHeardDetection(d) && d.audio_url ? `<audio class="card-audio" controls preload="none" src="${esc(d.audio_url)}" aria-label="${esc(d.species)} song"></audio>` : ''}
+                ${isHeardDetection(d) ? heardExampleHtml(d) : ''}
             </div>
             <div class="card-side">
                 ${lifeListBtn}
@@ -238,6 +239,27 @@ function renderFeed() {
             </div>
         </div>`;
     }).join('');
+    // Heard birds nobody has photographed: their Wikipedia picture (community-social.js).
+    if (typeof fillWikiPhotos === 'function') fillWikiPhotos(document.getElementById('feed-view'));
+}
+
+// What a heard bird looks like, beside the picture of its song: the clearest community photo of
+// the species from any feeder, or, when nobody has photographed it, Wikipedia's (fillWikiPhotos
+// swaps it in and reveals the credit link). Owls usually take the second path.
+function heardExampleHtml(d) {
+    let best = null;
+    for (const x of allDetections) {
+        if (x.species !== d.species || !birdPhotoUrl(x)) continue;
+        if (!best || (x.confidence || 0) > (best.confidence || 0)) best = x;
+    }
+    if (best) {
+        const where = best.feeders?.display_name ? ` at ${esc(best.feeders.display_name)}` : '';
+        return `<div class="heard-example"><img class="heard-example-img" src="${esc(best.image_url)}" alt="${esc(d.species)}" loading="lazy">`
+             + `<span class="heard-example-note">What it looks like · seen${where}</span></div>`;
+    }
+    const wiki = 'https://en.wikipedia.org/wiki/' + encodeURIComponent(d.species.replace(/’/g, "'").replace(/ /g, '_'));
+    return `<div class="heard-example"><img class="heard-example-img" data-wiki-photo="${esc(d.species)}" alt="${esc(d.species)}" hidden>`
+         + `<a class="heard-example-note" data-wiki-credit href="${wiki}" target="_blank" rel="noopener" hidden>What it looks like · photo from Wikipedia</a></div>`;
 }
 
 // ── Map layer toggle ─────────────────────────────────────
