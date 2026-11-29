@@ -110,7 +110,7 @@ ipcMain.handle('auth-signout', async () => {
 ipcMain.handle('list-feeders', async () => {
     const { SUPABASE_URL } = require('./lib/supabase');
     const url = `${SUPABASE_URL}/rest/v1/community_detections` +
-        `?select=feeders(display_name)&image_url=not.is.null` +
+        `?select=feeders(display_name)&image_url=not.is.null&is_heard=not.is.true` +
         `&order=detected_at.desc&limit=2000`;
     const res = await fetch(url, { headers: await auth.headers() });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);

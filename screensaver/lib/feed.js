@@ -138,6 +138,12 @@ function currentSelect() {
     return `${BASE_SELECT},${feederSelect}`;
 }
 
+// Heard birds (identified by song) carry a spectrogram in image_url, not a photo, so the
+// screensaver leaves them out. "not.is.true" keeps rows from before the column existed (null).
+// Like logo_url, an older backend may not have is_heard yet: on 42703 the filter is dropped for
+// the life of the process rather than taking the feed down.
+let heardFilter = '&is_heard=not.is.true';
+
 // Resolve the saved feeder display names to ids. Filtering server-side on uuid
 // keeps the fallback query honest: with a client-side name filter, a 500-row
 // page could easily contain nothing from the selected feeder and look like
@@ -180,7 +186,7 @@ async function queryDetections({ since, until, feederIds, limit, offset, order, 
     const build = (select) => {
         let url = `${SUPABASE_URL}/rest/v1/community_detections` +
             `?select=${select}` +
-            `&image_url=not.is.null` +
+            `&image_url=not.is.null` + heardFilter +
             `&order=detected_at.${order === 'asc' ? 'asc' : 'desc'}` +
             `&limit=${limit || ROW_LIMIT}`;
 
@@ -197,13 +203,20 @@ async function queryDetections({ since, until, feederIds, limit, offset, order, 
 
     // 42703 is "column does not exist". Only that specific failure is worth a
     // retry — anything else (auth, network, a real query error) should surface.
-    if (res.status === 400 && feederSelect !== FEEDER_SELECT_FALLBACK) {
+    // Each retry drops one optional column (is_heard first, then logo_url), so a backend missing
+    // both still gets a working query on the third try.
+    for (let attempt = 0; attempt < 2 && res.status === 400; attempt++) {
         const body = await res.clone().json().catch(() => null);
-        if (body && body.code === '42703') {
+        if (!body || body.code !== '42703') break;
+        const msg = String(body.message || '');
+        if (heardFilter && (msg.includes('is_heard') || feederSelect === FEEDER_SELECT_FALLBACK)) {
+            console.warn('[feed] backend has no is_heard; heard birds cannot be filtered out.');
+            heardFilter = '';
+        } else if (feederSelect !== FEEDER_SELECT_FALLBACK) {
             console.warn('[feed] backend has no feeders.logo_url; continuing without logos.');
             feederSelect = FEEDER_SELECT_FALLBACK;
-            res = await fetch(build(currentSelect()), { headers });
-        }
+        } else break;
+        res = await fetch(build(currentSelect()), { headers });
     }
 
     if (!res.ok) throw new Error(`Feed query failed (HTTP ${res.status})`);
