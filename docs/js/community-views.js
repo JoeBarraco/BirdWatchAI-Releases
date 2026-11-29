@@ -670,6 +670,13 @@ function switchView(view, btn) {
     document.getElementById('stats-view').style.display   = view === 'stats'   ? 'block' : 'none';
     document.getElementById('feeders-view').style.display = view === 'feeders' ? 'block' : 'none';
 
+    // Gallery has no heard birds, so its Type filter drops the two birdsong choices.
+    if (typeof updateKindFilterForView === 'function') {
+        const before = document.getElementById('kind-filter')?.value;
+        updateKindFilterForView(view);
+        if (document.getElementById('kind-filter')?.value !== before) syncKindFilterToUrl();
+    }
+
     // Stop likes polling when leaving stats view
     if (view !== 'stats') stopLikesPoll();
     // Stop feeder auto-refresh when leaving feeders view

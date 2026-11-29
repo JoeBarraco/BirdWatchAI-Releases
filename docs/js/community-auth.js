@@ -3,6 +3,13 @@
 // ?feeder=Name  → pre-select that feeder in the dropdown
 (function handleUrlParams() {
     const params = new URLSearchParams(location.search);
+    // ?kind=birds|camera|heard|animals → the Type filter (same values as the server's History
+    // page). Set before the first loadFeed() below, so the first fetch is already filtered.
+    const kindSel = document.getElementById('kind-filter');
+    if (kindSel && params.has('kind')) {
+        kindSel.value = normalizeKind(params.get('kind'));
+        syncKindFilterToUrl();   // rewrites an old ?kind=seen as ?kind=camera
+    }
     const feeder = params.get('feeder');
     if (feeder) {
         // Wait for feeder dropdown to be populated, then select
@@ -44,7 +51,7 @@ async function handleSharedId() {
         selectedSpecies = '';
         document.getElementById('species-filter').value = '';
         document.getElementById('rarity-filter').value  = '';
-        if (document.getElementById('kind-filter')) document.getElementById('kind-filter').value = '';
+        if (document.getElementById('kind-filter')) document.getElementById('kind-filter').value = ''; syncKindFilterToUrl();
         document.getElementById('feeder-filter').value  = '';
         document.getElementById('zip-filter').value     = '';
         favoritesOnly = false;

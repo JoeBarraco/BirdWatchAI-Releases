@@ -265,13 +265,53 @@ function birdPhotoUrl(d) {
     return d && !isHeardDetection(d) ? (d.image_url || null) : null;
 }
 
-// The Type filter: birds seen on camera, birds heard by their song, or non-bird visitors.
+// The Type filter. Same five choices, values and order as the BirdWatchAI server's History page
+// (birdwatchai-server History.razor), so ?kind= links work on both:
+//   ""        everything            "birds"   every bird, seen and heard
+//   "camera"  birds the camera saw (no heard birds, no visitors)
+//   "heard"   birdsong              "animals" non-bird visitors
 // Also pushed down to PostgREST (serverFilterParams); this keeps rows already in memory honest.
 function matchesKind(d, kind) {
+    if (kind === 'birds')   return isBirdDetection(d);
+    if (kind === 'camera')  return isBirdDetection(d) && !isHeardDetection(d);
     if (kind === 'heard')   return isHeardDetection(d);
     if (kind === 'animals') return !isBirdDetection(d);
-    if (kind === 'seen')    return isBirdDetection(d) && !isHeardDetection(d);
     return true;
+}
+
+// A ?kind= value as the dropdown knows it. "seen" was this filter's name for "camera" before
+// Nov 2026; anything unknown means everything.
+function normalizeKind(kind) {
+    if (kind === 'seen') return 'camera';
+    return ['birds', 'camera', 'heard', 'animals'].includes(kind) ? kind : '';
+}
+
+// The Gallery shows photos only, so it never has heard birds. There the Type filter offers just
+// All / Birds / Non-bird visitors, like the server's Gallery, and "Birds on camera" is the same
+// thing as "Birds". Called by switchView on every tab change.
+function updateKindFilterForView(view) {
+    const sel = document.getElementById('kind-filter');
+    if (!sel) return;
+    const gallery = view === 'gallery';
+    for (const opt of sel.options) {
+        if (opt.value === 'camera' || opt.value === 'heard') {
+            opt.hidden = gallery;
+            opt.disabled = gallery;
+        }
+    }
+    if (gallery && sel.value === 'camera') sel.value = 'birds';
+    if (gallery && sel.value === 'heard')  sel.value = '';
+}
+
+/** Mirror the Type filter into ?kind= without a new history entry, so the view can be bookmarked. */
+function syncKindFilterToUrl() {
+    try {
+        const kind = document.getElementById('kind-filter')?.value || '';
+        const url = new URL(location.href);
+        if (kind) url.searchParams.set('kind', kind);
+        else      url.searchParams.delete('kind');
+        history.replaceState(null, '', url.toString());
+    } catch { /* ignore */ }
 }
 
 function applyClientFilters(data) {
@@ -391,9 +431,10 @@ function serverFilterParams() {
     if (selectedSpecies) params += `&species=eq.${encodeURIComponent(selectedSpecies)}`;
     if (rarity)          params += `&rarity=eq.${encodeURIComponent(rarity)}`;
     // Type: is_heard / is_bird (setup-community-heard.sql, setup-community-visitors.sql).
+    if (kind === 'birds')   params += '&is_bird=eq.true';
+    if (kind === 'camera')  params += '&is_bird=eq.true&is_heard=eq.false';
     if (kind === 'heard')   params += '&is_heard=eq.true';
     if (kind === 'animals') params += '&is_bird=eq.false';
-    if (kind === 'seen')    params += '&is_bird=eq.true&is_heard=eq.false';
     if (feeder)          params += `&feeders.display_name=eq.${encodeURIComponent(feeder)}`;
     return { params, feederScoped: !!feeder };
 }
