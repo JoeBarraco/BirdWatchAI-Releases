@@ -287,9 +287,10 @@ document.getElementById('feed-view').addEventListener('click', e => {
     // Species name → photo carousel
     const speciesLink = e.target.closest('.species-link');
     if (speciesLink) { openCarousel(speciesLink.dataset.species); return; }
-    // Card body (not a button/link) → detail modal
+    // Card body (not a control) → detail modal. Controls include the heard-bird song player and
+    // the moderator select checkbox: pressing play or ticking a box must not open the detail view.
     const card = e.target.closest('.card');
-    if (card && !e.target.closest('button, a')) {
+    if (card && !e.target.closest('button, a, input, label, select, audio, video')) {
         openDetailModal(card.dataset.id);
         return;
     }

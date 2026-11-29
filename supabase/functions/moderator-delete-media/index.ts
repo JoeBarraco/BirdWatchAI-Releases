@@ -243,7 +243,7 @@ Deno.serve(async (req) => {
     if (action === 'delete_feeder') {
       const { data: detections, error: listErr } = await supabase
         .from('community_detections')
-        .select('image_url, video_url')
+        .select('image_url, video_url, audio_url')
         .eq('feeder_id', feeder_id);
       if (listErr) {
         return new Response(
@@ -254,6 +254,7 @@ Deno.serve(async (req) => {
       for (const d of (detections ?? [])) {
         await removeStorageFile(d.image_url);
         await removeStorageFile(d.video_url);
+        await removeStorageFile(d.audio_url);   // a heard bird's song (setup-community-heard.sql)
       }
 
       const { data: result, error: rpcErr } = await supabase.rpc('moderator_delete_feeder', {
@@ -308,7 +309,7 @@ Deno.serve(async (req) => {
     // Fetch the detection's current media URLs so we know what to remove
     const { data: detection, error: fetchErr } = await supabase
       .from('community_detections')
-      .select('id, image_url, video_url')
+      .select('id, image_url, video_url, audio_url')
       .eq('id', detection_id)
       .maybeSingle();
 
@@ -405,6 +406,7 @@ Deno.serve(async (req) => {
     if (action === 'delete') {
       await removeStorageFile(detection.image_url);
       await removeStorageFile(detection.video_url);
+      await removeStorageFile(detection.audio_url);   // a heard bird's song
 
       const { error } = await supabase.rpc('moderator_delete_detection', {
         p_token:        token,

@@ -1304,6 +1304,108 @@ async function doModSave() {
     }
 }
 
+// ── Moderator multi-select delete ─────────────────────────
+// "☑ Select" on a card's moderator actions turns on select mode: every card gets a checkbox and a
+// bar pinned to the bottom of the screen deletes the selection in one go, through the same
+// moderator-delete-media edge function as a single delete (so photos, videos and songs leave
+// storage with their rows). Three at a time; whatever fails stays selected for another try.
+let modSelecting = false;
+const modSelected = new Set();
+
+function startModSelect(firstId) {
+    modSelecting = true;
+    modSelected.clear();
+    if (firstId) modSelected.add(String(firstId));
+    renderFeed();
+    renderModSelectBar();
+}
+function stopModSelect() {
+    modSelecting = false;
+    modSelected.clear();
+    renderFeed();
+    renderModSelectBar();
+}
+function toggleModSelect(id, on) {
+    id = String(id);
+    if (on) modSelected.add(id); else modSelected.delete(id);
+    document.querySelector(`.card[data-id="${CSS.escape(id)}"]`)?.classList.toggle('card-mod-selected', on);
+    renderModSelectBar();
+}
+function modSelectAllShown() {
+    document.querySelectorAll('#feed-view .card[data-id]').forEach(c => modSelected.add(c.dataset.id));
+    renderFeed();
+    renderModSelectBar();
+}
+function modSelectHtml(d) {
+    if (!modSelecting || !isModLoggedIn()) return '';
+    const on = modSelected.has(String(d.id));
+    return `<label class="mod-select" title="Select for delete"><input type="checkbox"${on ? ' checked' : ''} `
+         + `onchange="toggleModSelect('${escJs(String(d.id))}', this.checked)" aria-label="Select ${esc(d.species)}"></label>`;
+}
+function renderModSelectBar() {
+    let bar = document.getElementById('mod-select-bar');
+    if (!modSelecting) { if (bar) bar.remove(); return; }
+    if (!bar) {
+        bar = document.createElement('div');
+        bar.id = 'mod-select-bar';
+        bar.setAttribute('role', 'toolbar');
+        document.body.appendChild(bar);
+    }
+    const n = modSelected.size;
+    bar.innerHTML = `<span class="mod-select-count">${n} selected</span>`
+        + `<button onclick="modSelectAllShown()">Select all shown</button>`
+        + `<button onclick="modSelected.clear(); renderFeed(); renderModSelectBar();"${n ? '' : ' disabled'}>Clear</button>`
+        + `<button class="mod-delete-btn" onclick="deleteModSelected()"${n ? '' : ' disabled'}>🗑️ Delete ${n} selected</button>`
+        + `<button onclick="stopModSelect()">Done</button>`;
+}
+
+// One detection through the edge function. Throws on failure.
+async function modDeleteOne(detectionId, token) {
+    const functionsUrl = SUPABASE_URL.replace('.supabase.co', '.supabase.co/functions/v1');
+    const res = await fetch(`${functionsUrl}/moderator-delete-media`, {
+        method: 'POST',
+        headers: { apikey: ANON_KEY, Authorization: `Bearer ${ANON_KEY}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'delete', token, detection_id: detectionId }),
+    });
+    if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || err.message || 'Delete failed');
+    }
+}
+
+async function deleteModSelected() {
+    const ids = [...modSelected];
+    if (!ids.length) return;
+    if (!confirm(`Delete ${ids.length} detection${ids.length === 1 ? '' : 's'}?\nTheir photos, videos and recordings are removed too. This cannot be undone.`)) return;
+    const token = getModToken();
+    const bar = document.getElementById('mod-select-bar');
+    let done = 0, failed = 0, lastErr = null;
+    const queue = ids.slice();
+    async function worker() {
+        while (queue.length) {
+            const id = queue.shift();
+            try {
+                await modDeleteOne(id, token);
+                done++;
+                modSelected.delete(id);
+                allDetections = allDetections.filter(x => String(x.id) !== String(id));
+                if (typeof serverTotal === 'number' && serverTotal > 0) serverTotal--;
+            } catch (err) {
+                failed++; lastErr = err;
+            }
+            if (bar) bar.querySelector('.mod-select-count').textContent = `Deleting… ${done + failed} of ${ids.length}`;
+        }
+    }
+    await Promise.all([worker(), worker(), worker()]);
+    if (typeof invalidateDropdownCache === 'function') invalidateDropdownCache();
+    invalidateModEditSpeciesCache();
+    if (failed && lastErr && handleModSessionError(lastErr)) return;
+    if (!failed) modSelecting = false;
+    renderFeed();
+    renderModSelectBar();
+    showToast(failed ? `Deleted ${done}; ${failed} failed (still selected): ${lastErr?.message || ''}` : `Deleted ${done} detection${done === 1 ? '' : 's'}`);
+}
+
 async function confirmModDelete(detectionId) {
     const d = allDetections.find(x => String(x.id) === String(detectionId));
     if (!d) return;

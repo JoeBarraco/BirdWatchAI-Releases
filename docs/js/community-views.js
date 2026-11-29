@@ -200,7 +200,8 @@ function renderFeed() {
         const reacted   = isReacted(d.id, '❤️');
 
         return `
-        <div class="card${isNew ? ' new' : ''}" data-id="${d.id}">
+        <div class="card${isNew ? ' new' : ''}${typeof modSelected !== 'undefined' && modSelecting && modSelected.has(String(d.id)) ? ' card-mod-selected' : ''}" data-id="${d.id}">
+            ${typeof modSelectHtml === 'function' ? modSelectHtml(d) : ''}
             <div class="card-main">
                 ${d.image_url ? `<img class="card-photo" src="${d.image_url}" alt="${esc(d.species)}" loading="lazy" data-carousel-species="${esc(d.species)}">` : ''}
                 <div class="card-title">
@@ -235,6 +236,7 @@ function renderFeed() {
                 ${isModLoggedIn() ? `<div class="mod-actions">
                     <button onclick="openModEdit('${d.id}')">✏️ Edit</button>
                     <button class="mod-delete-btn" onclick="confirmModDelete('${d.id}')">🗑️ Delete</button>
+                    ${typeof modSelecting === 'undefined' || !modSelecting ? `<button onclick="startModSelect('${d.id}')" title="Select several detections to delete at once">☑ Select</button>` : ''}
                 </div>` : ''}
             </div>
         </div>`;
