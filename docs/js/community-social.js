@@ -9,6 +9,7 @@ document.querySelectorAll('.period-btn').forEach(btn => {
 });
 
 document.getElementById('rarity-filter').addEventListener('change', () => refilter());
+document.getElementById('kind-filter')?.addEventListener('change', () => refilter());
 document.getElementById('feeder-filter').addEventListener('change', () => {
     // Mirror the choice into the URL so the address bar stays a copy-pasteable
     // deep-link to "this feeder". history.replaceState avoids piling up history
@@ -38,6 +39,7 @@ function clearFilters() {
     selectedSpecies = '';
     document.getElementById('species-filter').value = '';
     document.getElementById('rarity-filter').value  = '';
+    if (document.getElementById('kind-filter')) document.getElementById('kind-filter').value = '';
     document.getElementById('feeder-filter').value  = '';
     document.getElementById('zip-filter').value     = '';
     document.getElementById('search-input').value   = '';
@@ -78,6 +80,7 @@ function updateFilterSummary() {
     if (f.period) parts.push(document.querySelector('.period-btn.active')?.textContent.trim() || f.period);
     if (f.species) parts.push(f.species);
     if (f.rarity) parts.push(f.rarity);
+    if (f.kind) parts.push(selectedOptionText('kind-filter'));
     const feeder = selectedOptionText('feeder-filter');
     if (feeder) parts.push(feeder);
     const loc = document.getElementById('zip-filter').value.trim();

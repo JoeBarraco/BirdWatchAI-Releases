@@ -81,6 +81,7 @@ function getFilters() {
         period:        document.querySelector('.period-btn.active')?.dataset.period ?? '',
         species:       selectedSpecies,
         rarity:        document.getElementById('rarity-filter').value,
+        kind:          document.getElementById('kind-filter')?.value || '',
         feeder:        document.getElementById('feeder-filter').value,
         zip:           loc?.zip || '',
         coords:        (loc && loc.lat != null) ? { lat: loc.lat, lng: loc.lng } : null,
@@ -264,8 +265,17 @@ function birdPhotoUrl(d) {
     return d && !isHeardDetection(d) ? (d.image_url || null) : null;
 }
 
+// The Type filter: birds seen on camera, birds heard by their song, or non-bird visitors.
+// Also pushed down to PostgREST (serverFilterParams); this keeps rows already in memory honest.
+function matchesKind(d, kind) {
+    if (kind === 'heard')   return isHeardDetection(d);
+    if (kind === 'animals') return !isBirdDetection(d);
+    if (kind === 'seen')    return isBirdDetection(d) && !isHeardDetection(d);
+    return true;
+}
+
 function applyClientFilters(data) {
-    const { feeder, zip, coords, radiusMiles, species, rarity, search, favoritesOnly } = getFilters();
+    const { feeder, zip, coords, radiusMiles, species, rarity, kind, search, favoritesOnly } = getFilters();
     // Pre-build the feederId → GPS index once per call so "Near me" can fall
     // back to feeder GPS for detections that lack their own lat/lng.
     // Helpers live in community-views.js; guard in case that file hasn't loaded.
@@ -276,6 +286,7 @@ function applyClientFilters(data) {
     return data.filter(d => {
         if (species       && d.species               !== species) return false;
         if (rarity        && d.rarity                !== rarity)  return false;
+        if (kind          && !matchesKind(d, kind))               return false;
         if (feeder        && d.feeders?.display_name !== feeder)  return false;
         // Community scope (community-communities.js). Guarded so the feed still
         // renders if that file hasn't loaded, and the helper itself fails open.
@@ -374,10 +385,15 @@ let   serverTotal   = null;   // exact row count for the current filter set
 // the browser, which is what still forces a full load (see hasClientOnlyFilter).
 function serverFilterParams() {
     const rarity = document.getElementById('rarity-filter').value;
+    const kind   = document.getElementById('kind-filter')?.value || '';
     const feeder = document.getElementById('feeder-filter').value;
     let params = '';
     if (selectedSpecies) params += `&species=eq.${encodeURIComponent(selectedSpecies)}`;
     if (rarity)          params += `&rarity=eq.${encodeURIComponent(rarity)}`;
+    // Type: is_heard / is_bird (setup-community-heard.sql, setup-community-visitors.sql).
+    if (kind === 'heard')   params += '&is_heard=eq.true';
+    if (kind === 'animals') params += '&is_bird=eq.false';
+    if (kind === 'seen')    params += '&is_bird=eq.true&is_heard=eq.false';
     if (feeder)          params += `&feeders.display_name=eq.${encodeURIComponent(feeder)}`;
     return { params, feederScoped: !!feeder };
 }

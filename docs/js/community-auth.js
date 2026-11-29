@@ -44,6 +44,7 @@ async function handleSharedId() {
         selectedSpecies = '';
         document.getElementById('species-filter').value = '';
         document.getElementById('rarity-filter').value  = '';
+        if (document.getElementById('kind-filter')) document.getElementById('kind-filter').value = '';
         document.getElementById('feeder-filter').value  = '';
         document.getElementById('zip-filter').value     = '';
         favoritesOnly = false;
