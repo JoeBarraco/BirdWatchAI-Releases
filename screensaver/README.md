@@ -372,7 +372,16 @@ the current conditions.
 `lib/update.js` asks GitHub once a day for the newest release whose tag ends in
 `-screensaver`, which is how the server app and the Finder releases in the same
 repository are ignored. When one is newer than the running build, the slideshow
-says so in the corner panel and Settings offers a download link.
+says so in the corner panel and Settings offers an **Update now** button (from 1.4.3).
+
+Update now downloads the release's `BirdWatchAI_Community_Feed_<version>.zip` (only
+from this repository's GitHub release downloads), checks its size and the SHA-256
+GitHub publishes for the asset, unpacks it (Expand-Archive, then tar), and starts its
+`install.bat /quiet` elevated, so the person sees one Windows permission prompt. The
+installer closes every running copy, installs, and reopens Screen Saver Settings;
+`/quiet` only skips its final "press any key". A release with no zip attached yet
+shows the old download link instead. So **attach the zip before publishing** a
+`-screensaver` release: installed copies see it within a day.
 
 The answer is cached for 24 hours because the unauthenticated GitHub API allows
 60 requests an hour per IP and a screensaver can start many times a day. A failed

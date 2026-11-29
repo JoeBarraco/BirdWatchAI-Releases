@@ -46,5 +46,9 @@ contextBridge.exposeInMainWorld('screensaverAPI', {
     // Config window: version and updates
     appVersion:   () => ipcRenderer.invoke('app-version'),
     checkUpdate:  (force) => ipcRenderer.invoke('check-update', force),
+    installUpdate: () => ipcRenderer.invoke('install-update'),
+    onUpdateProgress: (callback) => {
+        ipcRenderer.on('update-progress', (_event, status) => callback(status));
+    },
     openExternal: (url) => ipcRenderer.invoke('open-external', url),
 });

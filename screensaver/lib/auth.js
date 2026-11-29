@@ -239,20 +239,61 @@ async function verify(email, input) {
 
 // ── Token upkeep ───────────────────────────────────────────
 
+// Several processes share auth.json: the running screensaver, the Settings dialog and the
+// little preview in Screen Saver Settings are each their own Electron process, and each read
+// the session once when it started. Supabase rotates the refresh token on every refresh, so
+// once one process refreshes, the token the others hold in memory is spent. A process that
+// then refreshed with its stale copy got a 4xx back and deleted auth.json, signing the whole
+// machine out of its private communities while the session was still perfectly good on the
+// server. (One account's screensaver session was last refreshed on 16 November and found
+// signed out on the 29th, still live server-side.) So: look at the file before refreshing,
+// and before believing a refusal.
+// How long a refused process waits for a racing process's new tokens to reach the file.
+let RACE_GRACE_MS = 1500;
+
+function fresher(disk) {
+    return disk && session && disk.refresh_token && disk.refresh_token !== session.refresh_token ? disk : null;
+}
+
+function stillValid(s) {
+    return !!s && !!s.expires_at && s.expires_at - Date.now() > 60000;
+}
+
 async function doRefresh() {
+    // Another process may have refreshed already: take its tokens instead of spending ours.
+    const newer = fresher(read());
+    if (newer) {
+        session = newer;
+        if (stillValid(newer)) return newer;
+    }
     if (!session || !session.refresh_token) return null;
+    const tried = session.refresh_token;
     try {
         const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
             method: 'POST',
             headers: { apikey: ANON_KEY, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ refresh_token: session.refresh_token }),
+            body: JSON.stringify({ refresh_token: tried }),
         });
         if (!res.ok) {
-            // 4xx means the refresh token is spent or revoked. Anything else is
-            // most likely the network being down mid-screensaver, and dropping a
-            // good session over that would silently lose the private feeders
-            // until someone opened Settings again.
-            if (res.status >= 400 && res.status < 500) write(null);
+            // A refusal may only mean another process won the race and rotated the token
+            // while ours was in flight. Give its write a moment to land, then if the file
+            // holds a different token, use that.
+            await new Promise(r => setTimeout(r, RACE_GRACE_MS));
+            const onDisk = read();
+            const raced = fresher(onDisk);
+            if (raced) {
+                session = raced;
+                return stillValid(raced) ? raced : null;
+            }
+            // 4xx with nothing newer on disk: the refresh token really is spent or revoked.
+            // Anything else is most likely the network being down mid-screensaver, and
+            // dropping a good session over that would silently lose the private feeders
+            // until someone opened Settings again. Only remove the file if it still holds
+            // the token that was refused, never one another process just wrote.
+            if (res.status >= 400 && res.status < 500) {
+                if (!onDisk || onDisk.refresh_token === tried) write(null);
+                else session = null;
+            }
             return null;
         }
         const s = adopt(await res.json());
@@ -266,6 +307,8 @@ async function doRefresh() {
 // Current access token, refreshed when close to expiry. Null when signed out,
 // which tells callers to fall back to the anon key.
 async function getAccessToken() {
+    // Signed out here but signed in by another process (Settings) since we started.
+    if (!session) session = read();
     if (!session) return null;
     if (session.expires_at && session.expires_at - Date.now() > 60000) {
         return session.access_token;
@@ -311,5 +354,5 @@ function isSignedIn() { return !!session; }
 module.exports = {
     init, requestCode, verify, getAccessToken, headers,
     signOut, status, isSignedIn,
-    _internal: { unwrap, parseSignInUrl },
+    _internal: { unwrap, parseSignInUrl, setRaceGrace: (ms) => { RACE_GRACE_MS = ms; } },
 };

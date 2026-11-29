@@ -123,6 +123,21 @@ ipcMain.handle('cache-stats', () => cache.stats());
 ipcMain.handle('cache-clear', () => cache.clear());
 
 ipcMain.handle('check-update', (_e, force) => updates.check(force));
+
+// Settings → Update now. Progress goes back to the window that asked; once the installer is
+// running (it closes every copy of the screensaver anyway), this process quits.
+ipcMain.handle('install-update', async (e) => {
+    const sender = e.sender;
+    try {
+        const r = await updates.install(status => {
+            if (!sender.isDestroyed()) sender.send('update-progress', status);
+        });
+        setTimeout(() => app.quit(), 1500);
+        return r;
+    } catch (err) {
+        return { started: false, error: err.message || String(err) };
+    }
+});
 ipcMain.handle('app-version', () => APP_VERSION);
 
 // Only ever used for the releases page. Anything else arriving here would be a

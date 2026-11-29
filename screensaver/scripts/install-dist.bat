@@ -5,6 +5,12 @@ REM Requires: Administrator
 
 setlocal enabledelayedexpansion
 
+REM /quiet: started by the screensaver's own Update now button. Skips the final
+REM "press any key" so the window closes by itself. Errors still pause, so a
+REM failed update can be read before the window goes.
+set "QUIET="
+if /i "%~1"=="/quiet" set "QUIET=1"
+
 echo.
 echo  BirdWatchAI Community Feed Installer
 echo  ==================================
@@ -152,4 +158,4 @@ echo.
 
 rundll32.exe shell32.dll,Control_RunDLL desk.cpl,,1
 
-pause
+if not defined QUIET pause

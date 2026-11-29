@@ -236,16 +236,17 @@ async function showUpdate(force) {
     try {
         const info = await window.screensaverAPI.checkUpdate(!!force);
         if (info && info.available) {
-            updateLineEl.textContent = '';
+            updateLineEl.textContent = `Version ${info.version} is available. `;
             const a = document.createElement('a');
             a.href = '#';
             a.className = 'update-link';
-            a.textContent = `Version ${info.version} is available — download it`;
+            a.textContent = info.zip ? 'What\'s new' : 'Download it';
             a.addEventListener('click', (e) => {
                 e.preventDefault();
                 window.screensaverAPI.openExternal(info.url);
             });
             updateLineEl.appendChild(a);
+            if (info.zip) showUpdateNow(info.version);
         } else {
             updateLineEl.textContent = force ? 'That is the latest version.' : '';
         }
@@ -256,6 +257,33 @@ async function showUpdate(force) {
 
 document.getElementById('btn-check-update')
     .addEventListener('click', () => showUpdate(true));
+
+// The Update now button: downloads, checks and installs the new version. Windows asks once
+// for administrator permission, because the screensaver lives in Program Files and System32.
+const updateNowBtn = document.getElementById('btn-update-now');
+const updateStatusEl = document.getElementById('update-status');
+
+function showUpdateNow(version) {
+    updateNowBtn.hidden = false;
+    updateNowBtn.textContent = `Update to ${version} now`;
+}
+
+window.screensaverAPI.onUpdateProgress(({ stage, progress }) => {
+    updateStatusEl.textContent =
+        stage === 'download' ? `Downloading… ${Math.round((progress || 0) * 100)}%` :
+        stage === 'unpack'   ? 'Unpacking…' :
+        'Installing — click Yes if Windows asks for permission. The screensaver will close and Screen Saver Settings will reopen.';
+});
+
+updateNowBtn.addEventListener('click', async () => {
+    updateNowBtn.disabled = true;
+    updateStatusEl.textContent = 'Starting…';
+    const r = await window.screensaverAPI.installUpdate();
+    if (!r || !r.started) {
+        updateStatusEl.textContent = (r && r.error) || 'The update did not start.';
+        updateNowBtn.disabled = false;
+    }
+});
 
 // ── Load / save ────────────────────────────────────────────
 

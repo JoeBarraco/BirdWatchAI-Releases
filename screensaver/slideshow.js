@@ -116,7 +116,9 @@ window.screensaverAPI.onFeed((result) => {
 window.screensaverAPI.onUpdate((info) => {
     if (!info || !info.available) return;
     updateInfo = info;
-    cornerUpdateEl.textContent = `Version ${info.version} available`;
+    cornerUpdateEl.textContent = info.zip
+        ? `Version ${info.version} available — update it in Settings`
+        : `Version ${info.version} available`;
     cornerEl.classList.add('visible');
 });
 
