@@ -105,6 +105,14 @@ creating anything.
    The function matches on either the API `product_id` or the permalink, so
    permalinks are fine here and are what you already have written down.
 
+   **Update 2026-11-29: Gumroad now also pings the Bundle itself.** The Jay —
+   Indoor (`tlvqwi`) sent one ping for the bundle and one for the licence inside
+   it, with different sale ids, and both minted: the buyer got two keys. The
+   function now skips a bundle's own ping (`LICENSE_BUNDLES` in `index.ts`, kept
+   in step with `BUNDLES` in `js/main.js`); the licence product's ping mints the
+   one key. A new bundle must be added to that list, or to the
+   `GUMROAD_BUNDLE_IDS` secret (comma-separated permalinks or product ids).
+
    **What DOES need adding: a licence-bearing product that is not a Bundle.**
    A standalone product carrying a licence reports its own id, matches nothing,
    and the buyer pays with no key. The live example is the shipping-inclusive

@@ -142,6 +142,33 @@ function normalizeProductRef(raw: string): string {
   return seg;
 }
 
+// Gumroad Bundles that contain the licence product (dajhd). A bundle sale
+// produces one ping for the bundle itself AND one for each product inside it,
+// each with its own sale_id. The licence product's ping already mints the key,
+// so a bundle's own ping must not: on 2026-11-29 The Jay — Indoor (tlvqwi,
+// product_id yXIVJnU8QgXWGC24BxLudA==) minted from both pings and the buyer got
+// two keys. Keep in step with BUNDLES in js/main.js. Extra ids/permalinks
+// (e.g. a bundle added later) can be listed without a redeploy:
+//
+//   GUMROAD_BUNDLE_IDS="abc123,def456"
+const LICENSE_BUNDLES = new Set<string>([
+  'nuhhw', 'dtqrunq',                        // The Nest — Indoor / Outdoor
+  'nbnqg', 'lyzizr',                         // The Wren — Indoor / Outdoor
+  'umvcj', 'zfgmyp',                         // The Finch — Indoor / Outdoor
+  'tlvqwi', 'fvypf',                         // The Jay — Indoor / Outdoor
+  'nbtwam', 'siqskd',                        // The Cardinal — Indoor / Outdoor
+  normalizeProductRef('yXIVJnU8QgXWGC24BxLudA=='),   // The Jay — Indoor product_id
+  ...(Deno.env.get('GUMROAD_BUNDLE_IDS') ?? '')
+    .split(',').map(normalizeProductRef).filter(Boolean),
+]);
+
+/** True when this ping is for a licence-bearing Bundle itself, not a product inside it. */
+function isLicenseBundlePing(p: Record<string, string>, productId: string, permalink: string): boolean {
+  return [productId, permalink, p['permalink'] ?? '', p['product_permalink'] ?? '', p['short_url'] ?? '']
+    .map(normalizeProductRef)
+    .some(ref => ref !== '' && LICENSE_BUNDLES.has(ref));
+}
+
 /**
  * Which community tier this sale is for, or undefined.
  *
@@ -1065,6 +1092,14 @@ Deno.serve(async (req) => {
     }
     console.log(`${reason} for sale ${saleId}: revoked ${data?.length ?? 0} key(s)`);
     return new Response(JSON.stringify({ success: true, revoked: data?.length ?? 0 }), { status: 200 });
+  }
+
+  // A Bundle's own ping never mints: the licence product inside it sends its own
+  // ping and gets the key. Minting here too gave every bundle buyer two keys.
+  if (isLicenseBundlePing(p, productId, permalink)) {
+    console.log(`sale ${saleId} is a bundle ping (${permalink || productId}); `
+      + 'the licence inside it mints the key. Skipping.');
+    return new Response(JSON.stringify({ ignored: 'bundle ping; licence minted from its licence product' }), { status: 200 });
   }
 
   if (!email) {
