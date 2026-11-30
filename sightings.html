@@ -1,0 +1,264 @@
+<!DOCTYPE html> 
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&family=Source+Sans+3:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- ?v= is a cache buster. Bump it whenever style.css or main.js changes:
+         GitHub Pages serves these with a 10-minute max-age, so without it a
+         browser can pair new HTML with the previous JS, and a mismatch there
+         silently breaks anything scripted (the pricing configurator especially). -->
+    <link rel="stylesheet" href="css/style.css?v=5b8e6bdf">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <link rel="icon" type="image/png" href="images/favicon.png">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#2d5a3d">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="BirdWatchAI">
+    <link rel="apple-touch-icon" href="images/icon-192.png">
+    <!-- Apply saved theme before first paint to prevent flash -->
+    <script>
+        (function() {
+            const t = localStorage.getItem('bwai-theme');
+            if (t) document.documentElement.setAttribute('data-theme', t);
+        })();
+    </script>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="nav" aria-label="Main navigation">
+        <div class="nav-container">
+            <a href="./" class="nav-logo">
+                <img src="images/logo.png" alt="BirdWatchAI" class="nav-logo-img">
+                <span>BirdWatchAI</span>
+            </a>
+            <div class="nav-links" role="menubar">
+                <a href="./#features" role="menuitem">Features</a>
+                <a href="./#how-it-works" role="menuitem">How It Works</a>
+                <a href="shop.html" role="menuitem">Pricing</a>
+                <a href="./#home-classroom" role="menuitem">Home Classroom</a>
+                <!-- The builder is the buying path, and it sits at the bottom of the
+                     pricing section — too far down to find by scrolling. It gets its
+                     own nav entry rather than hiding behind "Pricing". -->
+                <a href="shop.html#build" role="menuitem">Build Yours</a>
+                <a href="docs/manual/" role="menuitem">Manual</a>
+                <!-- Name first, "live" as a modifier: the label has to predict
+                     the destination, and that page is headed "Community Feed".
+                     "Live Community Feed" read as a different page. -->
+                <a href="docs/community.html" class="nav-live" role="menuitem">🔴 Community Feed (LIVE!)</a>
+                <!-- "Start", not "Download": the server edition is installed with
+                     Docker rather than fetched as a .exe, so a download label
+                     promises a button that doesn't exist. -->
+                <a href="install.html" class="btn btn-nav" role="menuitem">Start Free Trial</a>
+            </div>
+            <button id="theme-toggle-main" onclick="toggleMainTheme()" aria-label="Toggle dark mode" style="background:none;border:none;cursor:pointer;font-size:1rem;padding:4px 8px;line-height:1;margin-right:4px;color:inherit;" title="Toggle dark mode">🌙 Theme</button>
+            <button class="nav-mobile-toggle" aria-label="Toggle menu" aria-expanded="false">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Live Detection Ticker -->
+    <div id="live-ticker" style="display:none;background:var(--color-primary);color:white;font-size:0.8125rem;padding:6px 0;overflow:hidden;white-space:nowrap;">
+        <div id="ticker-inner" style="display:inline-block;animation:ticker-scroll 30s linear infinite;"></div>
+    </div>
+
+    <main class="subpage">
+    <!-- Interactive Community Map (promoted above the fold) -->
+    <section id="community-map-section" class="community-map-section">
+        <div class="container">
+            <div class="section-header">
+                <h1>Detection Hotspots</h1>
+                <p>Where birds are being spotted by BirdWatchAI feeders across the country.</p>
+            </div>
+            <div id="community-map" style="height:420px;border-radius:12px;overflow:hidden;box-shadow:var(--shadow-md);"></div>
+        </div>
+    </section>
+
+    <!-- On This Day Last Year -->
+    <section id="on-this-day" class="on-this-day-section">
+        <div class="container">
+            <div id="on-this-day-content" class="on-this-day-content" style="display:none;">
+                <div class="on-this-day-header">
+                    <div class="on-this-day-icon">📅</div>
+                    <h2>On This Day Last Year</h2>
+                    <p>A look back at what was visiting feeders exactly one year ago today.</p>
+                </div>
+                <div id="on-this-day-grid" class="on-this-day-grid"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- This Week's Highlights -->
+    <section id="highlights" class="highlights-section">
+        <div class="container">
+            <div class="section-header">
+                <h2>This Week's Highlights</h2>
+                <p>The best moments from community feeders over the past 7 days.</p>
+            </div>
+            <div id="highlights-grid" class="highlights-grid">
+                <div class="highlights-loading">Loading highlights…</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Seasonal Migration Status -->
+    <section id="migration" class="migration-section">
+        <div class="container">
+            <div class="section-header">
+                <h2>Migration Pulse</h2>
+                <p>Species detected this month — see what's passing through right now.</p>
+            </div>
+            <div id="migration-content" class="migration-content">
+                <div class="highlights-loading">Loading migration data…</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Interactive Community Demo -->
+    <section id="try-it" class="demo-section">
+        <div class="container">
+            <div class="section-header">
+                <h2>Try the Live Feed</h2>
+                <p>See real-time bird detections from community feeders — no download required.</p>
+            </div>
+            <div class="demo-wrapper">
+                <iframe src="docs/widget.html?limit=6&title=Live Community Detections" class="demo-iframe" title="Live BirdWatchAI community feed demo" loading="lazy"></iframe>
+                <div class="demo-cta">
+                    <p>This is a live feed from real BirdWatchAI feeders. Imagine this on your own website or blog!</p>
+                    <a href="docs/community.html" class="btn btn-primary">Explore the Community Feed</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Feeder Directory -->
+    <section id="feeder-directory" class="feeder-directory-section">
+        <div class="container">
+            <div class="section-header">
+                <h2>Community Feeders</h2>
+                <p>Active BirdWatchAI feeders sharing their detections with the world.</p>
+            </div>
+            <div id="feeder-dir-grid" class="feeder-dir-grid">
+                <div class="highlights-loading">Loading feeders…</div>
+            </div>
+            <div style="text-align:center;margin-top:1.5rem;">
+                <a href="docs/community.html" class="btn btn-secondary">Browse the Community Feed →</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Embeddable Widget -->
+    <section id="embed-widget" class="widget-docs-section">
+        <div class="container">
+            <div class="section-header">
+                <h2>Embed Live Birds on Your Site</h2>
+                <p>Add a real-time bird detection feed to your website, blog, or nature center display with a single line of HTML.</p>
+            </div>
+            <div class="widget-docs-content">
+                <div class="widget-docs-preview">
+                    <iframe src="docs/widget.html?limit=4&title=My Backyard Birds" class="widget-preview-iframe" title="Widget preview" loading="lazy"></iframe>
+                </div>
+                <div class="widget-docs-code">
+                    <h3>Copy & Paste</h3>
+                    <p>Drop this snippet into any webpage to show a live feed of recent detections:</p>
+                    <div class="code-block">
+                        <button class="code-copy-btn" onclick="copyWidgetCode()" aria-label="Copy embed code">Copy</button>
+                        <pre><code>&lt;iframe
+  src="https://joebarraco.github.io/BirdWatchAI-Releases/docs/widget.html"
+  width="360" height="480"
+  style="border:none;border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,0.15);"
+  loading="lazy"
+  title="BirdWatchAI Live Feed"
+&gt;&lt;/iframe&gt;</code></pre>
+                    </div>
+                    <h3>Options</h3>
+                    <p>Customize the widget with URL parameters:</p>
+                    <ul class="widget-options-list">
+                        <li><code>?feeder=MyFeeder</code> — Show detections from a specific feeder</li>
+                        <li><code>?limit=6</code> — Number of detections to show (max 20)</li>
+                        <li><code>?title=My Birds</code> — Custom header text</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Email Digest Signup -->
+    <section id="newsletter" class="newsletter-section">
+        <div class="container">
+            <div class="newsletter-box">
+                <div class="newsletter-icon">📬</div>
+                <h2>Weekly Bird Digest</h2>
+                <p>Get a curated summary of the rarest sightings, most active feeders, and top species every week — delivered to your inbox.</p>
+                <form id="newsletter-form" class="newsletter-form" onsubmit="submitNewsletter(event)" aria-label="Newsletter signup">
+                    <input type="email" id="newsletter-email" placeholder="your@email.com" required class="newsletter-input" aria-label="Email address for weekly digest">
+                    <button type="submit" class="btn btn-primary newsletter-btn">Subscribe Free</button>
+                </form>
+                <p class="newsletter-fine">No spam, unsubscribe anytime. Sent every Sunday morning.</p>
+                <div id="newsletter-msg" style="display:none;margin-top:0.75rem;font-weight:600;color:var(--color-primary);"></div>
+            </div>
+        </div>
+    </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer" role="contentinfo">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-brand">
+                    <img src="images/logo.png" alt="BirdWatchAI" class="footer-logo">
+                    <p>Automatic bird detection and identification for backyard bird enthusiasts.</p>
+                </div>
+                
+                <div class="footer-links">
+                    <div class="footer-column">
+                        <h4>Product</h4>
+                        <a href="./#features">Features</a>
+                        <a href="shop.html">Pricing</a>
+                        <a href="shop.html#build">Build Yours</a>
+                        <a href="install.html">Install It</a>
+                        <a href="install.html#requirements">Requirements</a>
+                    </div>
+                    
+                    <div class="footer-column">
+                        <h4>Resources</h4>
+                        <a href="docs/manual/">User Manual</a>
+                        <a href="docs/setup-guide.html">Setup Guide</a>
+                        <a href="docs/tapo-setup.html">TAPO C113 Guide</a>
+                        <a href="faq.html">FAQ</a>
+                        <a href="docs/community.html">Community Feed</a>
+                        <a href="sightings.html">Community Sightings</a>
+                    </div>
+                    
+                    <div class="footer-column">
+                        <h4>Support</h4>
+                        <a href="mailto:support@birdwatchai.com">Contact Us</a>
+                        <a href="#">License Agreement</a>
+                        <a href="privacy.html">Privacy Policy</a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="footer-bottom">
+                <p>&copy; 2024&ndash;2026 Bird Brain Solutions LLC. Made with ❤️ for bird lovers everywhere.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="js/main.js?v=b6130be0"></script>
+    <script src="js/site.js?v=c0902bfd"></script>
+<!-- Visit counts (GoatCounter: no cookies, no personal data) + where visitors came from, passed on to Gumroad. See privacy.html. -->
+<script src="/js/source-tag.js?v=b9b05e94" defer></script>
+<script data-goatcounter="https://birdwatchai.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>

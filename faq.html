@@ -1,0 +1,199 @@
+<!DOCTYPE html> 
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&family=Source+Sans+3:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- ?v= is a cache buster. Bump it whenever style.css or main.js changes:
+         GitHub Pages serves these with a 10-minute max-age, so without it a
+         browser can pair new HTML with the previous JS, and a mismatch there
+         silently breaks anything scripted (the pricing configurator especially). -->
+    <link rel="stylesheet" href="css/style.css?v=5b8e6bdf">
+    <link rel="icon" type="image/png" href="images/favicon.png">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#2d5a3d">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="BirdWatchAI">
+    <link rel="apple-touch-icon" href="images/icon-192.png">
+    <!-- Apply saved theme before first paint to prevent flash -->
+    <script>
+        (function() {
+            const t = localStorage.getItem('bwai-theme');
+            if (t) document.documentElement.setAttribute('data-theme', t);
+        })();
+    </script>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="nav" aria-label="Main navigation">
+        <div class="nav-container">
+            <a href="./" class="nav-logo">
+                <img src="images/logo.png" alt="BirdWatchAI" class="nav-logo-img">
+                <span>BirdWatchAI</span>
+            </a>
+            <div class="nav-links" role="menubar">
+                <a href="./#features" role="menuitem">Features</a>
+                <a href="./#how-it-works" role="menuitem">How It Works</a>
+                <a href="shop.html" role="menuitem">Pricing</a>
+                <a href="./#home-classroom" role="menuitem">Home Classroom</a>
+                <!-- The builder is the buying path, and it sits at the bottom of the
+                     pricing section — too far down to find by scrolling. It gets its
+                     own nav entry rather than hiding behind "Pricing". -->
+                <a href="shop.html#build" role="menuitem">Build Yours</a>
+                <a href="docs/manual/" role="menuitem">Manual</a>
+                <!-- Name first, "live" as a modifier: the label has to predict
+                     the destination, and that page is headed "Community Feed".
+                     "Live Community Feed" read as a different page. -->
+                <a href="docs/community.html" class="nav-live" role="menuitem">🔴 Community Feed (LIVE!)</a>
+                <!-- "Start", not "Download": the server edition is installed with
+                     Docker rather than fetched as a .exe, so a download label
+                     promises a button that doesn't exist. -->
+                <a href="install.html" class="btn btn-nav" role="menuitem">Start Free Trial</a>
+            </div>
+            <button id="theme-toggle-main" onclick="toggleMainTheme()" aria-label="Toggle dark mode" style="background:none;border:none;cursor:pointer;font-size:1rem;padding:4px 8px;line-height:1;margin-right:4px;color:inherit;" title="Toggle dark mode">🌙 Theme</button>
+            <button class="nav-mobile-toggle" aria-label="Toggle menu" aria-expanded="false">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Live Detection Ticker -->
+    <div id="live-ticker" style="display:none;background:var(--color-primary);color:white;font-size:0.8125rem;padding:6px 0;overflow:hidden;white-space:nowrap;">
+        <div id="ticker-inner" style="display:inline-block;animation:ticker-scroll 30s linear infinite;"></div>
+    </div>
+
+    <main class="subpage">
+    <!-- FAQ Section -->
+    <section id="faq" class="faq" aria-labelledby="faq-heading">
+        <div class="container">
+            <div class="section-header">
+                <h1 id="faq-heading">Frequently Asked Questions</h1>
+            </div>
+            
+            <div class="faq-grid">
+                <div class="faq-item">
+                    <h3>What cameras are supported?</h3>
+                    <p>BirdWatchAI works with any camera that supports RTSP streaming. We recommend the <a href="https://www.amazon.com/dp/B0CH45HPZT" target="_blank" rel="noopener">TAPO C113</a> for its excellent image quality and affordable price (~$30). Other popular options include Wyze, Reolink, and Amcrest cameras.</p>
+                </div>
+                
+                <div class="faq-item">
+                    <h3>Is my video feed sent to the cloud?</h3>
+                    <p><strong>No.</strong> Identification runs entirely on your own computer &mdash; your camera feed is never streamed anywhere, and there is no cloud service doing the recognition.</p>
+                    <p>Two things do reach the internet, and we would rather be precise than sound better than we are. If you set a location, the app fetches the temperature for it. And if you switch on <strong>community sharing</strong> &mdash; which is off until you turn it on &mdash; the sightings you choose to share are published publicly, including photos and clips if you enable those separately. Everything else stays on your machine. The <a href="privacy.html">privacy policy</a> lists every outbound request.</p>
+                    <p>Your camera is a separate device with its own connection to whoever made it &mdash; Tapo models need theirs up or they stop streaming. What passes over that link is between you and the manufacturer. BirdWatchAI does not use it, and pulls its video straight off your own network.</p>
+                </div>
+                
+                <div class="faq-item">
+                    <h3>How accurate is the bird identification?</h3>
+                    <p>There are two models to choose from in Settings. The built-in one knows 964 North American species and is fast enough for any computer. <strong>BioCLIP 2</strong>, a free 306&nbsp;MB download, knows 9,244 bird species worldwide. We tested both on 190 real photos from four Tampa Bay feeders, each labelled by eye. With the location filter on, BioCLIP 2 named <strong>187 correctly (98.4%)</strong>, against 161 (84.7%) for the built-in model. BioCLIP 2 is slower, about a quarter of a second per bird on a PC, and needs roughly 1&nbsp;GB of free memory. It hasn't been tested on a Raspberry Pi yet. You can also adjust the confidence threshold to balance catching more birds against fewer false alarms.</p>
+                </div>
+
+                <div class="faq-item">
+                    <h3>Does it work outside North America?</h3>
+                    <p>Yes, with BioCLIP 2. Its 9,244 species come from every continent. Mapped against the BirdNET range model, about 2,570 are found in South America, 2,500 in Asia, 1,900 in Africa, 1,770 in North and Central America, 1,470 in Australia and the Pacific, and 530 in Europe. Many species live on more than one continent. Turn on the location filter and it only considers the birds expected at your feeder that week.</p>
+                </div>
+
+                <div class="faq-item">
+                    <h3>Can it identify squirrels and other animals?</h3>
+                    <p>Yes. Turn on <em>Also identify non-bird visitors</em> (it needs BioCLIP 2) and BirdWatchAI names 86 kinds of animal from across North America, with Florida covered in depth: squirrels from gray and fox to Abert's and flying squirrels, chipmunks, prairie dogs, rats and mice, porcupine, beaver, rabbits and hares, raccoon, opossum, skunks, armadillo, otter, weasel, coati, foxes, coyote, bobcat, cougar, black and grizzly bears, deer, elk, moose, feral hog, cats and dogs, plus anoles, geckos, skinks, tegus, iguanas, snakes, turtles, toads, tree frogs and the American alligator. It also catches the squirrels that bird cameras usually mistake for birds. On 64 real photos of animals at our feeders it recorded 61 as visitors, and it called none of 23 bird photos an animal. An animal that isn't on the list is reported as its closest relative that is, or not at all. The <em>Identify</em> page shows the top five guesses for any photo you upload. Visitors appear in your history, gallery and the community feed with their own filter, and never count toward bird statistics, your life list or badges.</p>
+                </div>
+                
+                <div class="faq-item">
+                    <h3>Can I use this on Mac or Linux?</h3>
+                    <p>Yes. BirdWatchAI Server <strong>runs on Windows, macOS, Linux and the Raspberry Pi</strong>. On macOS, Linux and the Pi it installs with Docker and you use it from a browser on any device in your house; on Windows you can do that too, or just <a href="install.html#download">run the installer</a> and have it as an ordinary app. <a href="install.html#download">Pick your platform above.</a> If you'd rather not set one up at all, a <a href="shop.html#computers">preloaded Raspberry Pi</a> arrives already running.</p>
+                </div>
+
+                <div class="faq-item">
+                    <h3>Is there still a Windows desktop app?</h3>
+                    <p>Yes — and it is current. BirdWatchAI installs on Windows as an ordinary app with <a href="install.html#download">one installer</a>, and it is the same software as the server edition: same engine, same dashboard, same statistics, gallery and community sharing, shown in a window instead of a browser tab.</p>
+                    <p>The <em>original</em> Windows program (version 1.x / 2.x) is a different, older thing and is no longer developed. If that is the one you have, <a href="install.html#switching">here is what moving across involves</a> — your licence key, settings and detection history can all come with you.</p>
+                </div>
+
+                <div class="faq-item">
+                    <h3>What happens after the trial ends?</h3>
+                    <p>The 30-day trial runs the whole product locally — detection, notifications, snapshots, clips, statistics and badges. The one thing it doesn't do is publish your sightings to the shared community feed; that comes with the license, because it stores your photos on our servers. Nothing is lost by waiting — sightings recorded during the trial stay in your history, and one button shares them all once you activate. When the trial ends, detection stops until you enter a license key. It's a one-time purchase, not a subscription, and your detection history and settings are waiting where you left them.</p>
+                </div>
+                
+                <div class="faq-item">
+                    <h3>Do I need an internet connection?</h3>
+                    <p><strong>In practice yes &mdash; because of the camera, not the software.</strong> BirdWatchAI identifies birds entirely on your own machine and keeps detecting with the internet unplugged. It only reaches out for push notifications, email alerts, weather, update checks, and community sharing if you turn it on.</p>
+                    <p>The camera is the catch. Most consumer Wi-Fi cameras &mdash; including the <strong>Tapo C113</strong> we recommend &mdash; hold a connection to the manufacturer's service and <strong>stop serving their RTSP stream when they lose internet</strong>. If your connection drops, video stops arriving and there is nothing for BirdWatchAI to look at. That is the camera's behavior, not ours. If a genuinely offline setup matters to you, a wired PoE camera that streams RTSP without a cloud account will keep running on a network with no internet at all.</p>
+                </div>
+
+                <div class="faq-item">
+                    <h3>Can I use Classroom at home with my own children?</h3>
+                    <p>Yes: that is <a href="./#home-classroom">Home Classroom</a>. Each child gets their own profile at their own level, and the lessons come from your feeder or, if you do not have one, from public BirdWatchAI feeders. It is free for 7 days, then $39 a year for up to four children. Your children never sign in and nothing about them is stored; you choose what to call each profile.</p>
+                </div>
+
+                <!-- The first question every school asks, answered before they
+                     have to ask it. Written as what is NOT collected, because
+                     that is the thing a district has to be able to verify. -->
+                <div class="faq-item">
+                    <h3>Can we use this with a class? What about student privacy?</h3>
+                    <p><strong>No student accounts, and nothing about a child is stored.</strong> A teacher signs in; students never do. A lesson runs on the projector, and the teacher taps what the class decided &mdash; or students answer from their own devices with a join code and a nickname they pick, which is deleted when the lesson ends.</p>
+                    <p>Questions are generated from your own feeders' detections that week, so the data is birds, not children. Teachers can look over the questions beforehand and choose which topics and grade bands come up. Classroom is sold per school, priced by how many classes you run; see <a href="shop.html#opt-community">Communities</a> above. If you stop renewing, lessons pause but every result your classes recorded stays exactly where it is.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer" role="contentinfo">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-brand">
+                    <img src="images/logo.png" alt="BirdWatchAI" class="footer-logo">
+                    <p>Automatic bird detection and identification for backyard bird enthusiasts.</p>
+                </div>
+                
+                <div class="footer-links">
+                    <div class="footer-column">
+                        <h4>Product</h4>
+                        <a href="./#features">Features</a>
+                        <a href="shop.html">Pricing</a>
+                        <a href="shop.html#build">Build Yours</a>
+                        <a href="install.html">Install It</a>
+                        <a href="install.html#requirements">Requirements</a>
+                    </div>
+                    
+                    <div class="footer-column">
+                        <h4>Resources</h4>
+                        <a href="docs/manual/">User Manual</a>
+                        <a href="docs/setup-guide.html">Setup Guide</a>
+                        <a href="docs/tapo-setup.html">TAPO C113 Guide</a>
+                        <a href="faq.html">FAQ</a>
+                        <a href="docs/community.html">Community Feed</a>
+                        <a href="sightings.html">Community Sightings</a>
+                    </div>
+                    
+                    <div class="footer-column">
+                        <h4>Support</h4>
+                        <a href="mailto:support@birdwatchai.com">Contact Us</a>
+                        <a href="#">License Agreement</a>
+                        <a href="privacy.html">Privacy Policy</a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="footer-bottom">
+                <p>&copy; 2024&ndash;2026 Bird Brain Solutions LLC. Made with ❤️ for bird lovers everywhere.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="js/main.js?v=b6130be0"></script>
+    <script src="js/site.js?v=c0902bfd"></script>
+<!-- Visit counts (GoatCounter: no cookies, no personal data) + where visitors came from, passed on to Gumroad. See privacy.html. -->
+<script src="/js/source-tag.js?v=b9b05e94" defer></script>
+<script data-goatcounter="https://birdwatchai.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>

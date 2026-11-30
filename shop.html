@@ -1,0 +1,567 @@
+<!DOCTYPE html> 
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&family=Source+Sans+3:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- ?v= is a cache buster. Bump it whenever style.css or main.js changes:
+         GitHub Pages serves these with a 10-minute max-age, so without it a
+         browser can pair new HTML with the previous JS, and a mismatch there
+         silently breaks anything scripted (the pricing configurator especially). -->
+    <link rel="stylesheet" href="css/style.css?v=5b8e6bdf">
+    <link rel="icon" type="image/png" href="images/favicon.png">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#2d5a3d">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="BirdWatchAI">
+    <link rel="apple-touch-icon" href="images/icon-192.png">
+    <!-- Apply saved theme before first paint to prevent flash -->
+    <script>
+        (function() {
+            const t = localStorage.getItem('bwai-theme');
+            if (t) document.documentElement.setAttribute('data-theme', t);
+        })();
+    </script>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="nav" aria-label="Main navigation">
+        <div class="nav-container">
+            <a href="./" class="nav-logo">
+                <img src="images/logo.png" alt="BirdWatchAI" class="nav-logo-img">
+                <span>BirdWatchAI</span>
+            </a>
+            <div class="nav-links" role="menubar">
+                <a href="./#features" role="menuitem">Features</a>
+                <a href="./#how-it-works" role="menuitem">How It Works</a>
+                <a href="shop.html" role="menuitem" aria-current="page">Pricing</a>
+                <a href="./#home-classroom" role="menuitem">Home Classroom</a>
+                <!-- The builder is the buying path, and it sits at the bottom of the
+                     pricing section — too far down to find by scrolling. It gets its
+                     own nav entry rather than hiding behind "Pricing". -->
+                <a href="#build" role="menuitem">Build Yours</a>
+                <a href="docs/manual/" role="menuitem">Manual</a>
+                <!-- Name first, "live" as a modifier: the label has to predict
+                     the destination, and that page is headed "Community Feed".
+                     "Live Community Feed" read as a different page. -->
+                <a href="docs/community.html" class="nav-live" role="menuitem">🔴 Community Feed (LIVE!)</a>
+                <!-- "Start", not "Download": the server edition is installed with
+                     Docker rather than fetched as a .exe, so a download label
+                     promises a button that doesn't exist. -->
+                <a href="install.html" class="btn btn-nav" role="menuitem">Start Free Trial</a>
+            </div>
+            <button id="theme-toggle-main" onclick="toggleMainTheme()" aria-label="Toggle dark mode" style="background:none;border:none;cursor:pointer;font-size:1rem;padding:4px 8px;line-height:1;margin-right:4px;color:inherit;" title="Toggle dark mode">🌙 Theme</button>
+            <button class="nav-mobile-toggle" aria-label="Toggle menu" aria-expanded="false">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Live Detection Ticker -->
+    <div id="live-ticker" style="display:none;background:var(--color-primary);color:white;font-size:0.8125rem;padding:6px 0;overflow:hidden;white-space:nowrap;">
+        <div id="ticker-inner" style="display:inline-block;animation:ticker-scroll 30s linear infinite;"></div>
+    </div>
+
+    <main class="subpage">
+    <!-- Pricing Section -->
+    <section id="pricing" class="pricing" aria-labelledby="pricing-heading">
+        <div class="container">
+            <div class="section-header">
+                <h1 id="pricing-heading">Simple, One-Time Pricing</h1>
+                <p>Buy once, own it. No subscriptions, no hidden fees, just great bird watching.</p>
+                <p class="section-header-jump"><a href="#build" class="btn btn-primary">🪺 Build &amp; price yours →</a></p>
+            </div>
+
+            <!-- What a working setup takes -->
+            <div class="pricing-needs">
+                <h3 class="pricing-needs-title">A working bird feeder camera takes four things</h3>
+                <div class="pricing-needs-grid">
+                    <div class="pricing-need">
+                        <span class="pricing-need-icon" aria-hidden="true">🧠</span>
+                        <h4>Software</h4>
+                        <p>Spots the bird and names it</p>
+                    </div>
+                    <span class="pricing-need-plus" aria-hidden="true">+</span>
+                    <div class="pricing-need">
+                        <span class="pricing-need-icon" aria-hidden="true">🪺</span>
+                        <h4>Feeder</h4>
+                        <p>Where the birds actually land</p>
+                    </div>
+                    <span class="pricing-need-plus" aria-hidden="true">+</span>
+                    <div class="pricing-need">
+                        <span class="pricing-need-icon" aria-hidden="true">📷</span>
+                        <h4>Camera</h4>
+                        <p>Watches the feeder day and night</p>
+                    </div>
+                    <span class="pricing-need-plus" aria-hidden="true">+</span>
+                    <div class="pricing-need">
+                        <span class="pricing-need-icon" aria-hidden="true">💻</span>
+                        <h4>Computer</h4>
+                        <p>Runs the software around the clock</p>
+                    </div>
+                </div>
+                <p class="pricing-needs-note">Bring the ones you already own and buy the rest. Below is what each piece is; <a href="#build">the builder</a> at the bottom is where you choose and see the price.</p>
+            </div>
+
+            <!-- ── WHAT'S AVAILABLE ───────────────────────────────── -->
+            <div class="pricing-tier" id="options">
+                <div class="pricing-tier-head">
+                    <p class="pricing-tier-eyebrow">The pieces</p>
+                    <h3>What's Available</h3>
+                    <p class="pricing-tier-lead">Four things to choose between, and a lens if you want one. No prices here on purpose — pick what you want in <a href="#build">the builder below</a> and it totals everything up in one place.</p>
+                </div>
+
+                <h4 class="fullnest-group" id="opt-software"><span aria-hidden="true">🧠</span> Software</h4>
+                <div class="opt-cards opt-cards-1">
+                    <div class="opt-card">
+                        <h5>BirdWatchAI</h5>
+                        <!-- The only option card that names a price. Every other one stays
+                             silent and lets the builder do the arithmetic, which is right for
+                             parts nobody buys alone - but the licence IS bought alone, and
+                             leaving it unpriced meant a visitor had to drive the configurator
+                             to find out what the software costs. The two figures below are the
+                             same ones in js/main.js (softwareAlone / softwareBundled); if
+                             those change, change these. -->
+                        <p class="opt-price"><strong>$75</strong> one-time <span class="opt-price-alt">— or <strong>$50</strong> as part of any kit below</span></p>
+                        <p>The part that watches the camera and tells you what landed. Runs on a computer in your home rather than in the cloud, so your footage never leaves the house unless you choose to share it.</p>
+                        <ul class="pricing-features">
+                            <li><span class="check">✓</span> Identifies up to 9,244 bird species worldwide, plus squirrels, raccoons, deer and other visitors</li>
+                            <li><span class="check">✓</span> Email &amp; push notifications</li>
+                            <li><span class="check">✓</span> Snapshots, video clips &amp; summary reports</li>
+                            <li><span class="check">✓</span> Statistics, life list and a species gallery</li>
+                            <li><span class="check">✓</span> Optional sharing to the community feed</li>
+                            <li><span class="check">✓</span> Lifetime license, free updates, email support</li>
+                        </ul>
+                        <p class="opt-note">Free to try for 30 days — <a href="install.html#download">install it</a> and see what turns up before you buy anything.</p>
+                    </div>
+                </div>
+                <!-- The builder's labels link up here, so every group offers a way
+                     back down rather than stranding you mid-page. -->
+                <p class="opt-back"><a href="#build">↓ Back to the builder</a></p>
+
+                <!-- Communities. Deliberately NOT in the configurator: the builder
+                     prices one feeder setup, and a community is bought once for a
+                     group of them. Sits next to Software because it's the other
+                     software-side purchase. The feeder counts are on the page so
+                     people pick the right size first time — guessing low is what
+                     creates upgrade requests, and an upgrade is a manual job today.
+                     See TODO.MD. -->
+                <h4 class="fullnest-group" id="opt-community"><span aria-hidden="true">🏫</span> Communities <span>— optional, for groups of feeders and for schools</span></h4>
+                <div class="opt-cards opt-cards-2">
+                    <div class="opt-card">
+                        <h5>Your own community</h5>
+                        <p>Group several feeders under one name and decide whether the group is public or private. Built for a nature centre, a bird club, or a family with feeders in different towns. Members get the group's own feed, gallery, statistics and leaderboard. <em>Teaching with it? See the school option alongside.</em></p>
+
+                        <table class="community-price-table">
+                            <thead>
+                                <tr><th scope="col">Feeders</th><th scope="col">One-time</th><th scope="col">Per feeder</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr><th scope="row">Up&nbsp;to&nbsp;5</th>   <td><strong>$20</strong></td>  <td>$4.00</td></tr>
+                                <tr><th scope="row">Up&nbsp;to&nbsp;25</th>  <td><strong>$50</strong></td>  <td>$2.00</td></tr>
+                                <tr><th scope="row">Up&nbsp;to&nbsp;100</th> <td><strong>$150</strong></td> <td>$1.50</td></tr>
+                            </tbody>
+                        </table>
+
+                        <ul class="pricing-features">
+                            <li><span class="check">✓</span> Public or private — private hides feeder locations</li>
+                            <li><span class="check">✓</span> Invite members by email, in bulk if you have a roster</li>
+                            <li><span class="check">✓</span> Name moderators to approve feeders and tidy sightings</li>
+                            <li><span class="check">✓</span> The group's own statistics, gallery and leaderboard</li>
+                            <li><span class="check">✓</span> One-time purchase, no subscription</li>
+                        </ul>
+
+                        <!-- Said plainly, because "buy a community" reads like it includes
+                             the software, and that misreading ends in a refund request. -->
+                        <p class="opt-note">
+                            <strong>Pick by how many feeders will join, not how many you own today.</strong>
+                            Each feeder still needs its own BirdWatchAI license, and this doesn't
+                            include cloud photo storage.
+                            <a href="docs/community.html">Buy from the dashboard →</a>
+                        </p>
+                    </div>
+
+                    <!-- Schools. Sized by CLASSES, not feeders, because a school's
+                         cost tracks how much teaching it does — one of ours runs
+                         three classes off a single feeder. Both numbers are shown
+                         because the second year is the one people are surprised by,
+                         and a surprise there is a cancellation. -->
+                    <div class="opt-card">
+                        <h5>For a school</h5>
+                        <p>Everything in a community, plus <strong>Classroom</strong> — interactive lessons built from your own feeders' live data, for a whole class at once. Priced by how many classes you run; every size includes 25 feeders.</p>
+
+                        <table class="community-price-table">
+                            <thead>
+                                <tr><th scope="col">Classes</th><th scope="col">First year</th><th scope="col">Renews at</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr><th scope="row">Up&nbsp;to&nbsp;5</th>  <td><strong>$99</strong></td>  <td>$49/yr</td></tr>
+                                <tr><th scope="row">Up&nbsp;to&nbsp;25</th> <td><strong>$249</strong></td> <td>$199/yr</td></tr>
+                                <tr><th scope="row">Unlimited</th>          <td><strong>$499</strong></td> <td>$449/yr</td></tr>
+                            </tbody>
+                        </table>
+
+                        <ul class="pricing-features">
+                            <li><span class="check">✓</span> Questions built from this week's real detections, not a textbook</li>
+                            <li><span class="check">✓</span> On the projector, or on students' own devices with a join code</li>
+                            <li><span class="check">✓</span> No student logins — nothing about a child is stored</li>
+                            <li><span class="check">✓</span> Teachers choose the topics and grade bands beforehand</li>
+                            <li><span class="check">✓</span> Results and history are never deleted, even if you stop renewing</li>
+                        </ul>
+
+                        <p class="opt-note">
+                            <strong>The first year includes the community itself; after that you renew only Classroom.</strong>
+                            Renewing early adds to whatever is left of the year rather than restarting it.
+                            Already have a community? Add Classroom to it from its own settings instead of buying another.
+                            <a href="docs/community.html">Buy from the dashboard →</a>
+                        </p>
+                    </div>
+                </div>
+                <!-- Home Classroom, beside the school option it is a cut of. -->
+                <div class="opt-cards opt-cards-1">
+                    <div class="opt-card" id="opt-home-classroom">
+                        <h5>For a family: Home Classroom</h5>
+                        <p>Classroom for your own children at home. One profile per child at their own level, lessons from your feeder or from public BirdWatchAI feeders, read aloud and Spanish for the youngest. <strong>$39 a year</strong> for up to four children, after a <strong>free 7-day trial</strong>. Separate from the software licence, and you do not need a feeder of your own to use it.</p>
+                        <p class="opt-note"><a href="docs/community.html?home=1">Start your free week →</a> · <a href="https://birdbrainllc.gumroad.com/l/bwa-home-classroom?utm_source=birdwatchai.com&amp;utm_medium=website&amp;utm_campaign=home-classroom" target="_blank" rel="noopener">Buy a year</a></p>
+                    </div>
+                </div>
+                <p class="opt-back"><a href="#build">↓ Back to the builder</a></p>
+
+                <h4 class="fullnest-group" id="opt-feeder"><span aria-hidden="true">🪺</span> Feeders <span>— two styles, pick one</span></h4>
+                <div class="opt-cards opt-cards-2">
+                    <div class="opt-card">
+                        <img src="images/full-nest-indoor.jpg" alt="The indoor feeder: a BirdWatchAI camera mounted on the inside of a window pane facing outdoors, with a feeder tray on the exterior of the window and a chickadee perched on it." class="pricing-image" loading="lazy" width="768" height="768">
+                        <h5>Indoor — window tray</h5>
+                        <p>The feeder sticks to the outside of a window and the camera mounts on the inside, looking out through the glass. Made for apartments and condos where there is nowhere to put a post.</p>
+                        <ul class="pricing-features pricing-features-icons">
+                            <li><span class="check">🏙️</span> Ideal for apartments &amp; condos</li>
+                            <li><span class="check">🔌</span> No outdoor power needed</li>
+                            <li><span class="check">📶</span> Uses your indoor WiFi signal</li>
+                            <li><span class="check">🪟</span> Mounts to any window pane</li>
+                        </ul>
+                    </div>
+
+                    <div class="opt-card">
+                        <img src="images/full-nest-outdoor.jpg?v=2" alt="The outdoor feeder: a white BirdWatchAI bird feeder with an etched BirdWatch AI mark and a camera seated in a round bay in its front wall, mounted on a wooden post in a garden, with a black seed tray full of mixed seed and a robin standing on the seed." class="pricing-image" loading="lazy" width="768" height="768">
+                        <h5>Outdoor — post-mounted feeder</h5>
+                        <p>A feeder that mounts on a post, with a bay built for the camera, so the lens sits at the right distance and stays out of the weather. The one to pick if you have a yard.</p>
+                        <ul class="pricing-features pricing-features-icons">
+                            <li><span class="check">📦</span> Feeder and camera bay in one unit</li>
+                            <li><span class="check">👨‍👩‍👧‍👦</span> Designed for kids and grown-ups</li>
+                            <li><span class="check">🐤</span> Encourages curiosity &amp; outdoor learning</li>
+                            <li><span class="check">📸</span> Captures real birds in your backyard</li>
+                        </ul>
+                    </div>
+                </div>
+                <p class="opt-back"><a href="#build">↓ Back to the builder</a></p>
+
+                <h4 class="fullnest-group" id="opt-camera"><span aria-hidden="true">📷</span> Camera &amp; lens</h4>
+                <div class="opt-cards opt-cards-2">
+                    <div class="opt-card">
+                        <img src="images/camera.jpg" alt="The camera: a white indoor RTSP camera with a black circular face, wide-angle lens, twin infrared illuminators and a status light, sitting on a ribbed dome stand." class="opt-image opt-image-product" loading="lazy" width="800" height="800">
+                        <h5>Camera</h5>
+                        <p>An RTSP camera matched to whichever feeder you choose, so the framing and focus distance are right out of the box. Already own an RTSP camera — Tapo, Reolink, Wyze, Amcrest? Leave this out and point the software at yours instead.</p>
+                    </div>
+
+                    <div class="opt-card" id="opt-macro">
+                        <img src="images/macro-lens.jpg" alt="The macro lens: a circular clip-on lens in a grey mount with a white band that clips over the camera body." class="opt-image opt-image-product" loading="lazy" width="800" height="533">
+                        <h5>Macro lens</h5>
+                        <p>A snap-on lens that tightens the shot for smaller visitors. Chickadees, wrens and finches fill much more of the frame, which makes for better photos and gives the AI more to work with.</p>
+                        <p>It also throws everything behind the feeder out of focus. A neighbor, a passer-by or a car in the background comes out as a soft blur rather than a recognizable face — handy if the camera happens to look out over a sidewalk or a shared yard.</p>
+                    </div>
+                </div>
+                <p class="opt-back"><a href="#build">↓ Back to the builder</a></p>
+
+                <h4 class="fullnest-group" id="computers"><span aria-hidden="true">💻</span> Ready-to-run computers <span>— or use a machine you own</span></h4>
+                <div class="opt-cards opt-cards-2">
+                    <div class="opt-card">
+                        <img src="images/pi-standard.jpg?v=2" alt="The Standard computer: a small single-board computer in a matte black ribbed case, with its four USB ports, Ethernet socket, HDMI output and headphone jack along the edges." class="opt-image" loading="lazy" width="900" height="600">
+                        <h5>Standard</h5>
+                        <p>Plenty for one feeder camera running around the clock. About the size of a deck of cards, silent and fanless, and it needs no monitor or keyboard — plug it into power and your network anywhere in the house.</p>
+                        <ul class="pricing-features pricing-features-icons">
+                            <li><span class="check">✅</span> BirdWatchAI preinstalled &amp; starts on power-up</li>
+                            <li><span class="check">🐦</span> Comfortable with a single feeder camera</li>
+                            <li><span class="check">📦</span> Case, power supply &amp; drive included</li>
+                            <li><span class="check">🌐</span> Dashboard opens in any browser on your network</li>
+                        </ul>
+                    </div>
+
+                    <div class="opt-card">
+                        <img src="images/pi-high-performance.jpg" alt="The High Performance computer: a small single-board computer in a gloss black case embossed with the Raspberry Pi logo, showing two USB 2.0 ports, two blue USB 3.0 ports and an Ethernet socket." class="opt-image" loading="lazy" width="900" height="600">
+                        <h5>High Performance</h5>
+                        <p>The same job done faster. Worth it when the feeder gets busy and several birds land at once, or when you have built up years of history and want the dashboard to stay quick.</p>
+                        <ul class="pricing-features pricing-features-icons">
+                            <li><span class="check">⚡</span> Quicker identification on a busy feeder</li>
+                            <li><span class="check">📊</span> Stays responsive across years of history</li>
+                            <li><span class="check">📦</span> Case, power supply &amp; drive included</li>
+                        </ul>
+                    </div>
+                </div>
+                <p class="opt-back"><a href="#build">↓ Back to the builder</a></p>
+
+                <h4 class="fullnest-group" id="opt-storage"><span aria-hidden="true">💾</span> Storage <span>— how much history the drive holds</span></h4>
+                <figure class="storage-compare">
+                    <svg viewBox="0 0 800 210" class="storage-compare-svg" role="img" aria-labelledby="sc-title sc-desc">
+                        <title id="sc-title">The two storage options compared</title>
+                        <desc id="sc-desc">The standard 32 GB drive keeps snapshots and recent clips. The extended 256 GB drive holds eight times as much — about a full season of video.</desc>
+
+                        <!-- Standard -->
+                        <text class="sc-label" x="200" y="26" text-anchor="middle">Standard</text>
+                        <text class="sc-size" x="200" y="76" text-anchor="middle">32 GB</text>
+                        <rect class="sc-track" x="50" y="100" width="300" height="20" rx="10"></rect>
+                        <rect class="sc-fill" x="50" y="100" width="37.5" height="20" rx="10"></rect>
+                        <text class="sc-caption" x="200" y="152" text-anchor="middle">Snapshots and recent clips</text>
+                        <text class="sc-caption sc-muted" x="200" y="176" text-anchor="middle">A few weeks of activity</text>
+
+                        <line class="sc-divider" x1="400" y1="16" x2="400" y2="194"></line>
+
+                        <!-- Extended -->
+                        <text class="sc-label" x="600" y="26" text-anchor="middle">Extended</text>
+                        <text class="sc-size" x="600" y="76" text-anchor="middle">256 GB</text>
+                        <rect class="sc-track" x="450" y="100" width="300" height="20" rx="10"></rect>
+                        <rect class="sc-fill" x="450" y="100" width="300" height="20" rx="10"></rect>
+                        <text class="sc-caption" x="600" y="152" text-anchor="middle">A full season of video</text>
+                        <text class="sc-caption sc-muted" x="600" y="176" text-anchor="middle">Eight times the space</text>
+                    </svg>
+                    <figcaption>
+                        Either computer takes either drive. Storage changes how much history you keep, not how fast the bird is identified — that's the computer. <a href="docs/manual/part-4-first-time-setup.html#preloaded-pi">See what setup looks like</a> before you buy.
+                    </figcaption>
+                </figure>
+                <p class="opt-back"><a href="#build">↓ Back to the builder</a></p>
+
+                <h4 class="fullnest-group"><span aria-hidden="true">🪺</span> The Full Nest <span>— four complete builds</span></h4>
+                <p class="fullnest-intro"><strong>Pick one and the builder is set to it.</strong> Each is a whole setup in one box — software, feeder, camera, and a computer with the software already installed and set to start on its own. Nothing else to buy. They differ only in the computer inside and the size of its drive, and every one comes with either feeder style — so choosing a build here leaves your feeder choice alone.</p>
+                <!-- Each card is a link to the builder that also presets it. The two
+                     data-nest-* values are what define the tier; feeder style and the
+                     macro lens are deliberately left untouched, since a tier ships with
+                     either feeder and the lens is an extra rather than part of the build.
+                     An <a> rather than a <button> because the cards hold <p> and <dl>,
+                     which a button may not contain, and because the href on its own
+                     still gets you to the builder if the script never runs. -->
+                <div class="opt-cards opt-cards-4">
+                    <a class="opt-card opt-card-tier opt-card-pick" href="#configurator"
+                       data-nest-computer="standard" data-nest-storage="standard">
+                        <h5>The Wren</h5>
+                        <p>A quiet feeder and everyday watching. The one most people want.</p>
+                        <dl class="fullnest-spec">
+                            <div><dt>Computer</dt><dd>Standard</dd></div>
+                            <div><dt>Storage</dt><dd>32 GB</dd></div>
+                        </dl>
+                        <span class="opt-card-pick-cue">Configure this build <span aria-hidden="true">→</span></span>
+                        <span class="opt-card-pick-now">✓ In the builder now</span>
+                    </a>
+                    <a class="opt-card opt-card-tier opt-card-pick" href="#configurator"
+                       data-nest-computer="standard" data-nest-storage="extended">
+                        <h5>The Finch</h5>
+                        <p>The same computer, the bigger drive — for keeping a full season of video.</p>
+                        <dl class="fullnest-spec">
+                            <div><dt>Computer</dt><dd>Standard</dd></div>
+                            <div><dt>Storage</dt><dd>256 GB</dd></div>
+                        </dl>
+                        <span class="opt-card-pick-cue">Configure this build <span aria-hidden="true">→</span></span>
+                        <span class="opt-card-pick-now">✓ In the builder now</span>
+                    </a>
+                    <a class="opt-card opt-card-tier opt-card-pick" href="#configurator"
+                       data-nest-computer="high" data-nest-storage="standard">
+                        <h5>The Jay</h5>
+                        <p>A busy feeder. Quicker identification when several birds land at once.</p>
+                        <dl class="fullnest-spec">
+                            <div><dt>Computer</dt><dd>High Performance</dd></div>
+                            <div><dt>Storage</dt><dd>32 GB</dd></div>
+                        </dl>
+                        <span class="opt-card-pick-cue">Configure this build <span aria-hidden="true">→</span></span>
+                        <span class="opt-card-pick-now">✓ In the builder now</span>
+                    </a>
+                    <a class="opt-card opt-card-tier opt-card-pick" href="#configurator"
+                       data-nest-computer="high" data-nest-storage="extended">
+                        <h5>The Cardinal</h5>
+                        <p>Both upgrades together — a busy feeder and years of history kept.</p>
+                        <dl class="fullnest-spec">
+                            <div><dt>Computer</dt><dd>High Performance</dd></div>
+                            <div><dt>Storage</dt><dd>256 GB</dd></div>
+                        </dl>
+                        <span class="opt-card-pick-cue">Configure this build <span aria-hidden="true">→</span></span>
+                        <span class="opt-card-pick-now">✓ In the builder now</span>
+                    </a>
+                </div>
+                <p class="fullnest-outro">The names are build sizes, not birds the software looks for — it identifies the same birds and animals whichever one you pick. Prices are in <a href="#build">the builder</a>, which names your build as you choose. One step is still yours: connecting it to your camera in the setup wizard, since the camera's address depends on your own network.</p>
+                <p class="opt-back"><a href="#build">↓ Back to the builder</a></p>
+
+                <p class="pricing-note">
+                    📷 The photos on this page are for illustration. Feeders, cameras, lenses and computers are sourced as models come and go, so the piece that arrives may not be the exact one pictured — it will do everything described here, but the color, case or model can differ.
+                </p>
+            </div>
+
+            <!-- ── BUILD & PRICE ──────────────────────────────────── -->
+            <div class="pricing-tier" id="build">
+                <div class="pricing-tier-head">
+                    <p class="pricing-tier-eyebrow">Build &amp; price</p>
+                    <h3>🪺 Build Your Nest</h3>
+                    <p class="pricing-tier-lead">Choose a version of each piece, or leave out the ones you already own. The price updates as you go, and anything you skip is listed so you can see exactly what is and isn't in the box.</p>
+                </div>
+
+                <div class="configurator" id="configurator">
+                    <!-- Each row's label links up to that piece's write-up in
+                         "What's Available" above. The link is inside the <label> and
+                         wraps only the word, so clicking the row's whitespace still
+                         focuses the select the way a label should, while "what IS
+                         extended storage?" is one click away instead of a scroll
+                         hunt. Anchors: #opt-software, #opt-feeder, #opt-camera,
+                         #computers, #opt-storage, #opt-macro. -->
+                    <form class="cfg-form" id="cfg-form">
+                        <p class="cfg-form-hint">Not sure what something is? Click a <strong>label</strong> to read about that piece.</p>
+                        <div class="cfg-row">
+                            <label for="cfg-software"><span aria-hidden="true">🧠</span> <a href="#opt-software" title="Read about the software">Software</a></label>
+                            <select id="cfg-software" name="software">
+                                <option value="yes" selected data-label="Include a license">Include a license</option>
+                                <option value="none">Not needed — I already have one</option>
+                            </select>
+                        </div>
+
+                        <div class="cfg-row">
+                            <label for="cfg-feeder"><span aria-hidden="true">🪺</span> <a href="#opt-feeder" title="Read about the two feeder styles">Feeder</a></label>
+                            <select id="cfg-feeder" name="feeder">
+                                <option value="indoor" selected>Indoor — window tray ($20)</option>
+                                <option value="outdoor">Outdoor — post-mounted feeder ($40)</option>
+                                <option value="none">No feeder — I have one</option>
+                            </select>
+                        </div>
+
+                        <div class="cfg-row">
+                            <label for="cfg-camera"><span aria-hidden="true">📷</span> <a href="#opt-camera" title="Read about the camera">Camera</a></label>
+                            <select id="cfg-camera" name="camera">
+                                <option value="yes" selected>Include a camera ($40)</option>
+                                <option value="none">No camera — I'll use my own RTSP camera</option>
+                            </select>
+                        </div>
+
+                        <div class="cfg-row">
+                            <label for="cfg-computer"><span aria-hidden="true">💻</span> <a href="#computers" title="Read about the two computers">Computer</a></label>
+                            <select id="cfg-computer" name="computer">
+                                <option value="standard" selected data-label="Standard">Standard</option>
+                                <option value="high" data-label="High Performance">High Performance</option>
+                                <option value="none">No computer — I'll use a machine I own</option>
+                            </select>
+                        </div>
+
+                        <div class="cfg-row" id="cfg-storage-row">
+                            <label for="cfg-storage"><span aria-hidden="true">💾</span> <a href="#opt-storage" title="Read about the two drive sizes">Storage</a></label>
+                            <select id="cfg-storage" name="storage">
+                                <option value="standard" selected>32 GB SSD — snapshots &amp; recent clips</option>
+                                <option value="extended">256 GB SSD — a full season of video (+$55)</option>
+                            </select>
+                        </div>
+
+                        <div class="cfg-row">
+                            <label for="cfg-macro"><span aria-hidden="true">🔍</span> <a href="#opt-macro" title="Read about the macro lens">Macro lens</a></label>
+                            <select id="cfg-macro" name="macro">
+                                <option value="none" selected>Not included</option>
+                                <option value="yes">Add a macro lens ($25)</option>
+                            </select>
+                        </div>
+                    </form>
+
+                    <!-- Head and body are split so the phone layout can pin only the
+                         head — build name and total — and leave the rest below the
+                         form. Pinning the whole panel put 400px of summary over a
+                         620px form: scrolling to the lower dropdowns dragged the
+                         upper ones behind it. On desktop the two are one panel again
+                         and this split has no visual effect. -->
+                    <aside class="cfg-summary" aria-label="Your configuration">
+                        <div class="cfg-summary-head">
+                            <p class="cfg-summary-eyebrow">Your build</p>
+                            <p class="cfg-name" id="cfg-name">The Wren — Indoor</p>
+                            <p class="cfg-total" role="status" aria-live="polite">
+                                <span class="cfg-total-amount" id="cfg-total">$220</span>
+                                <span class="cfg-total-note">one-time, nothing recurring</span>
+                            </p>
+                        </div>
+                        <div class="cfg-summary-body">
+                            <ul class="cfg-lines" id="cfg-lines"></ul>
+                            <p class="cfg-hint" id="cfg-hint" hidden></p>
+                            <a class="btn btn-primary btn-block" id="cfg-buy" href="#" target="_blank" rel="noopener" hidden>Buy now</a>
+                            <div class="cfg-cart" id="cfg-cart" hidden></div>
+                            <button type="button" class="btn btn-disabled btn-block" id="cfg-soon" disabled>Choose a piece to begin</button>
+                            <p class="cfg-footnote" id="cfg-footnote">Secure payment via Gumroad. Your license key is emailed within 24 hours.</p>
+                        </div>
+                    </aside>
+                </div>
+
+                <p class="pricing-note">
+                    🪺 Every build arrives with the software already installed on the computer and set to start on its own. Connecting it to your camera is the one step left to you — a few minutes in the setup wizard, because the camera's address depends on your own network and cannot be set here. Adding pieces later costs exactly the same as buying them together, so starting small never costs you anything. 💳 Secure payment via Gumroad; your license key is emailed within 24 hours.
+                </p>
+
+                <p class="pricing-note">
+                    📦 <strong>Shipping is free on orders of $100 or more</strong>, within the continental US. Smaller orders add a flat $25 for shipping and handling — a single feeder or lens costs about that much to box and mail, so the fee is the cost, not a markup. Software on its own is a download and never carries it. Shipping outside the continental US isn't set up yet; <a href="mailto:support@birdwatchai.com">email us</a> and we'll work it out.
+                </p>
+            </div>
+
+            <!-- Community Storage -->
+            <div class="pricing-callout" id="community-storage">
+                <h3>☁️ Community Storage <span class="pricing-callout-tag">Free for now</span></h3>
+                <p>Sharing sightings to the <a href="docs/community.html">community feed</a> puts your photos, video clips, and stats on our servers so other feeder watchers can see them. Today that costs nothing, no matter how much you share.</p>
+                <p>Longer term, <strong>Basic will stay free with 14 days of photo and clip storage</strong>, and paid tiers will offer longer retention for anyone who wants a permanent archive. Nothing changes yet — everything is free while the feed grows, and we'll announce any change well ahead of time.</p>
+            </div>
+        </div>
+    </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer" role="contentinfo">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-brand">
+                    <img src="images/logo.png" alt="BirdWatchAI" class="footer-logo">
+                    <p>Automatic bird detection and identification for backyard bird enthusiasts.</p>
+                </div>
+                
+                <div class="footer-links">
+                    <div class="footer-column">
+                        <h4>Product</h4>
+                        <a href="./#features">Features</a>
+                        <a href="shop.html">Pricing</a>
+                        <a href="#build">Build Yours</a>
+                        <a href="install.html">Install It</a>
+                        <a href="install.html#requirements">Requirements</a>
+                    </div>
+                    
+                    <div class="footer-column">
+                        <h4>Resources</h4>
+                        <a href="docs/manual/">User Manual</a>
+                        <a href="docs/setup-guide.html">Setup Guide</a>
+                        <a href="docs/tapo-setup.html">TAPO C113 Guide</a>
+                        <a href="faq.html">FAQ</a>
+                        <a href="docs/community.html">Community Feed</a>
+                        <a href="sightings.html">Community Sightings</a>
+                    </div>
+                    
+                    <div class="footer-column">
+                        <h4>Support</h4>
+                        <a href="mailto:support@birdwatchai.com">Contact Us</a>
+                        <a href="#">License Agreement</a>
+                        <a href="privacy.html">Privacy Policy</a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="footer-bottom">
+                <p>&copy; 2024&ndash;2026 Bird Brain Solutions LLC. Made with ❤️ for bird lovers everywhere.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="js/main.js?v=b6130be0"></script>
+    <script src="js/site.js?v=c0902bfd"></script>
+<!-- Visit counts (GoatCounter: no cookies, no personal data) + where visitors came from, passed on to Gumroad. See privacy.html. -->
+<script src="/js/source-tag.js?v=b9b05e94" defer></script>
+<script data-goatcounter="https://birdwatchai.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>

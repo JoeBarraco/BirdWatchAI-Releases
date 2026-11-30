@@ -62,7 +62,11 @@ const checkOnly = process.argv.includes('--check');
 const HTML_FILES = [
     'docs/community.html',
     'docs/live.html',
+    'faq.html',
     'index.html',
+    'install.html',
+    'shop.html',
+    'sightings.html',
 ];
 
 // src="js/x.js" or href="css/x.css", with an optional existing query.

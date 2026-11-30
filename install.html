@@ -1,0 +1,310 @@
+<!DOCTYPE html> 
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&family=Source+Sans+3:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- ?v= is a cache buster. Bump it whenever style.css or main.js changes:
+         GitHub Pages serves these with a 10-minute max-age, so without it a
+         browser can pair new HTML with the previous JS, and a mismatch there
+         silently breaks anything scripted (the pricing configurator especially). -->
+    <link rel="stylesheet" href="css/style.css?v=5b8e6bdf">
+    <link rel="icon" type="image/png" href="images/favicon.png">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#2d5a3d">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="BirdWatchAI">
+    <link rel="apple-touch-icon" href="images/icon-192.png">
+    <!-- Apply saved theme before first paint to prevent flash -->
+    <script>
+        (function() {
+            const t = localStorage.getItem('bwai-theme');
+            if (t) document.documentElement.setAttribute('data-theme', t);
+        })();
+    </script>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="nav" aria-label="Main navigation">
+        <div class="nav-container">
+            <a href="./" class="nav-logo">
+                <img src="images/logo.png" alt="BirdWatchAI" class="nav-logo-img">
+                <span>BirdWatchAI</span>
+            </a>
+            <div class="nav-links" role="menubar">
+                <a href="./#features" role="menuitem">Features</a>
+                <a href="./#how-it-works" role="menuitem">How It Works</a>
+                <a href="shop.html" role="menuitem">Pricing</a>
+                <a href="./#home-classroom" role="menuitem">Home Classroom</a>
+                <!-- The builder is the buying path, and it sits at the bottom of the
+                     pricing section — too far down to find by scrolling. It gets its
+                     own nav entry rather than hiding behind "Pricing". -->
+                <a href="shop.html#build" role="menuitem">Build Yours</a>
+                <a href="docs/manual/" role="menuitem">Manual</a>
+                <!-- Name first, "live" as a modifier: the label has to predict
+                     the destination, and that page is headed "Community Feed".
+                     "Live Community Feed" read as a different page. -->
+                <a href="docs/community.html" class="nav-live" role="menuitem">🔴 Community Feed (LIVE!)</a>
+                <!-- "Start", not "Download": the server edition is installed with
+                     Docker rather than fetched as a .exe, so a download label
+                     promises a button that doesn't exist. -->
+                <a href="install.html" class="btn btn-nav" role="menuitem">Start Free Trial</a>
+            </div>
+            <button id="theme-toggle-main" onclick="toggleMainTheme()" aria-label="Toggle dark mode" style="background:none;border:none;cursor:pointer;font-size:1rem;padding:4px 8px;line-height:1;margin-right:4px;color:inherit;" title="Toggle dark mode">🌙 Theme</button>
+            <button class="nav-mobile-toggle" aria-label="Toggle menu" aria-expanded="false">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Live Detection Ticker -->
+    <div id="live-ticker" style="display:none;background:var(--color-primary);color:white;font-size:0.8125rem;padding:6px 0;overflow:hidden;white-space:nowrap;">
+        <div id="ticker-inner" style="display:inline-block;animation:ticker-scroll 30s linear infinite;"></div>
+    </div>
+
+    <main class="subpage">
+    <!-- Get the software.
+         This section once held a single "Download for Windows" button wired to the old
+         WinForms desktop app, and lost it when that app was retired: the server edition is
+         installed with Docker, so there was no single file to hand over.
+
+         There is again. BirdWatch.Desktop packages the SAME server application - identical
+         engine, identical dashboard - inside a Windows shell, shipped as one installer. So
+         Windows is back as a first-class path and is listed FIRST, because for the audience
+         this product sells to it is now the easiest of the three by a distance: no Docker
+         Desktop, no command line, no compose file.
+
+         The installer is NOT code-signed, so every single person who downloads it meets
+         SmartScreen. That is handled head-on below rather than left as a surprise - an
+         unexplained "Windows protected your PC" panel reads as "this is malware" and loses
+         the sale at the last step. -->
+    <section id="download" class="download">
+        <div class="container">
+            <div class="download-content download-content-wide">
+                <h1>Ready to Meet Your Feathered Visitors?</h1>
+                <p>BirdWatchAI Server is <strong>free for 30 days</strong>, no card needed. It runs on a computer in your house and you watch it from a browser on any device — phone, laptop, tablet. Three ways to install it:</p>
+
+                <div class="install-grid">
+                    <div class="install-card">
+                        <span class="install-card-icon" aria-hidden="true">🪟</span>
+                        <h3>On Windows, as a normal app</h3>
+                        <p>One installer, no Docker and no command line. It adds BirdWatchAI to your Start menu and keeps watching from the notification area while you get on with something else. The simplest option if you have a Windows PC that stays on. It watches on that PC only until you say otherwise — one tick in Settings opens the dashboard to your phone and the rest of the house. Coming from the old Windows app? The installer finds it and offers to <a href="#switching">bring your sightings with you</a>.</p>
+                        <div class="install-card-links">
+                            <a href="https://github.com/JoeBarraco/birdwatchai-server-releases/releases/latest/download/BirdWatchAI_Setup.exe" class="btn btn-primary" id="windows-download-btn">Download for Windows →</a>
+                        </div>
+                        <p class="install-card-note">Windows 10 or 11, 64-bit · about 150&nbsp;MB · always the latest version. Windows shows a warning before it runs — <a href="#windows-warning">here's why, and what to click</a>.</p>
+                    </div>
+
+                    <div class="install-card">
+                        <span class="install-card-icon" aria-hidden="true">🍓</span>
+                        <h3>On a Raspberry Pi</h3>
+                        <p>The always-on option. A Pi is the size of a deck of cards, silent, fanless, and costs pennies a month to leave running. The guide starts from a blank SD card and ends at your dashboard.</p>
+                        <a href="docs/manual/part-3-installation.html#raspberry-pi" class="btn btn-primary">Raspberry Pi setup guide →</a>
+                        <p class="install-card-note">Rather skip the install? A <a href="shop.html#computers">preloaded Pi</a> arrives with the software installed and running — you point it at your camera in the setup wizard.</p>
+                    </div>
+
+                    <div class="install-card">
+                        <span class="install-card-icon" aria-hidden="true">💻</span>
+                        <h3>On a computer you already own</h3>
+                        <p>Windows, macOS or Linux, using Docker Desktop. The best choice if you already have a machine that stays on all day. Pick your platform:</p>
+                        <div class="install-card-links">
+                            <a href="docs/manual/part-3-installation.html#windows-docker" class="btn btn-primary">Windows →</a>
+                            <a href="docs/manual/part-3-installation.html#macos-docker" class="btn btn-primary">macOS →</a>
+                            <a href="docs/manual/part-3-installation.html#linux-x86" class="btn btn-primary">Linux →</a>
+                        </div>
+                        <p class="install-card-note">Intel or Apple Silicon, x86 or ARM — the image is built for all of them.</p>
+                    </div>
+                </div>
+
+                <div class="install-quick">
+                    <p class="install-quick-lead">Already have Docker? The whole install is three lines:</p>
+                    <div class="code-block">
+                        <button class="code-copy-btn" onclick="copyInstallCode(this)" aria-label="Copy install commands">Copy</button>
+                        <pre><code id="install-code">git clone https://github.com/JoeBarraco/birdwatchai-server-releases.git ~/birdwatch
+cd ~/birdwatch
+docker compose up -d</code></pre>
+                    </div>
+                    <p class="download-info">Then open <code>http://&lt;your-host-ip&gt;:8080</code> and follow the setup wizard. Your photos, database and settings stay in <code>~/birdwatch/data/</code> on your own machine.</p>
+                </div>
+
+                <div class="download-help" id="windows-warning">
+                    <h3>About the warning Windows shows</h3>
+                    <p>Run the Windows installer and you may see a blue <strong>&ldquo;Windows protected your PC&rdquo;</strong> panel. Click <strong>More info</strong>, then <strong>Run anyway</strong>.</p>
+                    <p>That panel is SmartScreen, and it appears because the installer is not yet code-signed. It is not a virus warning and it is not a judgement about what the file contains — it means Windows has not seen this particular file often enough to have formed an opinion. Every new unsigned program gets the same treatment, and the warning fades as more people install it.</p>
+                    <p>If you would rather check before you run it: every installer is published on the <a href="https://github.com/JoeBarraco/birdwatchai-server-releases/releases" target="_blank" rel="noopener">GitHub release page</a> with its SHA-256 checksum, so you can confirm the file you downloaded is the file we published, and upload it to <a href="https://www.virustotal.com/" target="_blank" rel="noopener">VirusTotal</a> for an independent scan first.</p>
+                </div>
+
+                <div class="download-help" id="switching">
+                    <h3>Already running the old Windows app?</h3>
+                    <p>If you have <strong>BirdWatch AI 1.x or 2.x</strong> &mdash; the original Windows program, the one with its own window rather than a dashboard &mdash; this is the edition that replaces it. Your licence key, your settings and your whole detection history can all come with you.</p>
+
+                    <p><strong>It installs alongside, not over the top.</strong> The two are separate programs in separate folders. Installing this one does not touch, move or delete anything belonging to the old app, so you can try it, keep both for a while, and remove the old one only once you are happy.</p>
+
+                    <p><strong>Your licence key still works.</strong> Both editions check keys against the same signing key, so the key you already have activates this one. Nothing to buy again and nothing to request.</p>
+
+                    <p><strong>The installer brings your data across for you.</strong> When Setup finds BirdWatch AI on your PC, it shows you what it found &mdash; your sightings database, your photos, your video clips and your settings, with the real file counts and sizes &mdash; and copies whatever you tick into place. Then open the new app, go to <em>Settings &rarr; Config</em>, and the import page is already filled in: look over what it found and click <strong>Import</strong>. Nothing joins your history until you do, and your old install is only ever read from, never changed.</p>
+
+                    <p><strong>Or do it by hand</strong> &mdash; useful if you installed the new app before the old one was on this PC, or you are moving between machines. Everything lives in <code>%LOCALAPPDATA%\BirdWatch AI\Data\</code>:</p>
+                    <ul>
+                        <li><code>config.json</code> &mdash; your camera, email and notification setup. Point <em>Settings &rarr; Import a configuration</em> at it. The old settings have a different shape, so they are mapped across field by field and shown to you as a preview; nothing changes until you review it and click <strong>Apply selected</strong>, and a backup is taken first either way.</li>
+                        <li><code>detections.db</code> &mdash; every sighting you have recorded</li>
+                        <li>the <code>Snapshots</code> folder</li>
+                        <li>the <code>Videos</code> folder</li>
+                    </ul>
+                    <p>Copy the last three into a folder called <code>migration</code> inside the new app's data folder, so that you end up with <code>%LOCALAPPDATA%\BirdWatchAI\migration\</code>. Then open <em>Settings &rarr; Import detection history</em>, which finds them on its own and shows you what it found before importing anything. Sightings already present are skipped by matching on time and species, so running it twice does no harm if you add more later.</p>
+
+                    <p class="download-info"><strong>One thing to watch:</strong> do not leave both apps running at once. They would both try to open the same camera, and the camera will not have it &mdash; the stream drops in and out for both. Close the old one before starting the new one. When you are ready to let go, uninstall <em>BirdWatch AI</em> from Windows' Apps &amp; features; it removes only itself and leaves the new app's data alone.</p>
+                </div>
+
+                <div class="download-help">
+                    <p>Need help setting up? Read the complete <a href="docs/manual/">User Manual</a>, or the <a href="docs/tapo-setup.html">TAPO C113 Camera Guide</a> for getting the camera itself online.</p>
+                </div>
+
+                <div class="screensaver-download">
+                    <h3>BirdWatchAI Community Feed Screensaver</h3>
+                    <p>Turn your idle screens into a live bird gallery. Photos and video clips with beautiful transitions across all your monitors, plus a clock in the corner showing each feeder's logo. Sign in with your community account to include feeders from your private communities, and photos and clips are cached locally so the slideshow keeps going if the connection drops.</p>
+                    <a href="https://github.com/JoeBarraco/BirdWatchAI-Releases/releases/download/v1.4.1-screensaver/BirdWatchAI_Community_Feed_1.4.1.zip" class="btn btn-secondary screensaver-btn" id="screensaver-download-btn">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="7 10 12 15 17 10"/>
+                            <line x1="12" y1="15" x2="12" y2="3"/>
+                        </svg>
+                        <span>Download Screensaver</span>
+                    </a>
+                    <p class="download-info">Free • Version 1.4.1 • Windows 10/11 • Multi-monitor support</p>
+                </div>
+
+                <div class="screensaver-download">
+                    <h3>Server &amp; Camera Finder</h3>
+                    <p>Running the Raspberry Pi or Docker server? <strong>BirdWatchFinder</strong> scans your network, hands you a clickable link to your server's dashboard, and finds your Tapo / ONVIF cameras' IP addresses for setup — no IP hunting.</p>
+                    <a href="https://github.com/JoeBarraco/BirdWatchAI-Releases/releases/download/v1.0.0-finder/BirdWatchFinder.exe" class="btn btn-secondary" id="finder-download-btn">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="7 10 12 15 17 10"/>
+                            <line x1="12" y1="15" x2="12" y2="3"/>
+                        </svg>
+                        <span>Download Finder</span>
+                    </a>
+                    <p class="download-info">Free • Windows 10/11 • Scans your local network</p>
+                    <p class="download-info finder-note">Not code-signed yet — if Windows SmartScreen warns, click <strong>More info → Run anyway</strong>.</p>
+                </div>
+
+                <!-- The original WinForms desktop app. Kept reachable for people
+                     already running it, but collapsed and labelled so nobody
+                     installing BirdWatchAI for the first time lands on it by
+                     mistake. Everything on this page describes the server. -->
+                <details class="legacy-app">
+                    <summary>Looking for the old Windows desktop app?</summary>
+                    <p>BirdWatchAI started as a Windows desktop program. It still works and existing licenses still activate it, but it is <strong>no longer being developed</strong> — new features, the statistics dashboard, the species gallery and the community feed all live in the server edition above, and that is where support goes.</p>
+                    <p>If you are already running it, the last release stays available:</p>
+                    <p><a href="https://github.com/JoeBarraco/BirdWatchAI-Releases/releases/download/v2.1.2.0/BirdWatchAI_Setup_2.1.2.0.exe" class="legacy-app-link">Download the legacy desktop app (v2.1.2.0, Windows 10/11, 102 MB)</a></p>
+                    <p class="download-info">Moving over? <a href="#switching">Read what to expect</a> &mdash; your licence key works on both, and your settings and detection history can be imported. <a href="docs/manual/part-8-advanced.html#backups">Part 8 of the manual</a> lists where every file lives in each edition.</p>
+                </details>
+            </div>
+        </div>
+    </section>
+
+    <!-- Requirements Section -->
+    <section id="requirements" class="requirements">
+        <div class="container">
+            <div class="section-header">
+                <h2>System Requirements</h2>
+                <p>What you need to get started.</p>
+            </div>
+            
+            <div class="requirements-grid">
+                <div class="requirement-card">
+                    <h3>💻 Computer</h3>
+                    <p class="requirement-note">BirdWatchAI runs on a machine in your home, not in the cloud, so it needs somewhere to live. Any of these work — or <a href="shop.html#computers">let us send you one ready to go</a>.</p>
+                    <ul>
+                        <li><strong>Raspberry Pi:</strong> any 64-bit model (a 3B+ or newer) with an SD card or SSD &mdash; more RAM and a newer board identify faster</li>
+                        <li><strong>Windows / macOS / Linux:</strong> Docker Desktop, 8 GB RAM, 20 GB free disk</li>
+                        <li>Best on a machine that stays on — birds don't keep office hours</li>
+                        <li>Internet connection &mdash; for notifications, weather and community sharing, and because most Wi-Fi cameras stop streaming without one</li>
+                        <li>You watch it in a browser, so any phone, tablet or laptop on your network is the screen</li>
+                    </ul>
+                </div>
+                
+                <div class="requirement-card">
+                    <h3>📷 Camera</h3>
+                    <ul>
+                        <li>Any RTSP-compatible IP camera</li>
+                        <li>Recommended: <a href="https://www.amazon.com/dp/B0CH45HPZT" target="_blank" rel="noopener">TAPO C113</a> (~$30)</li>
+                        <li>Also works with <a href="https://www.amazon.com/dp/B0CH45HPZT" target="_blank" rel="noopener">Wyze</a>, Reolink, Amcrest</li>
+                        <li>Position with clear view of feeder</li>
+                        <li>Stable WiFi connection</li>
+                        <li>Internet access &mdash; Tapo cameras stop serving RTSP without it</li>
+                    </ul>
+                </div>
+                
+                <div class="requirement-card">
+                    <h3>📱 Optional</h3>
+                    <ul>
+                        <li>Pushover app ($5 one-time) for mobile notifications</li>
+                        <li>Email account for email alerts</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer" role="contentinfo">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-brand">
+                    <img src="images/logo.png" alt="BirdWatchAI" class="footer-logo">
+                    <p>Automatic bird detection and identification for backyard bird enthusiasts.</p>
+                </div>
+                
+                <div class="footer-links">
+                    <div class="footer-column">
+                        <h4>Product</h4>
+                        <a href="./#features">Features</a>
+                        <a href="shop.html">Pricing</a>
+                        <a href="shop.html#build">Build Yours</a>
+                        <a href="install.html">Install It</a>
+                        <a href="#requirements">Requirements</a>
+                    </div>
+                    
+                    <div class="footer-column">
+                        <h4>Resources</h4>
+                        <a href="docs/manual/">User Manual</a>
+                        <a href="docs/setup-guide.html">Setup Guide</a>
+                        <a href="docs/tapo-setup.html">TAPO C113 Guide</a>
+                        <a href="faq.html">FAQ</a>
+                        <a href="docs/community.html">Community Feed</a>
+                        <a href="sightings.html">Community Sightings</a>
+                    </div>
+                    
+                    <div class="footer-column">
+                        <h4>Support</h4>
+                        <a href="mailto:support@birdwatchai.com">Contact Us</a>
+                        <a href="#">License Agreement</a>
+                        <a href="privacy.html">Privacy Policy</a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="footer-bottom">
+                <p>&copy; 2024&ndash;2026 Bird Brain Solutions LLC. Made with ❤️ for bird lovers everywhere.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="js/main.js?v=b6130be0"></script>
+    <script src="js/site.js?v=c0902bfd"></script>
+<!-- Visit counts (GoatCounter: no cookies, no personal data) + where visitors came from, passed on to Gumroad. See privacy.html. -->
+<script src="/js/source-tag.js?v=b9b05e94" defer></script>
+<script data-goatcounter="https://birdwatchai.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>

@@ -3,14 +3,22 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>BirdWatchAI - Automatic Bird Detection & Identification</title>
     <script>
     // If this page received a Supabase Auth callback, redirect to the community feed
     if (window.location.hash && window.location.hash.includes('access_token=')) {
         window.location.replace('docs/community.html' + window.location.hash);
     }
     </script>
-    <meta name="description" content="Transform your backyard into a smart bird sanctuary. BirdWatchAI uses AI to automatically detect, identify, and notify you of bird visitors at your feeders.">
+    <script>
+    // Sections that used to live on this page moved to their own pages on
+    // 2026-11-30. Old links (birdwatchai.com/#download, /#pricing, ...) are in
+    // emails, the manual and other sites, so forward them, keeping ?utm_ tags.
+    (function () {
+        var moved = {'build': 'shop', 'cfg-buy': 'shop', 'cfg-camera': 'shop', 'cfg-cart': 'shop', 'cfg-computer': 'shop', 'cfg-feeder': 'shop', 'cfg-footnote': 'shop', 'cfg-form': 'shop', 'cfg-hint': 'shop', 'cfg-lines': 'shop', 'cfg-macro': 'shop', 'cfg-name': 'shop', 'cfg-software': 'shop', 'cfg-soon': 'shop', 'cfg-storage': 'shop', 'cfg-storage-row': 'shop', 'cfg-total': 'shop', 'community-map': 'sightings', 'community-map-section': 'sightings', 'community-storage': 'shop', 'computers': 'shop', 'configurator': 'shop', 'download': 'install', 'embed-widget': 'sightings', 'faq': 'faq', 'faq-heading': 'faq', 'feeder-dir-grid': 'sightings', 'feeder-directory': 'sightings', 'finder-download-btn': 'install', 'highlights': 'sightings', 'highlights-grid': 'sightings', 'install-code': 'install', 'migration': 'sightings', 'migration-content': 'sightings', 'newsletter': 'sightings', 'newsletter-email': 'sightings', 'newsletter-form': 'sightings', 'newsletter-msg': 'sightings', 'on-this-day': 'sightings', 'on-this-day-content': 'sightings', 'on-this-day-grid': 'sightings', 'opt-camera': 'shop', 'opt-community': 'shop', 'opt-feeder': 'shop', 'opt-home-classroom': 'shop', 'opt-macro': 'shop', 'opt-software': 'shop', 'opt-storage': 'shop', 'options': 'shop', 'pricing': 'shop', 'pricing-heading': 'shop', 'requirements': 'install', 'sc-desc': 'shop', 'sc-title': 'shop', 'screensaver-download-btn': 'install', 'switching': 'install', 'try-it': 'sightings', 'windows-download-btn': 'install', 'windows-warning': 'install'};
+        var id = location.hash.slice(1);
+        if (moved[id]) location.replace(moved[id] + '.html' + location.search + location.hash);
+    })();
+    </script>
     
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -21,8 +29,7 @@
          GitHub Pages serves these with a 10-minute max-age, so without it a
          browser can pair new HTML with the previous JS, and a mismatch there
          silently breaks anything scripted (the pricing configurator especially). -->
-    <link rel="stylesheet" href="css/style.css?v=73571586">
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <link rel="stylesheet" href="css/style.css?v=5b8e6bdf">
     <link rel="icon" type="image/png" href="images/favicon.png">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#2d5a3d">
@@ -42,19 +49,19 @@
     <!-- Navigation -->
     <nav class="nav" aria-label="Main navigation">
         <div class="nav-container">
-            <a href="#" class="nav-logo">
+            <a href="./" class="nav-logo">
                 <img src="images/logo.png" alt="BirdWatchAI" class="nav-logo-img">
                 <span>BirdWatchAI</span>
             </a>
             <div class="nav-links" role="menubar">
                 <a href="#features" role="menuitem">Features</a>
                 <a href="#how-it-works" role="menuitem">How It Works</a>
-                <a href="#pricing" role="menuitem">Pricing</a>
+                <a href="shop.html" role="menuitem">Pricing</a>
                 <a href="#home-classroom" role="menuitem">Home Classroom</a>
                 <!-- The builder is the buying path, and it sits at the bottom of the
                      pricing section — too far down to find by scrolling. It gets its
                      own nav entry rather than hiding behind "Pricing". -->
-                <a href="#build" role="menuitem">Build Yours</a>
+                <a href="shop.html#build" role="menuitem">Build Yours</a>
                 <a href="docs/manual/" role="menuitem">Manual</a>
                 <!-- Name first, "live" as a modifier: the label has to predict
                      the destination, and that page is headed "Community Feed".
@@ -63,7 +70,7 @@
                 <!-- "Start", not "Download": the server edition is installed with
                      Docker rather than fetched as a .exe, so a download label
                      promises a button that doesn't exist. -->
-                <a href="#download" class="btn btn-nav" role="menuitem">Start Free Trial</a>
+                <a href="install.html" class="btn btn-nav" role="menuitem">Start Free Trial</a>
             </div>
             <button id="theme-toggle-main" onclick="toggleMainTheme()" aria-label="Toggle dark mode" style="background:none;border:none;cursor:pointer;font-size:1rem;padding:4px 8px;line-height:1;margin-right:4px;color:inherit;" title="Toggle dark mode">🌙 Theme</button>
             <button class="nav-mobile-toggle" aria-label="Toggle menu" aria-expanded="false">
@@ -79,6 +86,7 @@
         <div id="ticker-inner" style="display:inline-block;animation:ticker-scroll 30s linear infinite;"></div>
     </div>
 
+    <main>
     <!-- Hero Section -->
     <header class="hero">
         <div class="hero-bg"></div>
@@ -91,7 +99,7 @@
                 And when the visitor isn't a bird, it can tell you that too: squirrel, raccoon, deer or cat.
             </p>
             <div class="hero-cta">
-                <a href="#download" class="btn btn-primary btn-large">
+                <a href="install.html#download" class="btn btn-primary btn-large">
                     <span>Start Free Trial</span>
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <polyline points="9 18 15 12 9 6"/>
@@ -100,7 +108,7 @@
                 <!-- Second hero button is the builder, not "See How It Works":
                      How It Works is one nav click away, the builder was three
                      screens of scrolling away. -->
-                <a href="#build" class="btn btn-secondary btn-large">🪺 Build Yours Today</a>
+                <a href="shop.html#build" class="btn btn-secondary btn-large">🪺 Build Yours Today</a>
             </div>
             <p class="hero-trial-note">30-day free trial • No credit card required • Runs on a Pi, PC or Mac</p>
         </div>
@@ -157,17 +165,6 @@
         </div>
     </section>
 
-    <!-- Interactive Community Map (promoted above the fold) -->
-    <section id="community-map-section" class="community-map-section">
-        <div class="container">
-            <div class="section-header">
-                <h2>Detection Hotspots</h2>
-                <p>Where birds are being spotted by BirdWatchAI feeders across the country.</p>
-            </div>
-            <div id="community-map" style="height:420px;border-radius:12px;overflow:hidden;box-shadow:var(--shadow-md);"></div>
-        </div>
-    </section>
-
     <!-- Recent Sightings Gallery -->
     <section class="recent-sightings">
         <div class="container">
@@ -180,46 +177,7 @@
             </div>
             <div style="text-align:center;margin-top:1.5rem;">
                 <a href="docs/community.html" class="btn btn-secondary">View the Community Feed →</a>
-            </div>
-        </div>
-    </section>
-
-    <!-- On This Day Last Year -->
-    <section id="on-this-day" class="on-this-day-section">
-        <div class="container">
-            <div id="on-this-day-content" class="on-this-day-content" style="display:none;">
-                <div class="on-this-day-header">
-                    <div class="on-this-day-icon">📅</div>
-                    <h2>On This Day Last Year</h2>
-                    <p>A look back at what was visiting feeders exactly one year ago today.</p>
-                </div>
-                <div id="on-this-day-grid" class="on-this-day-grid"></div>
-            </div>
-        </div>
-    </section>
-
-    <!-- This Week's Highlights -->
-    <section id="highlights" class="highlights-section">
-        <div class="container">
-            <div class="section-header">
-                <h2>This Week's Highlights</h2>
-                <p>The best moments from community feeders over the past 7 days.</p>
-            </div>
-            <div id="highlights-grid" class="highlights-grid">
-                <div class="highlights-loading">Loading highlights…</div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Seasonal Migration Status -->
-    <section id="migration" class="migration-section">
-        <div class="container">
-            <div class="section-header">
-                <h2>Migration Pulse</h2>
-                <p>Species detected this month — see what's passing through right now.</p>
-            </div>
-            <div id="migration-content" class="migration-content">
-                <div class="highlights-loading">Loading migration data…</div>
+                <a href="sightings.html" class="btn btn-secondary">Hotspot map, migration &amp; more →</a>
             </div>
         </div>
     </section>
@@ -418,8 +376,8 @@
                     <p>Pick a feeder, a camera and a computer — or bring the ones you already own — and see the price update as you go. Nothing recurring, and anything you skip is listed so you know exactly what's in the box.</p>
                 </div>
                 <div class="build-cta-actions">
-                    <a href="#build" class="btn btn-primary btn-large">Customize your build →</a>
-                    <a href="#options" class="btn btn-secondary">See what's available first</a>
+                    <a href="shop.html#build" class="btn btn-primary btn-large">Customize your build →</a>
+                    <a href="shop.html#options" class="btn btn-secondary">See what's available first</a>
                 </div>
             </div>
         </div>
@@ -436,792 +394,24 @@
          attributed to Joe - and the live detection ticker plus the community
          feed embed already carry some of that weight. -->
 
-    <!-- Interactive Community Demo -->
-    <section id="try-it" class="demo-section">
+    <!-- Next steps. The install instructions, requirements and FAQ used to sit
+         on this page; they live on their own pages now (split 2026-11-30) so
+         the homepage stays a short pitch. -->
+    <section class="home-next" aria-labelledby="home-next-heading">
         <div class="container">
             <div class="section-header">
-                <h2>Try the Live Feed</h2>
-                <p>See real-time bird detections from community feeders — no download required.</p>
+                <h2 id="home-next-heading">Ready When You Are</h2>
+                <p>Free for 30 days, no card needed. Runs on Windows, a Raspberry Pi, or a computer you already own.</p>
             </div>
-            <div class="demo-wrapper">
-                <iframe src="docs/widget.html?limit=6&title=Live Community Detections" class="demo-iframe" title="Live BirdWatchAI community feed demo" loading="lazy"></iframe>
-                <div class="demo-cta">
-                    <p>This is a live feed from real BirdWatchAI feeders. Imagine this on your own website or blog!</p>
-                    <a href="docs/community.html" class="btn btn-primary">Explore the Community Feed</a>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Feeder Directory -->
-    <section id="feeder-directory" class="feeder-directory-section">
-        <div class="container">
-            <div class="section-header">
-                <h2>Community Feeders</h2>
-                <p>Active BirdWatchAI feeders sharing their detections with the world.</p>
-            </div>
-            <div id="feeder-dir-grid" class="feeder-dir-grid">
-                <div class="highlights-loading">Loading feeders…</div>
-            </div>
-            <div style="text-align:center;margin-top:1.5rem;">
-                <a href="docs/community.html" class="btn btn-secondary">Browse the Community Feed →</a>
+            <div class="home-next-links">
+                <a href="install.html" class="home-next-card"><span aria-hidden="true">⬇️</span><strong>Install it</strong><span>Windows, Raspberry Pi or Docker</span></a>
+                <a href="install.html#requirements" class="home-next-card"><span aria-hidden="true">🧰</span><strong>What you'll need</strong><span>Computer and camera requirements</span></a>
+                <a href="shop.html" class="home-next-card"><span aria-hidden="true">🪺</span><strong>Pricing &amp; parts</strong><span>Feeders, cameras and Full Nest kits</span></a>
+                <a href="faq.html" class="home-next-card"><span aria-hidden="true">❓</span><strong>FAQ</strong><span>Accuracy, privacy, Mac &amp; Linux, classrooms</span></a>
             </div>
         </div>
     </section>
-
-    <!-- Embeddable Widget -->
-    <section id="embed-widget" class="widget-docs-section">
-        <div class="container">
-            <div class="section-header">
-                <h2>Embed Live Birds on Your Site</h2>
-                <p>Add a real-time bird detection feed to your website, blog, or nature center display with a single line of HTML.</p>
-            </div>
-            <div class="widget-docs-content">
-                <div class="widget-docs-preview">
-                    <iframe src="docs/widget.html?limit=4&title=My Backyard Birds" class="widget-preview-iframe" title="Widget preview" loading="lazy"></iframe>
-                </div>
-                <div class="widget-docs-code">
-                    <h3>Copy & Paste</h3>
-                    <p>Drop this snippet into any webpage to show a live feed of recent detections:</p>
-                    <div class="code-block">
-                        <button class="code-copy-btn" onclick="copyWidgetCode()" aria-label="Copy embed code">Copy</button>
-                        <pre><code>&lt;iframe
-  src="https://joebarraco.github.io/BirdWatchAI-Releases/docs/widget.html"
-  width="360" height="480"
-  style="border:none;border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,0.15);"
-  loading="lazy"
-  title="BirdWatchAI Live Feed"
-&gt;&lt;/iframe&gt;</code></pre>
-                    </div>
-                    <h3>Options</h3>
-                    <p>Customize the widget with URL parameters:</p>
-                    <ul class="widget-options-list">
-                        <li><code>?feeder=MyFeeder</code> — Show detections from a specific feeder</li>
-                        <li><code>?limit=6</code> — Number of detections to show (max 20)</li>
-                        <li><code>?title=My Birds</code> — Custom header text</li>
-                    </ul>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Email Digest Signup -->
-    <section id="newsletter" class="newsletter-section">
-        <div class="container">
-            <div class="newsletter-box">
-                <div class="newsletter-icon">📬</div>
-                <h2>Weekly Bird Digest</h2>
-                <p>Get a curated summary of the rarest sightings, most active feeders, and top species every week — delivered to your inbox.</p>
-                <form id="newsletter-form" class="newsletter-form" onsubmit="submitNewsletter(event)" aria-label="Newsletter signup">
-                    <input type="email" id="newsletter-email" placeholder="your@email.com" required class="newsletter-input" aria-label="Email address for weekly digest">
-                    <button type="submit" class="btn btn-primary newsletter-btn">Subscribe Free</button>
-                </form>
-                <p class="newsletter-fine">No spam, unsubscribe anytime. Sent every Sunday morning.</p>
-                <div id="newsletter-msg" style="display:none;margin-top:0.75rem;font-weight:600;color:var(--color-primary);"></div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Pricing Section -->
-    <section id="pricing" class="pricing" aria-labelledby="pricing-heading">
-        <div class="container">
-            <div class="section-header">
-                <h2 id="pricing-heading">Simple, One-Time Pricing</h2>
-                <p>Buy once, own it. No subscriptions, no hidden fees, just great bird watching.</p>
-                <p class="section-header-jump"><a href="#build" class="btn btn-primary">🪺 Build &amp; price yours →</a></p>
-            </div>
-
-            <!-- What a working setup takes -->
-            <div class="pricing-needs">
-                <h3 class="pricing-needs-title">A working bird feeder camera takes four things</h3>
-                <div class="pricing-needs-grid">
-                    <div class="pricing-need">
-                        <span class="pricing-need-icon" aria-hidden="true">🧠</span>
-                        <h4>Software</h4>
-                        <p>Spots the bird and names it</p>
-                    </div>
-                    <span class="pricing-need-plus" aria-hidden="true">+</span>
-                    <div class="pricing-need">
-                        <span class="pricing-need-icon" aria-hidden="true">🪺</span>
-                        <h4>Feeder</h4>
-                        <p>Where the birds actually land</p>
-                    </div>
-                    <span class="pricing-need-plus" aria-hidden="true">+</span>
-                    <div class="pricing-need">
-                        <span class="pricing-need-icon" aria-hidden="true">📷</span>
-                        <h4>Camera</h4>
-                        <p>Watches the feeder day and night</p>
-                    </div>
-                    <span class="pricing-need-plus" aria-hidden="true">+</span>
-                    <div class="pricing-need">
-                        <span class="pricing-need-icon" aria-hidden="true">💻</span>
-                        <h4>Computer</h4>
-                        <p>Runs the software around the clock</p>
-                    </div>
-                </div>
-                <p class="pricing-needs-note">Bring the ones you already own and buy the rest. Below is what each piece is; <a href="#build">the builder</a> at the bottom is where you choose and see the price.</p>
-            </div>
-
-            <!-- ── WHAT'S AVAILABLE ───────────────────────────────── -->
-            <div class="pricing-tier" id="options">
-                <div class="pricing-tier-head">
-                    <p class="pricing-tier-eyebrow">The pieces</p>
-                    <h3>What's Available</h3>
-                    <p class="pricing-tier-lead">Four things to choose between, and a lens if you want one. No prices here on purpose — pick what you want in <a href="#build">the builder below</a> and it totals everything up in one place.</p>
-                </div>
-
-                <h4 class="fullnest-group" id="opt-software"><span aria-hidden="true">🧠</span> Software</h4>
-                <div class="opt-cards opt-cards-1">
-                    <div class="opt-card">
-                        <h5>BirdWatchAI</h5>
-                        <!-- The only option card that names a price. Every other one stays
-                             silent and lets the builder do the arithmetic, which is right for
-                             parts nobody buys alone - but the licence IS bought alone, and
-                             leaving it unpriced meant a visitor had to drive the configurator
-                             to find out what the software costs. The two figures below are the
-                             same ones in js/main.js (softwareAlone / softwareBundled); if
-                             those change, change these. -->
-                        <p class="opt-price"><strong>$75</strong> one-time <span class="opt-price-alt">— or <strong>$50</strong> as part of any kit below</span></p>
-                        <p>The part that watches the camera and tells you what landed. Runs on a computer in your home rather than in the cloud, so your footage never leaves the house unless you choose to share it.</p>
-                        <ul class="pricing-features">
-                            <li><span class="check">✓</span> Identifies up to 9,244 bird species worldwide, plus squirrels, raccoons, deer and other visitors</li>
-                            <li><span class="check">✓</span> Email &amp; push notifications</li>
-                            <li><span class="check">✓</span> Snapshots, video clips &amp; summary reports</li>
-                            <li><span class="check">✓</span> Statistics, life list and a species gallery</li>
-                            <li><span class="check">✓</span> Optional sharing to the community feed</li>
-                            <li><span class="check">✓</span> Lifetime license, free updates, email support</li>
-                        </ul>
-                        <p class="opt-note">Free to try for 30 days — <a href="#download">install it</a> and see what turns up before you buy anything.</p>
-                    </div>
-                </div>
-                <!-- The builder's labels link up here, so every group offers a way
-                     back down rather than stranding you mid-page. -->
-                <p class="opt-back"><a href="#build">↓ Back to the builder</a></p>
-
-                <!-- Communities. Deliberately NOT in the configurator: the builder
-                     prices one feeder setup, and a community is bought once for a
-                     group of them. Sits next to Software because it's the other
-                     software-side purchase. The feeder counts are on the page so
-                     people pick the right size first time — guessing low is what
-                     creates upgrade requests, and an upgrade is a manual job today.
-                     See TODO.MD. -->
-                <h4 class="fullnest-group" id="opt-community"><span aria-hidden="true">🏫</span> Communities <span>— optional, for groups of feeders and for schools</span></h4>
-                <div class="opt-cards opt-cards-2">
-                    <div class="opt-card">
-                        <h5>Your own community</h5>
-                        <p>Group several feeders under one name and decide whether the group is public or private. Built for a nature centre, a bird club, or a family with feeders in different towns. Members get the group's own feed, gallery, statistics and leaderboard. <em>Teaching with it? See the school option alongside.</em></p>
-
-                        <table class="community-price-table">
-                            <thead>
-                                <tr><th scope="col">Feeders</th><th scope="col">One-time</th><th scope="col">Per feeder</th></tr>
-                            </thead>
-                            <tbody>
-                                <tr><th scope="row">Up&nbsp;to&nbsp;5</th>   <td><strong>$20</strong></td>  <td>$4.00</td></tr>
-                                <tr><th scope="row">Up&nbsp;to&nbsp;25</th>  <td><strong>$50</strong></td>  <td>$2.00</td></tr>
-                                <tr><th scope="row">Up&nbsp;to&nbsp;100</th> <td><strong>$150</strong></td> <td>$1.50</td></tr>
-                            </tbody>
-                        </table>
-
-                        <ul class="pricing-features">
-                            <li><span class="check">✓</span> Public or private — private hides feeder locations</li>
-                            <li><span class="check">✓</span> Invite members by email, in bulk if you have a roster</li>
-                            <li><span class="check">✓</span> Name moderators to approve feeders and tidy sightings</li>
-                            <li><span class="check">✓</span> The group's own statistics, gallery and leaderboard</li>
-                            <li><span class="check">✓</span> One-time purchase, no subscription</li>
-                        </ul>
-
-                        <!-- Said plainly, because "buy a community" reads like it includes
-                             the software, and that misreading ends in a refund request. -->
-                        <p class="opt-note">
-                            <strong>Pick by how many feeders will join, not how many you own today.</strong>
-                            Each feeder still needs its own BirdWatchAI license, and this doesn't
-                            include cloud photo storage.
-                            <a href="docs/community.html">Buy from the dashboard →</a>
-                        </p>
-                    </div>
-
-                    <!-- Schools. Sized by CLASSES, not feeders, because a school's
-                         cost tracks how much teaching it does — one of ours runs
-                         three classes off a single feeder. Both numbers are shown
-                         because the second year is the one people are surprised by,
-                         and a surprise there is a cancellation. -->
-                    <div class="opt-card">
-                        <h5>For a school</h5>
-                        <p>Everything in a community, plus <strong>Classroom</strong> — interactive lessons built from your own feeders' live data, for a whole class at once. Priced by how many classes you run; every size includes 25 feeders.</p>
-
-                        <table class="community-price-table">
-                            <thead>
-                                <tr><th scope="col">Classes</th><th scope="col">First year</th><th scope="col">Renews at</th></tr>
-                            </thead>
-                            <tbody>
-                                <tr><th scope="row">Up&nbsp;to&nbsp;5</th>  <td><strong>$99</strong></td>  <td>$49/yr</td></tr>
-                                <tr><th scope="row">Up&nbsp;to&nbsp;25</th> <td><strong>$249</strong></td> <td>$199/yr</td></tr>
-                                <tr><th scope="row">Unlimited</th>          <td><strong>$499</strong></td> <td>$449/yr</td></tr>
-                            </tbody>
-                        </table>
-
-                        <ul class="pricing-features">
-                            <li><span class="check">✓</span> Questions built from this week's real detections, not a textbook</li>
-                            <li><span class="check">✓</span> On the projector, or on students' own devices with a join code</li>
-                            <li><span class="check">✓</span> No student logins — nothing about a child is stored</li>
-                            <li><span class="check">✓</span> Teachers choose the topics and grade bands beforehand</li>
-                            <li><span class="check">✓</span> Results and history are never deleted, even if you stop renewing</li>
-                        </ul>
-
-                        <p class="opt-note">
-                            <strong>The first year includes the community itself; after that you renew only Classroom.</strong>
-                            Renewing early adds to whatever is left of the year rather than restarting it.
-                            Already have a community? Add Classroom to it from its own settings instead of buying another.
-                            <a href="docs/community.html">Buy from the dashboard →</a>
-                        </p>
-                    </div>
-                </div>
-                <!-- Home Classroom, beside the school option it is a cut of. -->
-                <div class="opt-cards opt-cards-1">
-                    <div class="opt-card" id="opt-home-classroom">
-                        <h5>For a family: Home Classroom</h5>
-                        <p>Classroom for your own children at home. One profile per child at their own level, lessons from your feeder or from public BirdWatchAI feeders, read aloud and Spanish for the youngest. <strong>$39 a year</strong> for up to four children, after a <strong>free 7-day trial</strong>. Separate from the software licence, and you do not need a feeder of your own to use it.</p>
-                        <p class="opt-note"><a href="docs/community.html?home=1">Start your free week →</a> · <a href="https://birdbrainllc.gumroad.com/l/bwa-home-classroom?utm_source=birdwatchai.com&amp;utm_medium=website&amp;utm_campaign=home-classroom" target="_blank" rel="noopener">Buy a year</a></p>
-                    </div>
-                </div>
-                <p class="opt-back"><a href="#build">↓ Back to the builder</a></p>
-
-                <h4 class="fullnest-group" id="opt-feeder"><span aria-hidden="true">🪺</span> Feeders <span>— two styles, pick one</span></h4>
-                <div class="opt-cards opt-cards-2">
-                    <div class="opt-card">
-                        <img src="images/full-nest-indoor.jpg" alt="The indoor feeder: a BirdWatchAI camera mounted on the inside of a window pane facing outdoors, with a feeder tray on the exterior of the window and a chickadee perched on it." class="pricing-image" loading="lazy" width="768" height="768">
-                        <h5>Indoor — window tray</h5>
-                        <p>The feeder sticks to the outside of a window and the camera mounts on the inside, looking out through the glass. Made for apartments and condos where there is nowhere to put a post.</p>
-                        <ul class="pricing-features pricing-features-icons">
-                            <li><span class="check">🏙️</span> Ideal for apartments &amp; condos</li>
-                            <li><span class="check">🔌</span> No outdoor power needed</li>
-                            <li><span class="check">📶</span> Uses your indoor WiFi signal</li>
-                            <li><span class="check">🪟</span> Mounts to any window pane</li>
-                        </ul>
-                    </div>
-
-                    <div class="opt-card">
-                        <img src="images/full-nest-outdoor.jpg?v=2" alt="The outdoor feeder: a white BirdWatchAI bird feeder with an etched BirdWatch AI mark and a camera seated in a round bay in its front wall, mounted on a wooden post in a garden, with a black seed tray full of mixed seed and a robin standing on the seed." class="pricing-image" loading="lazy" width="768" height="768">
-                        <h5>Outdoor — post-mounted feeder</h5>
-                        <p>A feeder that mounts on a post, with a bay built for the camera, so the lens sits at the right distance and stays out of the weather. The one to pick if you have a yard.</p>
-                        <ul class="pricing-features pricing-features-icons">
-                            <li><span class="check">📦</span> Feeder and camera bay in one unit</li>
-                            <li><span class="check">👨‍👩‍👧‍👦</span> Designed for kids and grown-ups</li>
-                            <li><span class="check">🐤</span> Encourages curiosity &amp; outdoor learning</li>
-                            <li><span class="check">📸</span> Captures real birds in your backyard</li>
-                        </ul>
-                    </div>
-                </div>
-                <p class="opt-back"><a href="#build">↓ Back to the builder</a></p>
-
-                <h4 class="fullnest-group" id="opt-camera"><span aria-hidden="true">📷</span> Camera &amp; lens</h4>
-                <div class="opt-cards opt-cards-2">
-                    <div class="opt-card">
-                        <img src="images/camera.jpg" alt="The camera: a white indoor RTSP camera with a black circular face, wide-angle lens, twin infrared illuminators and a status light, sitting on a ribbed dome stand." class="opt-image opt-image-product" loading="lazy" width="800" height="800">
-                        <h5>Camera</h5>
-                        <p>An RTSP camera matched to whichever feeder you choose, so the framing and focus distance are right out of the box. Already own an RTSP camera — Tapo, Reolink, Wyze, Amcrest? Leave this out and point the software at yours instead.</p>
-                    </div>
-
-                    <div class="opt-card" id="opt-macro">
-                        <img src="images/macro-lens.jpg" alt="The macro lens: a circular clip-on lens in a grey mount with a white band that clips over the camera body." class="opt-image opt-image-product" loading="lazy" width="800" height="533">
-                        <h5>Macro lens</h5>
-                        <p>A snap-on lens that tightens the shot for smaller visitors. Chickadees, wrens and finches fill much more of the frame, which makes for better photos and gives the AI more to work with.</p>
-                        <p>It also throws everything behind the feeder out of focus. A neighbor, a passer-by or a car in the background comes out as a soft blur rather than a recognizable face — handy if the camera happens to look out over a sidewalk or a shared yard.</p>
-                    </div>
-                </div>
-                <p class="opt-back"><a href="#build">↓ Back to the builder</a></p>
-
-                <h4 class="fullnest-group" id="computers"><span aria-hidden="true">💻</span> Ready-to-run computers <span>— or use a machine you own</span></h4>
-                <div class="opt-cards opt-cards-2">
-                    <div class="opt-card">
-                        <img src="images/pi-standard.jpg?v=2" alt="The Standard computer: a small single-board computer in a matte black ribbed case, with its four USB ports, Ethernet socket, HDMI output and headphone jack along the edges." class="opt-image" loading="lazy" width="900" height="600">
-                        <h5>Standard</h5>
-                        <p>Plenty for one feeder camera running around the clock. About the size of a deck of cards, silent and fanless, and it needs no monitor or keyboard — plug it into power and your network anywhere in the house.</p>
-                        <ul class="pricing-features pricing-features-icons">
-                            <li><span class="check">✅</span> BirdWatchAI preinstalled &amp; starts on power-up</li>
-                            <li><span class="check">🐦</span> Comfortable with a single feeder camera</li>
-                            <li><span class="check">📦</span> Case, power supply &amp; drive included</li>
-                            <li><span class="check">🌐</span> Dashboard opens in any browser on your network</li>
-                        </ul>
-                    </div>
-
-                    <div class="opt-card">
-                        <img src="images/pi-high-performance.jpg" alt="The High Performance computer: a small single-board computer in a gloss black case embossed with the Raspberry Pi logo, showing two USB 2.0 ports, two blue USB 3.0 ports and an Ethernet socket." class="opt-image" loading="lazy" width="900" height="600">
-                        <h5>High Performance</h5>
-                        <p>The same job done faster. Worth it when the feeder gets busy and several birds land at once, or when you have built up years of history and want the dashboard to stay quick.</p>
-                        <ul class="pricing-features pricing-features-icons">
-                            <li><span class="check">⚡</span> Quicker identification on a busy feeder</li>
-                            <li><span class="check">📊</span> Stays responsive across years of history</li>
-                            <li><span class="check">📦</span> Case, power supply &amp; drive included</li>
-                        </ul>
-                    </div>
-                </div>
-                <p class="opt-back"><a href="#build">↓ Back to the builder</a></p>
-
-                <h4 class="fullnest-group" id="opt-storage"><span aria-hidden="true">💾</span> Storage <span>— how much history the drive holds</span></h4>
-                <figure class="storage-compare">
-                    <svg viewBox="0 0 800 210" class="storage-compare-svg" role="img" aria-labelledby="sc-title sc-desc">
-                        <title id="sc-title">The two storage options compared</title>
-                        <desc id="sc-desc">The standard 32 GB drive keeps snapshots and recent clips. The extended 256 GB drive holds eight times as much — about a full season of video.</desc>
-
-                        <!-- Standard -->
-                        <text class="sc-label" x="200" y="26" text-anchor="middle">Standard</text>
-                        <text class="sc-size" x="200" y="76" text-anchor="middle">32 GB</text>
-                        <rect class="sc-track" x="50" y="100" width="300" height="20" rx="10"></rect>
-                        <rect class="sc-fill" x="50" y="100" width="37.5" height="20" rx="10"></rect>
-                        <text class="sc-caption" x="200" y="152" text-anchor="middle">Snapshots and recent clips</text>
-                        <text class="sc-caption sc-muted" x="200" y="176" text-anchor="middle">A few weeks of activity</text>
-
-                        <line class="sc-divider" x1="400" y1="16" x2="400" y2="194"></line>
-
-                        <!-- Extended -->
-                        <text class="sc-label" x="600" y="26" text-anchor="middle">Extended</text>
-                        <text class="sc-size" x="600" y="76" text-anchor="middle">256 GB</text>
-                        <rect class="sc-track" x="450" y="100" width="300" height="20" rx="10"></rect>
-                        <rect class="sc-fill" x="450" y="100" width="300" height="20" rx="10"></rect>
-                        <text class="sc-caption" x="600" y="152" text-anchor="middle">A full season of video</text>
-                        <text class="sc-caption sc-muted" x="600" y="176" text-anchor="middle">Eight times the space</text>
-                    </svg>
-                    <figcaption>
-                        Either computer takes either drive. Storage changes how much history you keep, not how fast the bird is identified — that's the computer. <a href="docs/manual/part-4-first-time-setup.html#preloaded-pi">See what setup looks like</a> before you buy.
-                    </figcaption>
-                </figure>
-                <p class="opt-back"><a href="#build">↓ Back to the builder</a></p>
-
-                <h4 class="fullnest-group"><span aria-hidden="true">🪺</span> The Full Nest <span>— four complete builds</span></h4>
-                <p class="fullnest-intro"><strong>Pick one and the builder is set to it.</strong> Each is a whole setup in one box — software, feeder, camera, and a computer with the software already installed and set to start on its own. Nothing else to buy. They differ only in the computer inside and the size of its drive, and every one comes with either feeder style — so choosing a build here leaves your feeder choice alone.</p>
-                <!-- Each card is a link to the builder that also presets it. The two
-                     data-nest-* values are what define the tier; feeder style and the
-                     macro lens are deliberately left untouched, since a tier ships with
-                     either feeder and the lens is an extra rather than part of the build.
-                     An <a> rather than a <button> because the cards hold <p> and <dl>,
-                     which a button may not contain, and because the href on its own
-                     still gets you to the builder if the script never runs. -->
-                <div class="opt-cards opt-cards-4">
-                    <a class="opt-card opt-card-tier opt-card-pick" href="#configurator"
-                       data-nest-computer="standard" data-nest-storage="standard">
-                        <h5>The Wren</h5>
-                        <p>A quiet feeder and everyday watching. The one most people want.</p>
-                        <dl class="fullnest-spec">
-                            <div><dt>Computer</dt><dd>Standard</dd></div>
-                            <div><dt>Storage</dt><dd>32 GB</dd></div>
-                        </dl>
-                        <span class="opt-card-pick-cue">Configure this build <span aria-hidden="true">→</span></span>
-                        <span class="opt-card-pick-now">✓ In the builder now</span>
-                    </a>
-                    <a class="opt-card opt-card-tier opt-card-pick" href="#configurator"
-                       data-nest-computer="standard" data-nest-storage="extended">
-                        <h5>The Finch</h5>
-                        <p>The same computer, the bigger drive — for keeping a full season of video.</p>
-                        <dl class="fullnest-spec">
-                            <div><dt>Computer</dt><dd>Standard</dd></div>
-                            <div><dt>Storage</dt><dd>256 GB</dd></div>
-                        </dl>
-                        <span class="opt-card-pick-cue">Configure this build <span aria-hidden="true">→</span></span>
-                        <span class="opt-card-pick-now">✓ In the builder now</span>
-                    </a>
-                    <a class="opt-card opt-card-tier opt-card-pick" href="#configurator"
-                       data-nest-computer="high" data-nest-storage="standard">
-                        <h5>The Jay</h5>
-                        <p>A busy feeder. Quicker identification when several birds land at once.</p>
-                        <dl class="fullnest-spec">
-                            <div><dt>Computer</dt><dd>High Performance</dd></div>
-                            <div><dt>Storage</dt><dd>32 GB</dd></div>
-                        </dl>
-                        <span class="opt-card-pick-cue">Configure this build <span aria-hidden="true">→</span></span>
-                        <span class="opt-card-pick-now">✓ In the builder now</span>
-                    </a>
-                    <a class="opt-card opt-card-tier opt-card-pick" href="#configurator"
-                       data-nest-computer="high" data-nest-storage="extended">
-                        <h5>The Cardinal</h5>
-                        <p>Both upgrades together — a busy feeder and years of history kept.</p>
-                        <dl class="fullnest-spec">
-                            <div><dt>Computer</dt><dd>High Performance</dd></div>
-                            <div><dt>Storage</dt><dd>256 GB</dd></div>
-                        </dl>
-                        <span class="opt-card-pick-cue">Configure this build <span aria-hidden="true">→</span></span>
-                        <span class="opt-card-pick-now">✓ In the builder now</span>
-                    </a>
-                </div>
-                <p class="fullnest-outro">The names are build sizes, not birds the software looks for — it identifies the same birds and animals whichever one you pick. Prices are in <a href="#build">the builder</a>, which names your build as you choose. One step is still yours: connecting it to your camera in the setup wizard, since the camera's address depends on your own network.</p>
-                <p class="opt-back"><a href="#build">↓ Back to the builder</a></p>
-
-                <p class="pricing-note">
-                    📷 The photos on this page are for illustration. Feeders, cameras, lenses and computers are sourced as models come and go, so the piece that arrives may not be the exact one pictured — it will do everything described here, but the color, case or model can differ.
-                </p>
-            </div>
-
-            <!-- ── BUILD & PRICE ──────────────────────────────────── -->
-            <div class="pricing-tier" id="build">
-                <div class="pricing-tier-head">
-                    <p class="pricing-tier-eyebrow">Build &amp; price</p>
-                    <h3>🪺 Build Your Nest</h3>
-                    <p class="pricing-tier-lead">Choose a version of each piece, or leave out the ones you already own. The price updates as you go, and anything you skip is listed so you can see exactly what is and isn't in the box.</p>
-                </div>
-
-                <div class="configurator" id="configurator">
-                    <!-- Each row's label links up to that piece's write-up in
-                         "What's Available" above. The link is inside the <label> and
-                         wraps only the word, so clicking the row's whitespace still
-                         focuses the select the way a label should, while "what IS
-                         extended storage?" is one click away instead of a scroll
-                         hunt. Anchors: #opt-software, #opt-feeder, #opt-camera,
-                         #computers, #opt-storage, #opt-macro. -->
-                    <form class="cfg-form" id="cfg-form">
-                        <p class="cfg-form-hint">Not sure what something is? Click a <strong>label</strong> to read about that piece.</p>
-                        <div class="cfg-row">
-                            <label for="cfg-software"><span aria-hidden="true">🧠</span> <a href="#opt-software" title="Read about the software">Software</a></label>
-                            <select id="cfg-software" name="software">
-                                <option value="yes" selected data-label="Include a license">Include a license</option>
-                                <option value="none">Not needed — I already have one</option>
-                            </select>
-                        </div>
-
-                        <div class="cfg-row">
-                            <label for="cfg-feeder"><span aria-hidden="true">🪺</span> <a href="#opt-feeder" title="Read about the two feeder styles">Feeder</a></label>
-                            <select id="cfg-feeder" name="feeder">
-                                <option value="indoor" selected>Indoor — window tray ($20)</option>
-                                <option value="outdoor">Outdoor — post-mounted feeder ($40)</option>
-                                <option value="none">No feeder — I have one</option>
-                            </select>
-                        </div>
-
-                        <div class="cfg-row">
-                            <label for="cfg-camera"><span aria-hidden="true">📷</span> <a href="#opt-camera" title="Read about the camera">Camera</a></label>
-                            <select id="cfg-camera" name="camera">
-                                <option value="yes" selected>Include a camera ($40)</option>
-                                <option value="none">No camera — I'll use my own RTSP camera</option>
-                            </select>
-                        </div>
-
-                        <div class="cfg-row">
-                            <label for="cfg-computer"><span aria-hidden="true">💻</span> <a href="#computers" title="Read about the two computers">Computer</a></label>
-                            <select id="cfg-computer" name="computer">
-                                <option value="standard" selected data-label="Standard">Standard</option>
-                                <option value="high" data-label="High Performance">High Performance</option>
-                                <option value="none">No computer — I'll use a machine I own</option>
-                            </select>
-                        </div>
-
-                        <div class="cfg-row" id="cfg-storage-row">
-                            <label for="cfg-storage"><span aria-hidden="true">💾</span> <a href="#opt-storage" title="Read about the two drive sizes">Storage</a></label>
-                            <select id="cfg-storage" name="storage">
-                                <option value="standard" selected>32 GB SSD — snapshots &amp; recent clips</option>
-                                <option value="extended">256 GB SSD — a full season of video (+$55)</option>
-                            </select>
-                        </div>
-
-                        <div class="cfg-row">
-                            <label for="cfg-macro"><span aria-hidden="true">🔍</span> <a href="#opt-macro" title="Read about the macro lens">Macro lens</a></label>
-                            <select id="cfg-macro" name="macro">
-                                <option value="none" selected>Not included</option>
-                                <option value="yes">Add a macro lens ($25)</option>
-                            </select>
-                        </div>
-                    </form>
-
-                    <!-- Head and body are split so the phone layout can pin only the
-                         head — build name and total — and leave the rest below the
-                         form. Pinning the whole panel put 400px of summary over a
-                         620px form: scrolling to the lower dropdowns dragged the
-                         upper ones behind it. On desktop the two are one panel again
-                         and this split has no visual effect. -->
-                    <aside class="cfg-summary" aria-label="Your configuration">
-                        <div class="cfg-summary-head">
-                            <p class="cfg-summary-eyebrow">Your build</p>
-                            <p class="cfg-name" id="cfg-name">The Wren — Indoor</p>
-                            <p class="cfg-total" role="status" aria-live="polite">
-                                <span class="cfg-total-amount" id="cfg-total">$220</span>
-                                <span class="cfg-total-note">one-time, nothing recurring</span>
-                            </p>
-                        </div>
-                        <div class="cfg-summary-body">
-                            <ul class="cfg-lines" id="cfg-lines"></ul>
-                            <p class="cfg-hint" id="cfg-hint" hidden></p>
-                            <a class="btn btn-primary btn-block" id="cfg-buy" href="#" target="_blank" rel="noopener" hidden>Buy now</a>
-                            <div class="cfg-cart" id="cfg-cart" hidden></div>
-                            <button type="button" class="btn btn-disabled btn-block" id="cfg-soon" disabled>Choose a piece to begin</button>
-                            <p class="cfg-footnote" id="cfg-footnote">Secure payment via Gumroad. Your license key is emailed within 24 hours.</p>
-                        </div>
-                    </aside>
-                </div>
-
-                <p class="pricing-note">
-                    🪺 Every build arrives with the software already installed on the computer and set to start on its own. Connecting it to your camera is the one step left to you — a few minutes in the setup wizard, because the camera's address depends on your own network and cannot be set here. Adding pieces later costs exactly the same as buying them together, so starting small never costs you anything. 💳 Secure payment via Gumroad; your license key is emailed within 24 hours.
-                </p>
-
-                <p class="pricing-note">
-                    📦 <strong>Shipping is free on orders of $100 or more</strong>, within the continental US. Smaller orders add a flat $25 for shipping and handling — a single feeder or lens costs about that much to box and mail, so the fee is the cost, not a markup. Software on its own is a download and never carries it. Shipping outside the continental US isn't set up yet; <a href="mailto:support@birdwatchai.com">email us</a> and we'll work it out.
-                </p>
-            </div>
-
-            <!-- Community Storage -->
-            <div class="pricing-callout" id="community-storage">
-                <h3>☁️ Community Storage <span class="pricing-callout-tag">Free for now</span></h3>
-                <p>Sharing sightings to the <a href="docs/community.html">community feed</a> puts your photos, video clips, and stats on our servers so other feeder watchers can see them. Today that costs nothing, no matter how much you share.</p>
-                <p>Longer term, <strong>Basic will stay free with 14 days of photo and clip storage</strong>, and paid tiers will offer longer retention for anyone who wants a permanent archive. Nothing changes yet — everything is free while the feed grows, and we'll announce any change well ahead of time.</p>
-            </div>
-        </div>
-    </section>
-
-    <!-- Requirements Section -->
-    <section id="requirements" class="requirements">
-        <div class="container">
-            <div class="section-header">
-                <h2>System Requirements</h2>
-                <p>What you need to get started.</p>
-            </div>
-            
-            <div class="requirements-grid">
-                <div class="requirement-card">
-                    <h3>💻 Computer</h3>
-                    <p class="requirement-note">BirdWatchAI runs on a machine in your home, not in the cloud, so it needs somewhere to live. Any of these work — or <a href="#computers">let us send you one ready to go</a>.</p>
-                    <ul>
-                        <li><strong>Raspberry Pi:</strong> any 64-bit model (a 3B+ or newer) with an SD card or SSD &mdash; more RAM and a newer board identify faster</li>
-                        <li><strong>Windows / macOS / Linux:</strong> Docker Desktop, 8 GB RAM, 20 GB free disk</li>
-                        <li>Best on a machine that stays on — birds don't keep office hours</li>
-                        <li>Internet connection &mdash; for notifications, weather and community sharing, and because most Wi-Fi cameras stop streaming without one</li>
-                        <li>You watch it in a browser, so any phone, tablet or laptop on your network is the screen</li>
-                    </ul>
-                </div>
-                
-                <div class="requirement-card">
-                    <h3>📷 Camera</h3>
-                    <ul>
-                        <li>Any RTSP-compatible IP camera</li>
-                        <li>Recommended: <a href="https://www.amazon.com/dp/B0CH45HPZT" target="_blank" rel="noopener">TAPO C113</a> (~$30)</li>
-                        <li>Also works with <a href="https://www.amazon.com/dp/B0CH45HPZT" target="_blank" rel="noopener">Wyze</a>, Reolink, Amcrest</li>
-                        <li>Position with clear view of feeder</li>
-                        <li>Stable WiFi connection</li>
-                        <li>Internet access &mdash; Tapo cameras stop serving RTSP without it</li>
-                    </ul>
-                </div>
-                
-                <div class="requirement-card">
-                    <h3>📱 Optional</h3>
-                    <ul>
-                        <li>Pushover app ($5 one-time) for mobile notifications</li>
-                        <li>Email account for email alerts</li>
-                    </ul>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Get the software.
-         This section once held a single "Download for Windows" button wired to the old
-         WinForms desktop app, and lost it when that app was retired: the server edition is
-         installed with Docker, so there was no single file to hand over.
-
-         There is again. BirdWatch.Desktop packages the SAME server application - identical
-         engine, identical dashboard - inside a Windows shell, shipped as one installer. So
-         Windows is back as a first-class path and is listed FIRST, because for the audience
-         this product sells to it is now the easiest of the three by a distance: no Docker
-         Desktop, no command line, no compose file.
-
-         The installer is NOT code-signed, so every single person who downloads it meets
-         SmartScreen. That is handled head-on below rather than left as a surprise - an
-         unexplained "Windows protected your PC" panel reads as "this is malware" and loses
-         the sale at the last step. -->
-    <section id="download" class="download">
-        <div class="container">
-            <div class="download-content download-content-wide">
-                <h2>Ready to Meet Your Feathered Visitors?</h2>
-                <p>BirdWatchAI Server is <strong>free for 30 days</strong>, no card needed. It runs on a computer in your house and you watch it from a browser on any device — phone, laptop, tablet. Three ways to install it:</p>
-
-                <div class="install-grid">
-                    <div class="install-card">
-                        <span class="install-card-icon" aria-hidden="true">🪟</span>
-                        <h3>On Windows, as a normal app</h3>
-                        <p>One installer, no Docker and no command line. It adds BirdWatchAI to your Start menu and keeps watching from the notification area while you get on with something else. The simplest option if you have a Windows PC that stays on. It watches on that PC only until you say otherwise — one tick in Settings opens the dashboard to your phone and the rest of the house. Coming from the old Windows app? The installer finds it and offers to <a href="#switching">bring your sightings with you</a>.</p>
-                        <div class="install-card-links">
-                            <a href="https://github.com/JoeBarraco/birdwatchai-server-releases/releases/latest/download/BirdWatchAI_Setup.exe" class="btn btn-primary" id="windows-download-btn">Download for Windows →</a>
-                        </div>
-                        <p class="install-card-note">Windows 10 or 11, 64-bit · about 150&nbsp;MB · always the latest version. Windows shows a warning before it runs — <a href="#windows-warning">here's why, and what to click</a>.</p>
-                    </div>
-
-                    <div class="install-card">
-                        <span class="install-card-icon" aria-hidden="true">🍓</span>
-                        <h3>On a Raspberry Pi</h3>
-                        <p>The always-on option. A Pi is the size of a deck of cards, silent, fanless, and costs pennies a month to leave running. The guide starts from a blank SD card and ends at your dashboard.</p>
-                        <a href="docs/manual/part-3-installation.html#raspberry-pi" class="btn btn-primary">Raspberry Pi setup guide →</a>
-                        <p class="install-card-note">Rather skip the install? A <a href="#computers">preloaded Pi</a> arrives with the software installed and running — you point it at your camera in the setup wizard.</p>
-                    </div>
-
-                    <div class="install-card">
-                        <span class="install-card-icon" aria-hidden="true">💻</span>
-                        <h3>On a computer you already own</h3>
-                        <p>Windows, macOS or Linux, using Docker Desktop. The best choice if you already have a machine that stays on all day. Pick your platform:</p>
-                        <div class="install-card-links">
-                            <a href="docs/manual/part-3-installation.html#windows-docker" class="btn btn-primary">Windows →</a>
-                            <a href="docs/manual/part-3-installation.html#macos-docker" class="btn btn-primary">macOS →</a>
-                            <a href="docs/manual/part-3-installation.html#linux-x86" class="btn btn-primary">Linux →</a>
-                        </div>
-                        <p class="install-card-note">Intel or Apple Silicon, x86 or ARM — the image is built for all of them.</p>
-                    </div>
-                </div>
-
-                <div class="install-quick">
-                    <p class="install-quick-lead">Already have Docker? The whole install is three lines:</p>
-                    <div class="code-block">
-                        <button class="code-copy-btn" onclick="copyInstallCode(this)" aria-label="Copy install commands">Copy</button>
-                        <pre><code id="install-code">git clone https://github.com/JoeBarraco/birdwatchai-server-releases.git ~/birdwatch
-cd ~/birdwatch
-docker compose up -d</code></pre>
-                    </div>
-                    <p class="download-info">Then open <code>http://&lt;your-host-ip&gt;:8080</code> and follow the setup wizard. Your photos, database and settings stay in <code>~/birdwatch/data/</code> on your own machine.</p>
-                </div>
-
-                <div class="download-help" id="windows-warning">
-                    <h3>About the warning Windows shows</h3>
-                    <p>Run the Windows installer and you may see a blue <strong>&ldquo;Windows protected your PC&rdquo;</strong> panel. Click <strong>More info</strong>, then <strong>Run anyway</strong>.</p>
-                    <p>That panel is SmartScreen, and it appears because the installer is not yet code-signed. It is not a virus warning and it is not a judgement about what the file contains — it means Windows has not seen this particular file often enough to have formed an opinion. Every new unsigned program gets the same treatment, and the warning fades as more people install it.</p>
-                    <p>If you would rather check before you run it: every installer is published on the <a href="https://github.com/JoeBarraco/birdwatchai-server-releases/releases" target="_blank" rel="noopener">GitHub release page</a> with its SHA-256 checksum, so you can confirm the file you downloaded is the file we published, and upload it to <a href="https://www.virustotal.com/" target="_blank" rel="noopener">VirusTotal</a> for an independent scan first.</p>
-                </div>
-
-                <div class="download-help" id="switching">
-                    <h3>Already running the old Windows app?</h3>
-                    <p>If you have <strong>BirdWatch AI 1.x or 2.x</strong> &mdash; the original Windows program, the one with its own window rather than a dashboard &mdash; this is the edition that replaces it. Your licence key, your settings and your whole detection history can all come with you.</p>
-
-                    <p><strong>It installs alongside, not over the top.</strong> The two are separate programs in separate folders. Installing this one does not touch, move or delete anything belonging to the old app, so you can try it, keep both for a while, and remove the old one only once you are happy.</p>
-
-                    <p><strong>Your licence key still works.</strong> Both editions check keys against the same signing key, so the key you already have activates this one. Nothing to buy again and nothing to request.</p>
-
-                    <p><strong>The installer brings your data across for you.</strong> When Setup finds BirdWatch AI on your PC, it shows you what it found &mdash; your sightings database, your photos, your video clips and your settings, with the real file counts and sizes &mdash; and copies whatever you tick into place. Then open the new app, go to <em>Settings &rarr; Config</em>, and the import page is already filled in: look over what it found and click <strong>Import</strong>. Nothing joins your history until you do, and your old install is only ever read from, never changed.</p>
-
-                    <p><strong>Or do it by hand</strong> &mdash; useful if you installed the new app before the old one was on this PC, or you are moving between machines. Everything lives in <code>%LOCALAPPDATA%\BirdWatch AI\Data\</code>:</p>
-                    <ul>
-                        <li><code>config.json</code> &mdash; your camera, email and notification setup. Point <em>Settings &rarr; Import a configuration</em> at it. The old settings have a different shape, so they are mapped across field by field and shown to you as a preview; nothing changes until you review it and click <strong>Apply selected</strong>, and a backup is taken first either way.</li>
-                        <li><code>detections.db</code> &mdash; every sighting you have recorded</li>
-                        <li>the <code>Snapshots</code> folder</li>
-                        <li>the <code>Videos</code> folder</li>
-                    </ul>
-                    <p>Copy the last three into a folder called <code>migration</code> inside the new app's data folder, so that you end up with <code>%LOCALAPPDATA%\BirdWatchAI\migration\</code>. Then open <em>Settings &rarr; Import detection history</em>, which finds them on its own and shows you what it found before importing anything. Sightings already present are skipped by matching on time and species, so running it twice does no harm if you add more later.</p>
-
-                    <p class="download-info"><strong>One thing to watch:</strong> do not leave both apps running at once. They would both try to open the same camera, and the camera will not have it &mdash; the stream drops in and out for both. Close the old one before starting the new one. When you are ready to let go, uninstall <em>BirdWatch AI</em> from Windows' Apps &amp; features; it removes only itself and leaves the new app's data alone.</p>
-                </div>
-
-                <div class="download-help">
-                    <p>Need help setting up? Read the complete <a href="docs/manual/">User Manual</a>, or the <a href="docs/tapo-setup.html">TAPO C113 Camera Guide</a> for getting the camera itself online.</p>
-                </div>
-
-                <div class="screensaver-download">
-                    <h3>BirdWatchAI Community Feed Screensaver</h3>
-                    <p>Turn your idle screens into a live bird gallery. Photos and video clips with beautiful transitions across all your monitors, plus a clock in the corner showing each feeder's logo. Sign in with your community account to include feeders from your private communities, and photos and clips are cached locally so the slideshow keeps going if the connection drops.</p>
-                    <a href="https://github.com/JoeBarraco/BirdWatchAI-Releases/releases/download/v1.4.1-screensaver/BirdWatchAI_Community_Feed_1.4.1.zip" class="btn btn-secondary screensaver-btn" id="screensaver-download-btn">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                            <polyline points="7 10 12 15 17 10"/>
-                            <line x1="12" y1="15" x2="12" y2="3"/>
-                        </svg>
-                        <span>Download Screensaver</span>
-                    </a>
-                    <p class="download-info">Free • Version 1.4.1 • Windows 10/11 • Multi-monitor support</p>
-                </div>
-
-                <div class="screensaver-download">
-                    <h3>Server &amp; Camera Finder</h3>
-                    <p>Running the Raspberry Pi or Docker server? <strong>BirdWatchFinder</strong> scans your network, hands you a clickable link to your server's dashboard, and finds your Tapo / ONVIF cameras' IP addresses for setup — no IP hunting.</p>
-                    <a href="https://github.com/JoeBarraco/BirdWatchAI-Releases/releases/download/v1.0.0-finder/BirdWatchFinder.exe" class="btn btn-secondary" id="finder-download-btn">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                            <polyline points="7 10 12 15 17 10"/>
-                            <line x1="12" y1="15" x2="12" y2="3"/>
-                        </svg>
-                        <span>Download Finder</span>
-                    </a>
-                    <p class="download-info">Free • Windows 10/11 • Scans your local network</p>
-                    <p class="download-info finder-note">Not code-signed yet — if Windows SmartScreen warns, click <strong>More info → Run anyway</strong>.</p>
-                </div>
-
-                <!-- The original WinForms desktop app. Kept reachable for people
-                     already running it, but collapsed and labelled so nobody
-                     installing BirdWatchAI for the first time lands on it by
-                     mistake. Everything on this page describes the server. -->
-                <details class="legacy-app">
-                    <summary>Looking for the old Windows desktop app?</summary>
-                    <p>BirdWatchAI started as a Windows desktop program. It still works and existing licenses still activate it, but it is <strong>no longer being developed</strong> — new features, the statistics dashboard, the species gallery and the community feed all live in the server edition above, and that is where support goes.</p>
-                    <p>If you are already running it, the last release stays available:</p>
-                    <p><a href="https://github.com/JoeBarraco/BirdWatchAI-Releases/releases/download/v2.1.2.0/BirdWatchAI_Setup_2.1.2.0.exe" class="legacy-app-link">Download the legacy desktop app (v2.1.2.0, Windows 10/11, 102 MB)</a></p>
-                    <p class="download-info">Moving over? <a href="#switching">Read what to expect</a> &mdash; your licence key works on both, and your settings and detection history can be imported. <a href="docs/manual/part-8-advanced.html#backups">Part 8 of the manual</a> lists where every file lives in each edition.</p>
-                </details>
-            </div>
-        </div>
-    </section>
-
-    <!-- FAQ Section -->
-    <section id="faq" class="faq" aria-labelledby="faq-heading">
-        <div class="container">
-            <div class="section-header">
-                <h2 id="faq-heading">Frequently Asked Questions</h2>
-            </div>
-            
-            <div class="faq-grid">
-                <div class="faq-item">
-                    <h3>What cameras are supported?</h3>
-                    <p>BirdWatchAI works with any camera that supports RTSP streaming. We recommend the <a href="https://www.amazon.com/dp/B0CH45HPZT" target="_blank" rel="noopener">TAPO C113</a> for its excellent image quality and affordable price (~$30). Other popular options include Wyze, Reolink, and Amcrest cameras.</p>
-                </div>
-                
-                <div class="faq-item">
-                    <h3>Is my video feed sent to the cloud?</h3>
-                    <p><strong>No.</strong> Identification runs entirely on your own computer &mdash; your camera feed is never streamed anywhere, and there is no cloud service doing the recognition.</p>
-                    <p>Two things do reach the internet, and we would rather be precise than sound better than we are. If you set a location, the app fetches the temperature for it. And if you switch on <strong>community sharing</strong> &mdash; which is off until you turn it on &mdash; the sightings you choose to share are published publicly, including photos and clips if you enable those separately. Everything else stays on your machine. The <a href="privacy.html">privacy policy</a> lists every outbound request.</p>
-                    <p>Your camera is a separate device with its own connection to whoever made it &mdash; Tapo models need theirs up or they stop streaming. What passes over that link is between you and the manufacturer. BirdWatchAI does not use it, and pulls its video straight off your own network.</p>
-                </div>
-                
-                <div class="faq-item">
-                    <h3>How accurate is the bird identification?</h3>
-                    <p>There are two models to choose from in Settings. The built-in one knows 964 North American species and is fast enough for any computer. <strong>BioCLIP 2</strong>, a free 306&nbsp;MB download, knows 9,244 bird species worldwide. We tested both on 190 real photos from four Tampa Bay feeders, each labelled by eye. With the location filter on, BioCLIP 2 named <strong>187 correctly (98.4%)</strong>, against 161 (84.7%) for the built-in model. BioCLIP 2 is slower, about a quarter of a second per bird on a PC, and needs roughly 1&nbsp;GB of free memory. It hasn't been tested on a Raspberry Pi yet. You can also adjust the confidence threshold to balance catching more birds against fewer false alarms.</p>
-                </div>
-
-                <div class="faq-item">
-                    <h3>Does it work outside North America?</h3>
-                    <p>Yes, with BioCLIP 2. Its 9,244 species come from every continent. Mapped against the BirdNET range model, about 2,570 are found in South America, 2,500 in Asia, 1,900 in Africa, 1,770 in North and Central America, 1,470 in Australia and the Pacific, and 530 in Europe. Many species live on more than one continent. Turn on the location filter and it only considers the birds expected at your feeder that week.</p>
-                </div>
-
-                <div class="faq-item">
-                    <h3>Can it identify squirrels and other animals?</h3>
-                    <p>Yes. Turn on <em>Also identify non-bird visitors</em> (it needs BioCLIP 2) and BirdWatchAI names 86 kinds of animal from across North America, with Florida covered in depth: squirrels from gray and fox to Abert's and flying squirrels, chipmunks, prairie dogs, rats and mice, porcupine, beaver, rabbits and hares, raccoon, opossum, skunks, armadillo, otter, weasel, coati, foxes, coyote, bobcat, cougar, black and grizzly bears, deer, elk, moose, feral hog, cats and dogs, plus anoles, geckos, skinks, tegus, iguanas, snakes, turtles, toads, tree frogs and the American alligator. It also catches the squirrels that bird cameras usually mistake for birds. On 64 real photos of animals at our feeders it recorded 61 as visitors, and it called none of 23 bird photos an animal. An animal that isn't on the list is reported as its closest relative that is, or not at all. The <em>Identify</em> page shows the top five guesses for any photo you upload. Visitors appear in your history, gallery and the community feed with their own filter, and never count toward bird statistics, your life list or badges.</p>
-                </div>
-                
-                <div class="faq-item">
-                    <h3>Can I use this on Mac or Linux?</h3>
-                    <p>Yes. BirdWatchAI Server <strong>runs on Windows, macOS, Linux and the Raspberry Pi</strong>. On macOS, Linux and the Pi it installs with Docker and you use it from a browser on any device in your house; on Windows you can do that too, or just <a href="#download">run the installer</a> and have it as an ordinary app. <a href="#download">Pick your platform above.</a> If you'd rather not set one up at all, a <a href="#computers">preloaded Raspberry Pi</a> arrives already running.</p>
-                </div>
-
-                <div class="faq-item">
-                    <h3>Is there still a Windows desktop app?</h3>
-                    <p>Yes — and it is current. BirdWatchAI installs on Windows as an ordinary app with <a href="#download">one installer</a>, and it is the same software as the server edition: same engine, same dashboard, same statistics, gallery and community sharing, shown in a window instead of a browser tab.</p>
-                    <p>The <em>original</em> Windows program (version 1.x / 2.x) is a different, older thing and is no longer developed. If that is the one you have, <a href="#switching">here is what moving across involves</a> — your licence key, settings and detection history can all come with you.</p>
-                </div>
-
-                <div class="faq-item">
-                    <h3>What happens after the trial ends?</h3>
-                    <p>The 30-day trial runs the whole product locally — detection, notifications, snapshots, clips, statistics and badges. The one thing it doesn't do is publish your sightings to the shared community feed; that comes with the license, because it stores your photos on our servers. Nothing is lost by waiting — sightings recorded during the trial stay in your history, and one button shares them all once you activate. When the trial ends, detection stops until you enter a license key. It's a one-time purchase, not a subscription, and your detection history and settings are waiting where you left them.</p>
-                </div>
-                
-                <div class="faq-item">
-                    <h3>Do I need an internet connection?</h3>
-                    <p><strong>In practice yes &mdash; because of the camera, not the software.</strong> BirdWatchAI identifies birds entirely on your own machine and keeps detecting with the internet unplugged. It only reaches out for push notifications, email alerts, weather, update checks, and community sharing if you turn it on.</p>
-                    <p>The camera is the catch. Most consumer Wi-Fi cameras &mdash; including the <strong>Tapo C113</strong> we recommend &mdash; hold a connection to the manufacturer's service and <strong>stop serving their RTSP stream when they lose internet</strong>. If your connection drops, video stops arriving and there is nothing for BirdWatchAI to look at. That is the camera's behavior, not ours. If a genuinely offline setup matters to you, a wired PoE camera that streams RTSP without a cloud account will keep running on a network with no internet at all.</p>
-                </div>
-
-                <div class="faq-item">
-                    <h3>Can I use Classroom at home with my own children?</h3>
-                    <p>Yes: that is <a href="#home-classroom">Home Classroom</a>. Each child gets their own profile at their own level, and the lessons come from your feeder or, if you do not have one, from public BirdWatchAI feeders. It is free for 7 days, then $39 a year for up to four children. Your children never sign in and nothing about them is stored; you choose what to call each profile.</p>
-                </div>
-
-                <!-- The first question every school asks, answered before they
-                     have to ask it. Written as what is NOT collected, because
-                     that is the thing a district has to be able to verify. -->
-                <div class="faq-item">
-                    <h3>Can we use this with a class? What about student privacy?</h3>
-                    <p><strong>No student accounts, and nothing about a child is stored.</strong> A teacher signs in; students never do. A lesson runs on the projector, and the teacher taps what the class decided &mdash; or students answer from their own devices with a join code and a nickname they pick, which is deleted when the lesson ends.</p>
-                    <p>Questions are generated from your own feeders' detections that week, so the data is birds, not children. Teachers can look over the questions beforehand and choose which topics and grade bands come up. Classroom is sold per school, priced by how many classes you run; see <a href="#opt-community">Communities</a> above. If you stop renewing, lessons pause but every result your classes recorded stays exactly where it is.</p>
-                </div>
-            </div>
-        </div>
-    </section>
+    </main>
 
     <!-- Footer -->
     <footer class="footer" role="contentinfo">
@@ -1236,10 +426,10 @@ docker compose up -d</code></pre>
                     <div class="footer-column">
                         <h4>Product</h4>
                         <a href="#features">Features</a>
-                        <a href="#pricing">Pricing</a>
-                        <a href="#build">Build Yours</a>
-                        <a href="#download">Install It</a>
-                        <a href="#requirements">Requirements</a>
+                        <a href="shop.html">Pricing</a>
+                        <a href="shop.html#build">Build Yours</a>
+                        <a href="install.html">Install It</a>
+                        <a href="install.html#requirements">Requirements</a>
                     </div>
                     
                     <div class="footer-column">
@@ -1247,8 +437,9 @@ docker compose up -d</code></pre>
                         <a href="docs/manual/">User Manual</a>
                         <a href="docs/setup-guide.html">Setup Guide</a>
                         <a href="docs/tapo-setup.html">TAPO C113 Guide</a>
-                        <a href="#faq">FAQ</a>
+                        <a href="faq.html">FAQ</a>
                         <a href="docs/community.html">Community Feed</a>
+                        <a href="sightings.html">Community Sightings</a>
                     </div>
                     
                     <div class="footer-column">
@@ -1266,439 +457,10 @@ docker compose up -d</code></pre>
         </div>
     </footer>
 
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="js/main.js?v=f35d8ae1"></script>
-    <script>
-    function toggleMainTheme() {
-        const current = document.documentElement.getAttribute('data-theme');
-        const next    = current === 'dark' ? 'light' : 'dark';
-        document.documentElement.setAttribute('data-theme', next);
-        localStorage.setItem('bwai-theme', next);
-        const btn = document.getElementById('theme-toggle-main');
-        if (btn) btn.textContent = next === 'dark' ? '☀️ Theme' : '🌙 Theme';
-    }
-    // Set correct icon on load
-    document.addEventListener('DOMContentLoaded', () => {
-        const theme = document.documentElement.getAttribute('data-theme') ||
-            (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-        const btn = document.getElementById('theme-toggle-main');
-        if (btn) btn.textContent = theme === 'dark' ? '☀️ Theme' : '🌙 Theme';
-    });
-    </script>
-    <script>
-    // ── Live recent sightings gallery ─────────────────────────
-    (async () => {
-        const SUPABASE_URL = 'https://lsamggztfizmkyljdgwq.supabase.co';
-        const ANON_KEY     = 'sb_publishable_-80LQjkx2s82XnURj2DfQQ_d7ARz3js';
-        const grid         = document.getElementById('sightings-grid');
-        try {
-            const url = `${SUPABASE_URL}/rest/v1/community_detections` +
-                `?select=id,species,rarity,detected_at,image_url,zip_code,is_bird,feeders(display_name)` +
-                `&image_url=not.is.null&order=detected_at.desc&limit=12`;
-            const res  = await fetch(url, { headers: { apikey: ANON_KEY, Authorization: `Bearer ${ANON_KEY}` } });
-            const data = await res.json();
-            if (!data.length) { grid.innerHTML = '<div class="sightings-loading">No recent sightings yet.</div>'; return; }
-
-            function esc(s) {
-                if (!s) return '';
-                return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-            }
-
-            grid.innerHTML = data.map(d => {
-                const rarityClass = d.rarity === 'Very Rare' ? 'sighting-rarity-very-rare'
-                                  : d.rarity === 'Rare'      ? 'sighting-rarity-rare' : '';
-                const meta = [
-                    d.rarity ? `<span class="${rarityClass}">${esc(d.rarity)}</span>` : null,
-                    d.feeders?.display_name ? esc(d.feeders.display_name) : (d.zip_code ? esc(d.zip_code) : null),
-                ].filter(Boolean).join(' · ');
-
-                return `<a class="sighting-card" href="docs/community.html?id=${d.id}" title="${esc(d.species)}">
-                    <img src="${esc(d.image_url)}" alt="${esc(d.species)}" loading="lazy">
-                    <div class="sighting-overlay">
-                        <span class="sighting-species">${d.is_bird === false ? '🐾 ' : ''}${esc(d.species)}</span>
-                        ${meta ? `<div class="sighting-meta">${meta}</div>` : ''}
-                    </div>
-                </a>`;
-            }).join('');
-        } catch {
-            grid.innerHTML = '<div class="sightings-loading">Could not load recent sightings.</div>';
-        }
-    })();
-    </script>
-    <script>
-    // ── Shared config ─────────────────────────────────────────
-    const _SB_URL  = 'https://lsamggztfizmkyljdgwq.supabase.co';
-    const _SB_KEY  = 'sb_publishable_-80LQjkx2s82XnURj2DfQQ_d7ARz3js';
-    const _headers = { apikey: _SB_KEY, Authorization: `Bearer ${_SB_KEY}` };
-    function _esc(s) { return s ? s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;') : ''; }
-
-    // ── Live Ticker ───────────────────────────────────────────
-    (async () => {
-        try {
-            const res  = await fetch(`${_SB_URL}/rest/v1/community_detections?select=species,rarity,detected_at,is_bird,feeders(display_name)&order=detected_at.desc&limit=20`, { headers: _headers });
-            const data = await res.json();
-            if (!data.length) return;
-            const items = data.map(d => {
-                const ago  = Math.round((Date.now() - new Date(d.detected_at)) / 60000);
-                const when = ago < 1 ? 'just now' : ago < 60 ? `${ago}m ago` : `${Math.round(ago/60)}h ago`;
-                const where = d.feeders?.display_name ? ` at ${_esc(d.feeders.display_name)}` : '';
-                const rare = d.rarity && d.rarity !== 'Common' ? ` · <em>${_esc(d.rarity)}</em>` : '';
-                return `<span class="ticker-item">${d.is_bird === false ? '🐾' : '🐦'} <strong>${_esc(d.species)}</strong>${where}${rare} <span class="ticker-sep">·</span> ${when}</span>`;
-            }).join('<span class="ticker-sep">|</span>');
-            const inner = document.getElementById('ticker-inner');
-            inner.innerHTML = items + '<span style="padding:0 4rem;"></span>' + items;
-            const ticker = document.getElementById('live-ticker');
-            ticker.style.display = 'block';
-            document.body.classList.add('ticker-visible');
-            // Adjust animation speed based on content width
-            const duration = Math.max(20, Math.round(inner.scrollWidth / 80));
-            inner.style.animationDuration = duration + 's';
-        } catch (_) {}
-    })();
-
-    // ── This Week's Highlights ────────────────────────────────
-    (async () => {
-        const panel = document.getElementById('highlights-grid');
-        try {
-            const since = new Date(Date.now() - 7 * 86400000).toISOString();
-            const res   = await fetch(`${_SB_URL}/rest/v1/community_detections?select=species,rarity,detected_at,image_url,feeders(display_name)&is_bird=eq.true&detected_at=gte.${encodeURIComponent(since)}&limit=500&order=detected_at.desc`, { headers: _headers });
-            const data  = await res.json();
-            if (!data.length) { panel.innerHTML = '<div class="highlights-loading">No data yet this week.</div>'; return; }
-
-            // Rarest bird
-            const rarityRank = { 'Very Rare': 3, 'Rare': 2, 'Uncommon': 1, 'Common': 0 };
-            const rarest = [...data].sort((a,b) => (rarityRank[b.rarity]||0) - (rarityRank[a.rarity]||0))[0];
-            // Most active feeder
-            const feederCounts = {};
-            data.forEach(d => { const n = d.feeders?.display_name; if (n) feederCounts[n] = (feederCounts[n]||0)+1; });
-            const topFeeder = Object.entries(feederCounts).sort((a,b)=>b[1]-a[1])[0];
-            // Total detections
-            const uniqueSpecies = new Set(data.map(d=>d.species)).size;
-            // Peak day
-            const dayCounts = {};
-            data.forEach(d => { const day = d.detected_at?.slice(0,10); if(day) dayCounts[day]=(dayCounts[day]||0)+1; });
-            const peakDay = Object.entries(dayCounts).sort((a,b)=>b[1]-a[1])[0];
-            const peakDayStr = peakDay ? new Date(peakDay[0]).toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'}) : '—';
-            // New species this week vs prior week
-            const priorSince = new Date(Date.now() - 14*86400000).toISOString();
-            const res2 = await fetch(`${_SB_URL}/rest/v1/community_detections?select=species,detected_at&is_bird=eq.true&detected_at=gte.${encodeURIComponent(priorSince)}&detected_at=lt.${encodeURIComponent(since)}&limit=500`, { headers: _headers });
-            const priorData = await res2.json();
-            const priorSpecies = new Set(priorData.map(d=>d.species));
-            const newThisWeek = [...new Set(data.map(d=>d.species))].filter(s=>!priorSpecies.has(s)).length;
-
-            panel.innerHTML = [
-                { icon:'🏆', label:'Rarest This Week', value: rarest ? _esc(rarest.species) : '—', sub: rarest?.rarity || '' },
-                { icon:'<svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" style="vertical-align:-.15em;flex-shrink:0"><rect x="5" y="11" width="14" height="10" fill="#f5b945"/><path d="M2 11L12 3L22 11Z" fill="#e68a1a"/><circle cx="12" cy="15" r="2.2" fill="#3d2a0d"/><rect x="11" y="17" width="2" height="2.5" fill="#8b5a2b"/></svg>', label:'Most Active Feeder', value: topFeeder ? _esc(topFeeder[0]) : '—', sub: topFeeder ? `${topFeeder[1]} detections` : '' },
-                { icon:'🐦', label:'Unique Species', value: uniqueSpecies, sub: `detected this week` },
-                { icon:'📅', label:'Busiest Day', value: peakDayStr, sub: peakDay ? `${peakDay[1]} detections` : '' },
-                { icon:'🌟', label:'New Species', value: newThisWeek, sub: `not seen the week before` },
-                { icon:'📊', label:'Total Detections', value: data.length.toLocaleString(), sub: `in the last 7 days` },
-            ].map(h => `
-                <div class="highlight-card">
-                    <div class="highlight-icon">${h.icon}</div>
-                    <div class="highlight-label">${h.label}</div>
-                    <div class="highlight-value">${h.value}</div>
-                    ${h.sub ? `<div class="highlight-sub">${h.sub}</div>` : ''}
-                </div>`).join('');
-        } catch {
-            panel.innerHTML = '<div class="highlights-loading">Could not load highlights.</div>';
-        }
-    })();
-
-    // ── Migration Pulse ───────────────────────────────────────
-    (async () => {
-        const panel = document.getElementById('migration-content');
-        try {
-            const since = new Date(Date.now() - 30*86400000).toISOString();
-            const res   = await fetch(`${_SB_URL}/rest/v1/community_detections?select=species,detected_at,image_url&is_bird=eq.true&detected_at=gte.${encodeURIComponent(since)}&limit=500&order=detected_at.desc`, { headers: _headers });
-            const data  = await res.json();
-            if (!data.length) { panel.innerHTML = '<div class="highlights-loading">No data for this month.</div>'; return; }
-
-            // Count by species, pick top 12, attach a sample image
-            const spMap = {};
-            data.forEach(d => {
-                if (!d.species) return;
-                if (!spMap[d.species]) spMap[d.species] = { count: 0, img: null };
-                spMap[d.species].count++;
-                if (!spMap[d.species].img && d.image_url) spMap[d.species].img = d.image_url;
-            });
-            const top = Object.entries(spMap).sort((a,b)=>b[1].count-a[1].count).slice(0,12);
-            const maxCount = top[0]?.[1]?.count || 1;
-            const monthName = new Date().toLocaleDateString('en-US',{month:'long'});
-
-            panel.innerHTML = `<p style="color:var(--color-gray-500);font-size:0.875rem;margin-bottom:0.75rem;">Top species detected in <strong>${monthName}</strong> across all community feeders:</p>
-                <div class="migration-grid">
-                    ${top.map(([sp, info]) => `
-                        <a href="docs/community.html" class="migration-card" style="text-decoration:none;">
-                            ${info.img ? `<img src="${_esc(info.img)}" alt="${_esc(sp)}" loading="lazy">` : `<div style="width:52px;height:52px;background:var(--color-gray-100);border-radius:8px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:1.5rem;">🐦</div>`}
-                            <div class="migration-card-info">
-                                <div class="migration-species">${_esc(sp)}</div>
-                                <div class="migration-count">${info.count} detection${info.count!==1?'s':''}</div>
-                                <div class="migration-bar-wrap"><div class="migration-bar" style="width:${(info.count/maxCount*100).toFixed(1)}%"></div></div>
-                            </div>
-                        </a>`).join('')}
-                </div>`;
-        } catch {
-            panel.innerHTML = '<div class="highlights-loading">Could not load migration data.</div>';
-        }
-    })();
-
-    // ── Community Detection Map ───────────────────────────────
-    (async () => {
-        const mapEl = document.getElementById('community-map');
-        const mapFail = (msg) => {
-            if (mapEl) mapEl.innerHTML = `<div class="map-fallback">${msg}</div>`;
-        };
-        try {
-            // The zip lives on the feeder, not the detection. Detections carried
-            // their own zip_code until 2026-06-18 and every row since has it null,
-            // so read the feeder's zip and fall back to the row's own for the
-            // older records. Filtering on zip_code=not.is.null here is what
-            // silently emptied this map.
-            const since = new Date(Date.now() - 30*86400000).toISOString();
-            const res   = await fetch(`${_SB_URL}/rest/v1/community_detections?select=species,rarity,detected_at,zip_code,image_url,feeders(zip_code)&is_bird=eq.true&detected_at=gte.${encodeURIComponent(since)}&limit=500&order=detected_at.desc`, { headers: _headers });
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            const data  = await res.json();
-            data.forEach(d => { d.zip_code = d.zip_code || d.feeders?.zip_code || null; });
-            if (!data.some(d => d.zip_code)) {
-                mapFail('No location-tagged sightings in the last 30 days yet.');
-                return;
-            }
-
-            // Geocode unique zip codes
-            const zips = [...new Set(data.map(d=>d.zip_code).filter(Boolean))].slice(0,80);
-            const coords = {};
-            await Promise.allSettled(zips.map(async zip => {
-                try {
-                    const r = await fetch(`https://api.zippopotam.us/us/${zip}`);
-                    if (!r.ok) return;
-                    const j = await r.json();
-                    coords[zip] = [parseFloat(j.places[0].latitude), parseFloat(j.places[0].longitude)];
-                } catch {}
-            }));
-
-            const map = L.map('community-map', { scrollWheelZoom: false }).setView([39.5, -98.35], 4);
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                attribution: '© OpenStreetMap contributors', maxZoom: 13
-            }).addTo(map);
-
-            // Group by zip, add circle markers
-            const zipGroups = {};
-            data.forEach(d => {
-                if (!d.zip_code || !coords[d.zip_code]) return;
-                if (!zipGroups[d.zip_code]) zipGroups[d.zip_code] = [];
-                zipGroups[d.zip_code].push(d);
-            });
-
-            Object.entries(zipGroups).forEach(([zip, items]) => {
-                const [lat, lng] = coords[zip];
-                const radius = Math.min(6 + Math.sqrt(items.length) * 3, 24);
-                const hasRare = items.some(d => d.rarity === 'Rare' || d.rarity === 'Very Rare');
-                const color   = hasRare ? '#c0392b' : '#2d5a3d';
-                const sample  = items.find(d => d.image_url);
-                const popupHtml = `<div style="font-family:sans-serif;font-size:13px;max-width:180px;">
-                    ${sample?.image_url ? `<img src="${_esc(sample.image_url)}" style="width:100%;border-radius:6px;margin-bottom:6px;">` : ''}
-                    <strong>${items.length} detection${items.length!==1?'s':''}</strong> near ${zip}<br>
-                    <span style="color:#666;">${[...new Set(items.map(d=>d.species))].slice(0,3).join(', ')}${items.length>3?'…':''}</span>
-                </div>`;
-                L.circleMarker([lat, lng], { radius, color, fillColor: color, fillOpacity: 0.55, weight: 2 })
-                    .bindPopup(popupHtml)
-                    .addTo(map);
-            });
-
-            // Zoom to fit all hotspots
-            const allCoords = Object.keys(zipGroups).map(zip => coords[zip]);
-            if (allCoords.length) {
-                const bounds = L.latLngBounds(allCoords);
-                map.fitBounds(bounds.pad(0.3), { maxZoom: 12 });
-            }
-        } catch (err) {
-            console.error('Detection Hotspots map failed:', err);
-            mapFail('The map could not be loaded right now.');
-        }
-    })();
-
-    // ── Feeder Directory ─────────────────────────────────────
-    (async () => {
-        const panel = document.getElementById('feeder-dir-grid');
-        try {
-            const since = new Date(Date.now() - 30*86400000).toISOString();
-            const res   = await fetch(`${_SB_URL}/rest/v1/community_detections?select=species,detected_at,image_url,feeders(display_name)&is_bird=eq.true&detected_at=gte.${encodeURIComponent(since)}&limit=500&order=detected_at.desc`, { headers: _headers });
-            const data  = await res.json();
-            if (!data.length) { panel.innerHTML = '<div class="highlights-loading">No feeders found.</div>'; return; }
-
-            // Group by feeder
-            const feeders = {};
-            data.forEach(d => {
-                const name = d.feeders?.display_name;
-                if (!name) return;
-                if (!feeders[name]) feeders[name] = { count: 0, species: new Set(), images: [], lastSeen: null };
-                feeders[name].count++;
-                if (d.species) feeders[name].species.add(d.species);
-                if (d.image_url && feeders[name].images.length < 3) feeders[name].images.push(d.image_url);
-                if (!feeders[name].lastSeen || d.detected_at > feeders[name].lastSeen) feeders[name].lastSeen = d.detected_at;
-            });
-
-            const sorted = Object.entries(feeders).sort((a,b) => b[1].count - a[1].count).slice(0, 12);
-
-            panel.innerHTML = sorted.map(([name, info]) => {
-                const ago = Math.round((Date.now() - new Date(info.lastSeen)) / 60000);
-                const lastStr = ago < 1 ? 'just now' : ago < 60 ? `${ago}m ago` : ago < 1440 ? `${Math.round(ago/60)}h ago` : `${Math.round(ago/1440)}d ago`;
-                const topSp = [...info.species].slice(0, 3).join(', ');
-                const imgs = info.images.map(u => `<img src="${_esc(u)}" alt="" loading="lazy">`).join('');
-                return `<a class="feeder-dir-card" href="docs/community.html?feeder=${encodeURIComponent(name)}">
-                    ${imgs ? `<div class="feeder-dir-img">${imgs}</div>` : ''}
-                    <div class="feeder-dir-name">${_esc(name)}</div>
-                    <div class="feeder-dir-stats">
-                        <span class="feeder-dir-stat"><strong>${info.count}</strong> detections</span>
-                        <span class="feeder-dir-stat"><strong>${info.species.size}</strong> species</span>
-                    </div>
-                    ${topSp ? `<div class="feeder-dir-species">${_esc(topSp)}…</div>` : ''}
-                    <div class="feeder-dir-last">Last seen: ${lastStr}</div>
-                </a>`;
-            }).join('');
-        } catch {
-            panel.innerHTML = '<div class="highlights-loading">Could not load feeders.</div>';
-        }
-    })();
-
-    // ── Newsletter signup (handles both inline and main forms) ─
-    async function submitNewsletter(e) {
-        e.preventDefault();
-        // Determine which form was submitted
-        const form = e.target;
-        const emailInput = form.querySelector('input[type=email]');
-        const email = emailInput.value.trim();
-        // Find the closest message element
-        const isInline = form.classList.contains('inline-newsletter-form');
-        const msg = isInline
-            ? document.getElementById('inline-newsletter-msg')
-            : document.getElementById('newsletter-msg');
-        const btn = form.querySelector('button[type=submit]');
-        if (!email) return;
-        btn.disabled = true; btn.textContent = 'Subscribing…';
-        try {
-            const res = await fetch(`${_SB_URL}/rest/v1/newsletter_signups`, {
-                method: 'POST',
-                headers: { ..._headers, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-                body: JSON.stringify({ email })
-            });
-            if (res.ok || res.status === 409) {
-                const text = res.status === 409 ? 'You\'re already subscribed!' : '🎉 Subscribed! See you Sunday.';
-                msg.textContent = text;
-                msg.style.display = 'block';
-                form.style.display = 'none';
-                // If inline form succeeded, also update the main form
-                if (isInline) {
-                    const mainForm = document.getElementById('newsletter-form');
-                    const mainMsg  = document.getElementById('newsletter-msg');
-                    if (mainForm && mainMsg) {
-                        mainForm.style.display = 'none';
-                        mainMsg.textContent = text;
-                        mainMsg.style.display = 'block';
-                    }
-                }
-            } else {
-                throw new Error('HTTP ' + res.status);
-            }
-        } catch {
-            msg.textContent = 'Something went wrong — please try again.';
-            msg.style.color = '#e74c3c';
-            msg.style.display = 'block';
-            btn.disabled = false; btn.textContent = 'Subscribe Free';
-        }
-    }
-
-    // ── Install command copy ─────────────────────────────────
-    // Takes the button so it can find its own code block — copyWidgetCode below
-    // grabs the first .code-copy-btn on the page, which is no longer the only one.
-    function copyInstallCode(btn) {
-        const code = document.getElementById('install-code');
-        if (!code) return;
-        navigator.clipboard.writeText(code.textContent).then(() => {
-            btn.textContent = 'Copied!';
-            setTimeout(() => btn.textContent = 'Copy', 2000);
-        }).catch(() => {});
-    }
-
-    // ── Widget embed code copy ───────────────────────────────
-    function copyWidgetCode() {
-        const code = `<iframe\n  src="https://joebarraco.github.io/BirdWatchAI-Releases/docs/widget.html"\n  width="360" height="480"\n  style="border:none;border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,0.15);"\n  loading="lazy"\n  title="BirdWatchAI Live Feed"\n></iframe>`;
-        navigator.clipboard.writeText(code).then(() => {
-            const btn = document.querySelector('.code-copy-btn');
-            btn.textContent = 'Copied!';
-            setTimeout(() => btn.textContent = 'Copy', 2000);
-        }).catch(() => {});
-    }
-
-    // ── On This Day Last Year ────────────────────────────────
-    (async () => {
-        try {
-            const now = new Date();
-            const lastYear = new Date(now.getFullYear() - 1, now.getMonth(), now.getDate());
-            const dayStart = lastYear.toISOString().slice(0, 10) + 'T00:00:00';
-            const dayEnd   = lastYear.toISOString().slice(0, 10) + 'T23:59:59';
-            const res = await fetch(`${_SB_URL}/rest/v1/community_detections?select=species,rarity,detected_at,image_url,feeders(display_name)&is_bird=eq.true&detected_at=gte.${encodeURIComponent(dayStart)}&detected_at=lte.${encodeURIComponent(dayEnd)}&order=detected_at.desc&limit=50`, { headers: _headers });
-            const data = await res.json();
-            if (!Array.isArray(data) || !data.length) return;
-
-            const section = document.getElementById('on-this-day-content');
-            const grid = document.getElementById('on-this-day-grid');
-
-            const uniqueSpecies = [...new Set(data.map(d => d.species))];
-            const dateStr = lastYear.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
-
-            const cards = data.filter(d => d.image_url).slice(0, 6);
-            const speciesCount = uniqueSpecies.length;
-
-            grid.innerHTML = `
-                <div class="on-this-day-summary">
-                    <p>On <strong>${dateStr}</strong>, community feeders spotted <strong>${speciesCount} species</strong> across <strong>${data.length} detections</strong>.</p>
-                </div>
-                <div class="on-this-day-cards">
-                    ${cards.map(d => {
-                        const rarityClass = d.rarity === 'Very Rare' ? 'sighting-rarity-very-rare'
-                                          : d.rarity === 'Rare'      ? 'sighting-rarity-rare' : '';
-                        return `<div class="on-this-day-card">
-                            <img src="${_esc(d.image_url)}" alt="${_esc(d.species)}" loading="lazy">
-                            <div class="on-this-day-card-info">
-                                <strong>${_esc(d.species)}</strong>
-                                ${d.rarity && d.rarity !== 'Common' ? `<span class="${rarityClass}">${_esc(d.rarity)}</span>` : ''}
-                                ${d.feeders?.display_name ? `<span class="on-this-day-feeder">${_esc(d.feeders.display_name)}</span>` : ''}
-                            </div>
-                        </div>`;
-                    }).join('')}
-                </div>
-                ${uniqueSpecies.length > 6 ? `<p class="on-this-day-more">Also spotted: ${uniqueSpecies.slice(6, 14).map(s => _esc(s)).join(', ')}${uniqueSpecies.length > 14 ? '…' : ''}</p>` : ''}`;
-
-            section.style.display = 'block';
-        } catch (_) {}
-    })();
-
-    // Show unsubscribe confirmation if redirected back from unsubscribe function
-    if (new URLSearchParams(location.search).get('unsubscribed') === '1') {
-        const msg = document.getElementById('newsletter-msg');
-        const form = document.getElementById('newsletter-form');
-        if (msg && form) {
-            form.style.display = 'none';
-            msg.textContent = "You've been unsubscribed. Sorry to see you go!";
-            msg.style.color = '#888';
-            msg.style.display = 'block';
-        }
-        // Clean URL without reloading
-        history.replaceState(null, '', location.pathname);
-    }
-    </script>
-    <script>
-    // ── Service Worker registration ───────────────────────────
-    if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-            navigator.serviceWorker.register('/sw.js').catch(() => {});
-        });
-    }
-    </script>
+    <script src="js/main.js?v=b6130be0"></script>
+    <script src="js/site.js?v=c0902bfd"></script>
 <!-- Visit counts (GoatCounter: no cookies, no personal data) + where visitors came from, passed on to Gumroad. See privacy.html. -->
-<script src="/js/source-tag.js" defer></script>
+<script src="/js/source-tag.js?v=b9b05e94" defer></script>
 <script data-goatcounter="https://birdwatchai.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
