@@ -23,7 +23,7 @@
 // exists on Gumroad, so nobody is sent to a page that is not there yet;
 // until then the banner states the price and how to get a code.
 const CH_PRICE = '$39 a year';
-const CH_BUY_URL = 'https://birdbrainllc.gumroad.com/l/bwa-home-classroom';
+const CH_BUY_URL = 'https://birdbrainllc.gumroad.com/l/bwa-home-classroom?utm_source=birdwatchai.com&utm_medium=community-site&utm_campaign=home-classroom';
 const CH_BUY_READY = true;
 // Decided 2026-11-18: a 7-day trial, with no grace after it. The server's
 // home_classroom_trial_days() is the real one; this is only the words.

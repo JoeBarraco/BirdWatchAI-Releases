@@ -188,6 +188,12 @@ document.addEventListener('DOMContentLoaded', function () {
        wiring cannot send someone to a checkout that is missing pieces. */
     const GUMROAD_CART = 'https://gumroad.com/checkout?product=';
 
+    /* UTM tags on every link to Gumroad, so Gumroad's Analytics credits the
+       sale to the website instead of "Direct". Gumroad records the utm_*
+       parameters of the visit that leads to a purchase (Analytics -> UTM). */
+    const GUMROAD_UTM = 'utm_source=birdwatchai.com&utm_medium=website&utm_campaign=builder';
+    const withUtm = url => url + (url.indexOf('?') === -1 ? '?' : '&') + GUMROAD_UTM;
+
     const COMPONENTS = {
         software:        { permalink: 'dajhd',  price: 75,  label: 'BirdWatchAI license' },
         feederIndoor:    { permalink: 'ittcdq', price: 20,  label: 'Indoor feeder' },
@@ -515,9 +521,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
         if (buyable && cartItems.length === 1) {
             const only = cartItems[0];
-            els.buy.href = (bundle || useShipped)
+            els.buy.href = withUtm((bundle || useShipped)
                 ? 'https://birdbrainllc.gumroad.com/l/' + only.permalink
-                : GUMROAD_CART + encodeURIComponent(only.permalink);
+                : GUMROAD_CART + encodeURIComponent(only.permalink));
             els.buy.textContent = 'Buy ' + only.label + ' — ' + money(total);
             els.buy.hidden = false;
         } else if (buyable) {
@@ -543,7 +549,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 cartItems.map(c => {
                     const done = cartAdded.has(c.permalink);
                     return '<li><a class="cfg-add' + (done ? ' cfg-add-done' : '') +
-                        '" data-perm="' + c.permalink + '" href="' + GUMROAD_CART + encodeURIComponent(c.permalink) + '">' +
+                        '" data-perm="' + c.permalink + '" href="' + withUtm(GUMROAD_CART + encodeURIComponent(c.permalink)) + '">' +
                         '<span class="cfg-add-tick" aria-hidden="true">' + (done ? '✓' : '+') + '</span>' +
                         '<span class="cfg-add-label">' + c.label + '</span>' +
                         '<span class="cfg-add-price">' + money(c.price) + '</span></a></li>';
@@ -551,7 +557,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 '</ol>' +
                 (remaining
                     ? '<p class="cfg-cart-foot">' + remaining + ' still to add</p>'
-                    : '<a class="btn btn-primary btn-block" href="https://gumroad.com/checkout" target="_blank" rel="noopener">Go to checkout — ' + money(total) + '</a>');
+                    : '<a class="btn btn-primary btn-block" href="' + withUtm('https://gumroad.com/checkout') + '" target="_blank" rel="noopener">Go to checkout — ' + money(total) + '</a>');
 
             els.cart.querySelectorAll('.cfg-add').forEach(a => {
                 a.addEventListener('click', function () {

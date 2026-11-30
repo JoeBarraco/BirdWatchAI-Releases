@@ -846,19 +846,19 @@ function syncCommunitySchoolUI(cid) {
 const SCHOOL_BUY = {
     community: [
         { classes: 5,    size: 'Up to 5 classes',   price: '$99',
-          url: 'https://birdbrainllc.gumroad.com/l/bwa-school-5' },
+          url: 'https://birdbrainllc.gumroad.com/l/bwa-school-5?utm_source=birdwatchai.com&utm_medium=community-site&utm_campaign=school' },
         { classes: 25,   size: 'Up to 25 classes',  price: '$249',
-          url: 'https://birdbrainllc.gumroad.com/l/bwa-school-25' },
+          url: 'https://birdbrainllc.gumroad.com/l/bwa-school-25?utm_source=birdwatchai.com&utm_medium=community-site&utm_campaign=school' },
         { classes: null, size: 'Unlimited classes', price: '$499',
-          url: 'https://birdbrainllc.gumroad.com/l/bwa-school-unlimited' },
+          url: 'https://birdbrainllc.gumroad.com/l/bwa-school-unlimited?utm_source=birdwatchai.com&utm_medium=community-site&utm_campaign=school' },
     ],
     renewal: [
         { classes: 5,    price: '$49',
-          url: 'https://birdbrainllc.gumroad.com/l/bwa-classroom-5' },
+          url: 'https://birdbrainllc.gumroad.com/l/bwa-classroom-5?utm_source=birdwatchai.com&utm_medium=community-site&utm_campaign=classroom-renewal' },
         { classes: 25,   price: '$199',
-          url: 'https://birdbrainllc.gumroad.com/l/bwa-classroom-25' },
+          url: 'https://birdbrainllc.gumroad.com/l/bwa-classroom-25?utm_source=birdwatchai.com&utm_medium=community-site&utm_campaign=classroom-renewal' },
         { classes: null, price: '$449',
-          url: 'https://birdbrainllc.gumroad.com/l/bwa-classroom-unlimited' },
+          url: 'https://birdbrainllc.gumroad.com/l/bwa-classroom-unlimited?utm_source=birdwatchai.com&utm_medium=community-site&utm_campaign=classroom-renewal' },
     ],
 };
 
