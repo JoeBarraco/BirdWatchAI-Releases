@@ -247,7 +247,7 @@
                 cooldown, daily cap, daylight hours.</li>
             <li><strong>Location &amp; weather</strong> — ZIP code or lat/long, temperature
                 unit.</li>
-            <li><strong>Notifications</strong> — Email (SMTP), ntfy push.</li>
+            <li><strong>Notifications</strong> — Email (SMTP), ntfy push, Pushover, Home Assistant.</li>
             <li><strong>Community</strong> — sharing toggle, feeder name, and separate switches for uploading images and clips (the server has no Share Level dial; see below).</li>
             <li><strong>License</strong> — paste a license key; deactivate to move to another
                 machine.</li>
@@ -313,6 +313,50 @@
             Upload a custom sound named <code>BirdWatch</code> in Pushover to give bird alerts
             their own distinctive tone.
         </div>
+
+        <h3 id="home-assistant">Home Assistant — server edition</h3>
+        <p>BirdWatchAI Server 0.5.491 and later can send sightings to
+            <strong>Home Assistant</strong> over MQTT. The feeder appears in Home Assistant as a
+            device on its own, with no YAML. Everything stays on your network.</p>
+        <ol class="steps">
+            <li>In Home Assistant, install the <strong>Mosquitto broker</strong> add-on (or use
+                any MQTT broker you already run), start it, and add the <strong>MQTT</strong>
+                integration.</li>
+            <li>Optional but tidy: create a Home Assistant user just for BirdWatchAI. The
+                Mosquitto add-on accepts any Home Assistant user as an MQTT login.</li>
+            <li>In BirdWatchAI, open <span class="ui">Settings → Notifications → Home
+                Assistant</span> and turn on <strong>Send sightings to Home Assistant</strong>.</li>
+            <li>Enter the <strong>broker host</strong> (your Home Assistant's address), port
+                <code>1883</code>, and the user name and password.</li>
+            <li>Click <span class="ui">Save &amp; test connection</span>. In Home Assistant,
+                open <span class="ui">Settings → Devices &amp; services → MQTT</span> and look for
+                <strong>BirdWatchAI <em>your feeder name</em></strong>.</li>
+        </ol>
+        <div class="box warn">
+            <span class="lbl">Raspberry Pi and Docker: use the IP address</span>
+            Docker can't look up <code>.local</code> names, so <code>homeassistant.local</code>
+            fails with "couldn't find homeassistant.local" even when the Pi itself can reach it.
+            Enter your Home Assistant's IP address instead (Home Assistant:
+            <span class="ui">Settings → System → Network</span>), and reserve that address in
+            your router so it doesn't change. On Windows, <code>homeassistant.local</code>
+            works.
+        </div>
+        <p>What appears in Home Assistant:</p>
+        <ul>
+            <li><strong>Last bird</strong>: the latest species, with confidence, rarity, time,
+                temperature and whether it's a first sighting at your feeder.</li>
+            <li><strong>Last bird confidence</strong> and <strong>Detections today</strong>
+                (resets at midnight).</li>
+            <li><strong>Bird present</strong>: on at each sighting, off again after 60 seconds
+                (adjustable).</li>
+            <li><strong>Latest snapshot</strong>: the sighting photo (can be turned off).</li>
+            <li><strong>Bird detected</strong>: an event on every sighting, with the type
+                <code>first_sighting</code> for a species never seen at this feeder before.
+                Use it to trigger automations.</li>
+        </ul>
+        <p>The feeder shows as unavailable while the server is stopped. Only birds the camera
+            saw are sent; heard birds and other animal visitors are not. Running two feeders?
+            Each one appears as its own device and can use the same login.</p>
 
         <h3>Windows desktop notifications — desktop only</h3>
         <p>Native Windows 10 / 11 toast pop-ups. Fast and local — no internet round-trip.

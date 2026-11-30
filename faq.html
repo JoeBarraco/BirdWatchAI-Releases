@@ -119,6 +119,14 @@
                     <p>The <em>original</em> Windows program (version 1.x / 2.x) is a different, older thing and is no longer developed. If that is the one you have, <a href="install.html#switching">here is what moving across involves</a> — your licence key, settings and detection history can all come with you.</p>
                 </div>
 
+                <div class="faq-item" id="home-assistant">
+                    <h3>Does it work with Home Assistant?</h3>
+                    <p><strong>Yes.</strong> BirdWatchAI sends each sighting to Home Assistant over MQTT, and the feeder appears as a device by itself under <strong>Settings → Devices &amp; services → MQTT</strong>, with no YAML or custom integration. You get the last bird seen, its confidence, detections today, a "bird present" sensor, the latest snapshot, and a <strong>bird detected</strong> event that fires on every sighting (with a separate event type for a species your feeder has never seen before) for automations. It needs BirdWatchAI Server 0.5.491 or later.</p>
+                    <p>To set it up: in Home Assistant, install the <strong>Mosquitto broker</strong> add-on and add the <strong>MQTT</strong> integration. A Home Assistant user just for BirdWatchAI is tidiest. Then in BirdWatchAI, open <strong>Settings → Notifications → Home Assistant</strong>, turn on <em>Send sightings to Home Assistant</em>, enter the broker host, port 1883, and that user's name and password, and click <strong>Save &amp; test connection</strong>.</p>
+                    <p><strong>On a Raspberry Pi, or any Docker install, enter your Home Assistant's IP address as the broker host, not <code>homeassistant.local</code>.</strong> Docker can't look up <code>.local</code> names, even when the Pi itself can. You'll find the IP in Home Assistant under <strong>Settings → System → Network</strong>; reserving it in your router keeps it from changing. On Windows, <code>homeassistant.local</code> works fine.</p>
+                    <p>Everything stays on your own network. Only birds the camera saw are sent; heard birds and other animal visitors are not. <a href="docs/manual/part-5-configuration.html#home-assistant">More in the manual →</a></p>
+                </div>
+
                 <div class="faq-item">
                     <h3>What happens after the trial ends?</h3>
                     <p>The 30-day trial runs the whole product locally — detection, notifications, snapshots, clips, statistics and badges. The one thing it doesn't do is publish your sightings to the shared community feed; that comes with the license, because it stores your photos on our servers. Nothing is lost by waiting — sightings recorded during the trial stay in your history, and one button shares them all once you activate. When the trial ends, detection stops until you enter a license key. It's a one-time purchase, not a subscription, and your detection history and settings are waiting where you left them.</p>
