@@ -147,7 +147,7 @@ body {
     async function loadWidget() {
         const feed = document.getElementById('widget-feed');
         try {
-            let url = `${SUPABASE_URL}/rest/v1/community_detections?select=id,species,rarity,detected_at,image_url,feeders(display_name)&order=detected_at.desc&limit=${limit}`;
+            let url = `${SUPABASE_URL}/rest/v1/community_detections?select=id,species,rarity,detected_at,image_url,feeders(display_name)&is_heard=eq.false&order=detected_at.desc&limit=${limit}`;
             if (feeder) url += `&feeders.display_name=eq.${encodeURIComponent(feeder)}`;
             const res  = await fetch(url, { headers: { apikey: ANON_KEY, Authorization: `Bearer ${ANON_KEY}` } });
             const data = await res.json();

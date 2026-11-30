@@ -26,7 +26,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!grid) return;
     try {
         const url = `${SUPABASE_URL}/rest/v1/community_detections` +
-            `?select=id,species,rarity,detected_at,image_url,zip_code,is_bird,feeders(display_name)` +
+            `?select=id,species,rarity,detected_at,image_url,zip_code,is_bird,feeders(display_name)&is_heard=eq.false` +
             `&image_url=not.is.null&order=detected_at.desc&limit=12`;
         const res  = await fetch(url, { headers: { apikey: ANON_KEY, Authorization: `Bearer ${ANON_KEY}` } });
         const data = await res.json();
@@ -67,7 +67,7 @@ function _esc(s) { return s ? s.replace(/&/g,'&amp;').replace(/</g,'&lt;').repla
 // ── Live Ticker ───────────────────────────────────────────
 (async () => {
     try {
-        const res  = await fetch(`${_SB_URL}/rest/v1/community_detections?select=species,rarity,detected_at,is_bird,feeders(display_name)&order=detected_at.desc&limit=20`, { headers: _headers });
+        const res  = await fetch(`${_SB_URL}/rest/v1/community_detections?select=species,rarity,detected_at,is_bird,feeders(display_name)&is_heard=eq.false&order=detected_at.desc&limit=20`, { headers: _headers });
         const data = await res.json();
         if (!data.length) return;
         const items = data.map(d => {
@@ -94,7 +94,7 @@ function _esc(s) { return s ? s.replace(/&/g,'&amp;').replace(/</g,'&lt;').repla
     if (!panel) return;
     try {
         const since = new Date(Date.now() - 7 * 86400000).toISOString();
-        const res   = await fetch(`${_SB_URL}/rest/v1/community_detections?select=species,rarity,detected_at,image_url,feeders(display_name)&is_bird=eq.true&detected_at=gte.${encodeURIComponent(since)}&limit=500&order=detected_at.desc`, { headers: _headers });
+        const res   = await fetch(`${_SB_URL}/rest/v1/community_detections?select=species,rarity,detected_at,image_url,feeders(display_name)&is_heard=eq.false&is_bird=eq.true&detected_at=gte.${encodeURIComponent(since)}&limit=500&order=detected_at.desc`, { headers: _headers });
         const data  = await res.json();
         if (!data.length) { panel.innerHTML = '<div class="highlights-loading">No data yet this week.</div>'; return; }
 
@@ -114,7 +114,7 @@ function _esc(s) { return s ? s.replace(/&/g,'&amp;').replace(/</g,'&lt;').repla
         const peakDayStr = peakDay ? new Date(peakDay[0]).toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'}) : '—';
         // New species this week vs prior week
         const priorSince = new Date(Date.now() - 14*86400000).toISOString();
-        const res2 = await fetch(`${_SB_URL}/rest/v1/community_detections?select=species,detected_at&is_bird=eq.true&detected_at=gte.${encodeURIComponent(priorSince)}&detected_at=lt.${encodeURIComponent(since)}&limit=500`, { headers: _headers });
+        const res2 = await fetch(`${_SB_URL}/rest/v1/community_detections?select=species,detected_at&is_heard=eq.false&is_bird=eq.true&detected_at=gte.${encodeURIComponent(priorSince)}&detected_at=lt.${encodeURIComponent(since)}&limit=500`, { headers: _headers });
         const priorData = await res2.json();
         const priorSpecies = new Set(priorData.map(d=>d.species));
         const newThisWeek = [...new Set(data.map(d=>d.species))].filter(s=>!priorSpecies.has(s)).length;
@@ -144,7 +144,7 @@ function _esc(s) { return s ? s.replace(/&/g,'&amp;').replace(/</g,'&lt;').repla
     if (!panel) return;
     try {
         const since = new Date(Date.now() - 30*86400000).toISOString();
-        const res   = await fetch(`${_SB_URL}/rest/v1/community_detections?select=species,detected_at,image_url&is_bird=eq.true&detected_at=gte.${encodeURIComponent(since)}&limit=500&order=detected_at.desc`, { headers: _headers });
+        const res   = await fetch(`${_SB_URL}/rest/v1/community_detections?select=species,detected_at,image_url&is_heard=eq.false&is_bird=eq.true&detected_at=gte.${encodeURIComponent(since)}&limit=500&order=detected_at.desc`, { headers: _headers });
         const data  = await res.json();
         if (!data.length) { panel.innerHTML = '<div class="highlights-loading">No data for this month.</div>'; return; }
 
@@ -191,7 +191,7 @@ function _esc(s) { return s ? s.replace(/&/g,'&amp;').replace(/</g,'&lt;').repla
         // older records. Filtering on zip_code=not.is.null here is what
         // silently emptied this map.
         const since = new Date(Date.now() - 30*86400000).toISOString();
-        const res   = await fetch(`${_SB_URL}/rest/v1/community_detections?select=species,rarity,detected_at,zip_code,image_url,feeders(zip_code)&is_bird=eq.true&detected_at=gte.${encodeURIComponent(since)}&limit=500&order=detected_at.desc`, { headers: _headers });
+        const res   = await fetch(`${_SB_URL}/rest/v1/community_detections?select=species,rarity,detected_at,zip_code,image_url,feeders(zip_code)&is_heard=eq.false&is_bird=eq.true&detected_at=gte.${encodeURIComponent(since)}&limit=500&order=detected_at.desc`, { headers: _headers });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data  = await res.json();
         data.forEach(d => { d.zip_code = d.zip_code || d.feeders?.zip_code || null; });
@@ -259,7 +259,7 @@ function _esc(s) { return s ? s.replace(/&/g,'&amp;').replace(/</g,'&lt;').repla
     if (!panel) return;
     try {
         const since = new Date(Date.now() - 30*86400000).toISOString();
-        const res   = await fetch(`${_SB_URL}/rest/v1/community_detections?select=species,detected_at,image_url,feeders(display_name)&is_bird=eq.true&detected_at=gte.${encodeURIComponent(since)}&limit=500&order=detected_at.desc`, { headers: _headers });
+        const res   = await fetch(`${_SB_URL}/rest/v1/community_detections?select=species,detected_at,image_url,feeders(display_name)&is_heard=eq.false&is_bird=eq.true&detected_at=gte.${encodeURIComponent(since)}&limit=500&order=detected_at.desc`, { headers: _headers });
         const data  = await res.json();
         if (!data.length) { panel.innerHTML = '<div class="highlights-loading">No feeders found.</div>'; return; }
 
@@ -376,7 +376,7 @@ function copyWidgetCode() {
         const lastYear = new Date(now.getFullYear() - 1, now.getMonth(), now.getDate());
         const dayStart = lastYear.toISOString().slice(0, 10) + 'T00:00:00';
         const dayEnd   = lastYear.toISOString().slice(0, 10) + 'T23:59:59';
-        const res = await fetch(`${_SB_URL}/rest/v1/community_detections?select=species,rarity,detected_at,image_url,feeders(display_name)&is_bird=eq.true&detected_at=gte.${encodeURIComponent(dayStart)}&detected_at=lte.${encodeURIComponent(dayEnd)}&order=detected_at.desc&limit=50`, { headers: _headers });
+        const res = await fetch(`${_SB_URL}/rest/v1/community_detections?select=species,rarity,detected_at,image_url,feeders(display_name)&is_heard=eq.false&is_bird=eq.true&detected_at=gte.${encodeURIComponent(dayStart)}&detected_at=lte.${encodeURIComponent(dayEnd)}&order=detected_at.desc&limit=50`, { headers: _headers });
         const data = await res.json();
         if (!Array.isArray(data) || !data.length) return;
 
