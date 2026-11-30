@@ -1,0 +1,68 @@
+/* source-tag.js — remembers where a visitor came from and passes it on to Gumroad.
+
+   Why: TikTok, Printables and other places send people to this site first, and they
+   buy on Gumroad afterwards. Gumroad only sees the last hop (this site), so every sale
+   looked the same. This script:
+
+   1. On arrival, notes the source: the link's ?utm_source= / ?ref= if it has one
+      (tag your outside links, e.g. https://www.birdwatchai.com/?utm_source=tiktok),
+      otherwise the referring website's host (printables.com, google.com, ...).
+      Internal navigation and direct visits leave the stored source alone.
+   2. Keeps it for 30 days in localStorage under "bwa_src" (no cookie, nothing personal).
+   3. When a Gumroad link is clicked, rewrites its utm_source to that source, so the
+      sale in Gumroad shows "tiktok", "printables.com", etc. utm_medium / utm_campaign
+      on the link stay as they are (they say which page and product it was bought from).
+
+   Loaded on every page with a plain <script src="/js/source-tag.js" defer>. No build step. */
+(function () {
+    'use strict';
+    var KEY = 'bwa_src';
+    var TTL_MS = 30 * 24 * 60 * 60 * 1000;
+    var OWN_HOSTS = /(^|\.)birdwatchai\.com$|(^|\.)github\.io$|^localhost$|^127\.0\.0\.1$/i;
+
+    function clean(s) {
+        return String(s || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 40);
+    }
+
+    function read() {
+        try {
+            var v = JSON.parse(localStorage.getItem(KEY) || 'null');
+            if (v && v.source && Date.now() - v.at < TTL_MS) return v;
+        } catch (e) { /* storage blocked or bad JSON */ }
+        return null;
+    }
+
+    function save(source, medium) {
+        try {
+            localStorage.setItem(KEY, JSON.stringify({ source: source, medium: medium || '', at: Date.now() }));
+        } catch (e) { /* storage blocked: tagging just won't carry over */ }
+    }
+
+    // 1. Note the source of this visit, if it has one.
+    try {
+        var params = new URLSearchParams(location.search);
+        var tagged = clean(params.get('utm_source') || params.get('ref'));
+        if (tagged) {
+            save(tagged, clean(params.get('utm_medium')));
+        } else if (document.referrer) {
+            var host = new URL(document.referrer).hostname.replace(/^www\./i, '');
+            if (host && !OWN_HOSTS.test(host)) save(clean(host), 'referral');
+        }
+    } catch (e) { /* old browser: skip */ }
+
+    // 2. Rewrite Gumroad links at the moment they're used (covers links added later by scripts).
+    function retag(ev) {
+        var a = ev.target && ev.target.closest ? ev.target.closest('a[href]') : null;
+        if (!a) return;
+        var url;
+        try { url = new URL(a.href, location.href); } catch (e) { return; }
+        if (!/(^|\.)gumroad\.com$/i.test(url.hostname)) return;
+        var src = read();
+        if (!src) return;
+        url.searchParams.set('utm_source', src.source);
+        a.href = url.toString();
+    }
+    ['mousedown', 'touchstart', 'keydown', 'click'].forEach(function (t) {
+        document.addEventListener(t, retag, { capture: true, passive: true });
+    });
+})();
