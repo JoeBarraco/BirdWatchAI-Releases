@@ -151,9 +151,8 @@
 
         <h3>2. Power on the Pi</h3>
         <ol class="steps">
-            <li>Connect the Pi to your network — plug in the <strong>Ethernet cable</strong>,
-                or trust the Wi-Fi it was preconfigured with (check the insert or sticker that
-                came with it). Wired is more reliable for an always-on camera.</li>
+            <li>Connect the Pi to your router with an <strong>Ethernet cable</strong> (not included;
+                any network cable works). Wired is also the most reliable link for an always-on camera.</li>
             <li>Plug in the <strong>official USB-C power supply</strong>. Underpowered supplies
                 cause random lockups under camera + AI load, so use the one provided.</li>
             <li>Wait about <strong>1–2 minutes</strong> for it to boot. BirdWatchAI starts on
@@ -162,8 +161,10 @@
 
         <h3>3. Open the dashboard</h3>
         <p>From any browser on the same network, go to:</p>
-        <pre><code>http://birdwatch.local:8080</code></pre>
-        <p>(Use whatever hostname is printed on your unit if it isn't <code>birdwatch</code>.)</p>
+        <pre><code>http://birdwatchai.local:8080</code></pre>
+        <p>(Use whatever hostname is printed on your unit if it isn't <code>birdwatchai</code>.)
+            Need a command line? SSH in as <code>pi@birdwatchai.local</code> (password <code>pi</code>;
+            change it with <code>passwd</code>).</p>
 
         <div class="box tip">
             <span class="lbl">Can't reach it, or don't know the Pi's address?</span>
