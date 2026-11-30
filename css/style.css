@@ -3392,3 +3392,5 @@ body.ticker-visible { padding-top: 32px; }
 .home-next-card > span:first-child { font-size: 1.5rem; }
 .home-next-card strong { color: var(--color-primary-dark, var(--color-primary)); font-size: 1.1rem; }
 .home-next-card span:last-child { color: var(--color-gray-500); font-size: .95rem; }
+/* The map band is the top of sightings.html, under the fixed nav and ticker. */
+.subpage > .community-map-section:first-child { padding-top: calc(102px + var(--space-xl)); }
