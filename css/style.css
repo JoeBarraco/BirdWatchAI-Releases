@@ -279,13 +279,13 @@ ul {
     border-bottom: 1px solid var(--color-gray-200);
 }
 
-/* Nine links (2026-12-01: "Home Assistant" added). Measured with nothing wrapping:
-   logo 194px + links 1020px + theme button 96px = 1310px at full size, 1168px at
-   the tight size. So the bar is wider than the page's 1200px content, the tight
-   size starts below 1410px, and the hamburger below 1250px. If a link is ever
-   added or renamed, re-measure and move those three numbers together. */
+/* Ten links (2026-12-01: "Home Assistant", then "Downloads" added). Measured with
+   nothing wrapping: about 1410px at full size and 1255px at the tight size. So the
+   bar is wider than the page's 1200px content, the tight size starts below 1530px,
+   and the hamburger below 1330px. If a link is ever added or renamed, re-measure
+   and move those three numbers together. */
 .nav-container {
-    max-width: 1420px;
+    max-width: 1520px;
     margin: 0 auto;
     padding: 0 var(--space-md);
     display: flex;
@@ -375,7 +375,7 @@ ul {
 
 /* Between the widest desktop and the hamburger, buy room by tightening rather
    than by dropping links (widths in the note on .nav-container). */
-@media (max-width: 1409px) {
+@media (max-width: 1529px) {
     .nav-links {
         gap: 0.75rem;
         margin: 0 1rem;
@@ -391,10 +391,10 @@ ul {
     }
 }
 
-/* Hamburger below 1250px — was 768px, then 1024px; the bar gained "Build Yours"
-   and then "Home Assistant" and stopped fitting on narrow laptops well before phone
-   widths. 1280px laptops still get the full bar at the tight size. */
-@media (max-width: 1249px) {
+/* Hamburger below 1330px — was 768px, then 1024px, then 1250px; the bar gained
+   "Build Yours", "Home Assistant" and "Downloads" and stopped fitting on narrow
+   laptops well before phone widths. */
+@media (max-width: 1329px) {
     .nav-links {
         display: none;
         position: absolute;

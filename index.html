@@ -31,7 +31,7 @@
          GitHub Pages serves these with a 10-minute max-age, so without it a
          browser can pair new HTML with the previous JS, and a mismatch there
          silently breaks anything scripted (the pricing configurator especially). -->
-    <link rel="stylesheet" href="css/style.css?v=20261201b">
+    <link rel="stylesheet" href="css/style.css?v=903bb9d7">
     <link rel="icon" type="image/png" href="images/favicon.png">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#2d5a3d">
@@ -65,6 +65,7 @@
                      pricing section — too far down to find by scrolling. It gets its
                      own nav entry rather than hiding behind "Pricing". -->
                 <a href="shop.html#build" role="menuitem">Build Yours</a>
+                <a href="print-your-own.html" role="menuitem">Downloads</a>
                 <a href="docs/manual/" role="menuitem">Manual</a>
                 <!-- Name first, "live" as a modifier: the label has to predict
                      the destination, and that page is headed "Community Feed".
@@ -394,6 +395,35 @@
         </div>
     </section>
 
+    <!-- Print your own (added 2026-12-01): the free 3D files make BirdWatchAI a maker
+         project as much as a product, so they get a band of their own on the homepage. -->
+    <section id="print-your-own" class="home-classroom" aria-labelledby="print-own-heading">
+        <div class="container">
+            <div class="home-classroom-inner">
+                <div class="home-classroom-text">
+                    <p class="build-cta-eyebrow">🖨️ Free for makers</p>
+                    <h2 id="print-own-heading">Print your own feeder for free</h2>
+                    <p>Have a 3D printer? The files for both feeders are free downloads. Print the feeder, drop in a Tapo camera, and add the BirdWatchAI software.</p>
+                    <ul class="pricing-features">
+                        <li><span class="check">✓</span> Outdoor feeder with swappable camera inserts and two pole mounts</li>
+                        <li><span class="check">✓</span> Window feeder and indoor camera mount, for apartments and condos</li>
+                        <li><span class="check">✓</span> Clip-on perches and 20 feeder signs, including holidays</li>
+                        <li><span class="check">✓</span> STL and PrusaSlicer 3MF files, no supports needed, with an assembly guide</li>
+                    </ul>
+                    <div class="home-classroom-actions">
+                        <a href="print-your-own.html" class="btn btn-primary btn-large">Get the free files →</a>
+                        <a href="install.html" class="btn btn-secondary">Try the software free</a>
+                    </div>
+                </div>
+                <figure class="home-classroom-shot">
+                    <img src="images/print/outdoor-feeder-exploded.jpg" width="900" height="674" loading="lazy"
+                         alt="Exploded view of the 3D-printable outdoor feeder: base, lid, lock pins, camera insert and universal pole mount.">
+                    <figcaption>The outdoor feeder, ready to print.</figcaption>
+                </figure>
+            </div>
+        </div>
+    </section>
+
     <!-- Testimonials removed 2026-08-22. The three cards here quoted "Sarah M.",
          "Mike R." and "Linda K." as five-star customers, on a product that had
          not launched and had no customers to quote. Invented endorsements are an
@@ -470,7 +500,7 @@
         </div>
     </footer>
 
-    <script src="js/main.js?v=b6130be0"></script>
+    <script src="js/main.js?v=7037f24f"></script>
     <script src="js/site.js?v=48d6c103"></script>
 <!-- Visit counts (GoatCounter: no cookies, no personal data) + where visitors came from, passed on to Gumroad. See privacy.html. -->
 <script src="/js/source-tag.js?v=b9b05e94" defer></script>

@@ -15,7 +15,7 @@
          GitHub Pages serves these with a 10-minute max-age, so without it a
          browser can pair new HTML with the previous JS, and a mismatch there
          silently breaks anything scripted (the pricing configurator especially). -->
-    <link rel="stylesheet" href="css/style.css?v=20261201b">
+    <link rel="stylesheet" href="css/style.css?v=903bb9d7">
     <link rel="icon" type="image/png" href="images/favicon.png">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#2d5a3d">
@@ -30,6 +30,11 @@
             if (t) document.documentElement.setAttribute('data-theme', t);
         })();
     </script>
+    <style>
+        .diy-callout { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm) var(--space-md);
+                       background: var(--color-white); border: 2px dashed var(--color-accent); border-radius: 12px; padding: var(--space-md); margin: var(--space-md) 0; }
+        .diy-callout p { margin: 0; flex: 1 1 420px; }
+    </style>
 </head>
 <body>
     <!-- Navigation -->
@@ -49,6 +54,7 @@
                      pricing section — too far down to find by scrolling. It gets its
                      own nav entry rather than hiding behind "Pricing". -->
                 <a href="#build" role="menuitem">Build Yours</a>
+                <a href="print-your-own.html" role="menuitem">Downloads</a>
                 <a href="docs/manual/" role="menuitem">Manual</a>
                 <!-- Name first, "live" as a modifier: the label has to predict
                      the destination, and that page is headed "Community Feed".
@@ -80,7 +86,7 @@
             <div class="section-header">
                 <h1 id="pricing-heading">Simple, One-Time Pricing</h1>
                 <p>Buy once, own it. No subscriptions, no hidden fees, just great bird watching.</p>
-                <p class="section-header-jump"><a href="#build" class="btn btn-primary">🪺 Build &amp; price yours →</a></p>
+                <p class="section-header-jump"><a href="#build" class="btn btn-primary">🪺 Build &amp; price yours →</a> <a href="print-your-own.html" class="btn btn-secondary">🖨️ Free feeder print files</a></p>
             </div>
 
             <!-- What a working setup takes -->
@@ -264,7 +270,10 @@
                         </ul>
                     </div>
                 </div>
-                <p class="pricing-needs-note">🖨️ <strong>Have a 3D printer?</strong> Both feeders are free to print yourself: <a href="print-your-own.html">download the STL files</a>, then choose "No feeder" in the builder.</p>
+                <div class="diy-callout">
+                    <p>🖨️ <strong>Have a 3D printer? Print your own feeder for free.</strong> The 3D files for both feeders, the window feeder's indoor camera mount, perches and signs are free downloads. In the builder below, pick <em>"Print my own window feeder"</em> or <em>"Print my own outdoor feeder"</em>.</p>
+                    <a href="print-your-own.html" class="btn btn-primary">Get the free print files →</a>
+                </div>
                 <p class="opt-back"><a href="#build">↓ Back to the builder</a></p>
 
                 <h4 class="fullnest-group" id="opt-camera"><span aria-hidden="true">📷</span> Camera &amp; lens</h4>
@@ -409,7 +418,7 @@
                 <div class="pricing-tier-head">
                     <p class="pricing-tier-eyebrow">Build &amp; price</p>
                     <h3>🪺 Build Your Nest</h3>
-                    <p class="pricing-tier-lead">Choose a version of each piece, or leave out the ones you already own. The price updates as you go, and anything you skip is listed so you can see exactly what is and isn't in the box.</p>
+                    <p class="pricing-tier-lead">Choose a version of each piece, or leave out the ones you already own. The price updates as you go, and anything you skip is listed so you can see exactly what is and isn't in the box. Maker? Choose <strong>Print my own</strong> for the feeder and <a href="print-your-own.html">download the files free</a>.</p>
                 </div>
 
                 <div class="configurator" id="configurator">
@@ -435,6 +444,8 @@
                             <select id="cfg-feeder" name="feeder">
                                 <option value="indoor" selected>Indoor — window tray ($20)</option>
                                 <option value="outdoor">Outdoor — post-mounted feeder ($40)</option>
+                                <option value="print-indoor">Print my own window feeder — free download</option>
+                                <option value="print-outdoor">Print my own outdoor feeder — free download</option>
                                 <option value="none">No feeder — I have one</option>
                             </select>
                         </div>
@@ -563,7 +574,7 @@
         </div>
     </footer>
 
-    <script src="js/main.js?v=b6130be0"></script>
+    <script src="js/main.js?v=7037f24f"></script>
     <script src="js/site.js?v=48d6c103"></script>
 <!-- Visit counts (GoatCounter: no cookies, no personal data) + where visitors came from, passed on to Gumroad. See privacy.html. -->
 <script src="/js/source-tag.js?v=b9b05e94" defer></script>

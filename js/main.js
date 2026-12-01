@@ -349,7 +349,12 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function render() {
         const software = pick('software');
-        const feeder = pick('feeder');
+        // "Print my own" picks a feeder style but buys nothing: the 3D files are a free
+        // download, so for pricing, bundles and shipping it behaves exactly like "No feeder".
+        const feederChoice = pick('feeder');
+        const printOwn = feederChoice === 'print-indoor' ? 'indoor'
+            : feederChoice === 'print-outdoor' ? 'outdoor' : null;
+        const feeder = printOwn ? 'none' : feederChoice;
         const camera = pick('camera');
         const computer = pick('computer');
         const storage = pick('storage');
@@ -378,7 +383,9 @@ document.addEventListener('DOMContentLoaded', function () {
             software !== 'none'
                 ? ['BirdWatchAI license', softwareCost]
                 : ['Software', null],
-            feeder !== 'none'
+            printOwn
+                ? [(printOwn === 'indoor' ? 'Window feeder' : 'Outdoor feeder') + ' (you print it)', 'free']
+                : feeder !== 'none'
                 ? [feeder === 'indoor' ? 'Indoor feeder' : 'Outdoor feeder', PRICES.feeder[feeder]]
                 : ['Feeder', null],
             camera !== 'none'
@@ -393,7 +400,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 : ['Macro lens', null]
         ];
 
-        const listTotal = lines.reduce((sum, l) => sum + (l[1] || 0), 0);
+        const listTotal = lines.reduce((sum, l) => sum + (typeof l[1] === 'number' ? l[1] : 0), 0);
 
         // Which components this build needs, in the order they are listed.
         const parts = [];
@@ -449,6 +456,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
         els.lines.innerHTML = lines.map(l => l[1] === null
             ? '<li class="cfg-line-out"><span>' + l[0] + '</span><span>Not included</span></li>'
+            : l[1] === 'free'
+            ? '<li><span>' + l[0] + '</span><span><a href="print-your-own.html#' + (printOwn === 'indoor' ? 'window' : 'outdoor') + '">Free download</a></span></li>'
             : '<li><span>' + l[0] + '</span><span>' + money(l[1]) + '</span></li>'
         ).join('') + (bundleSaving > 0
             ? '<li class="cfg-line-saving"><span>' + bundle.label + ' saving</span><span>&minus;' + money(bundleSaving) + '</span></li>'
@@ -502,6 +511,10 @@ document.addEventListener('DOMContentLoaded', function () {
             hint = 'The computer arrives with BirdWatchAI preinstalled, but it runs as a 14-day trial until a license is added.';
         } else if (camera === 'none' && (feeder !== 'none' || hasComputer)) {
             hint = 'You will need an RTSP camera pointed at the feeder for this to identify anything.';
+        }
+        if (printOwn) {
+            hint = (hint ? hint + ' ' : '') + 'The ' + (printOwn === 'indoor' ? 'window feeder and indoor camera mount' : 'outdoor feeder') +
+                ' print files are free: use the Free download link above, then print them in PETG.';
         }
         els.hint.textContent = hint;
         els.hint.hidden = !hint;
