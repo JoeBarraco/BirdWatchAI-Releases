@@ -262,7 +262,7 @@ actions:
 mode: single</code></pre></div>
                     <ul>
                         <li><strong>Pick your animals</strong> by editing the names in the condition. Delete the condition entirely to react to any visitor. BioCLIP 2 knows 84 kinds, from squirrels, chipmunks and rabbits to raccoons, opossums, deer, foxes, cats, dogs and bears.</li>
-                        <li><strong>No sprinkler?</strong> Swap the action for anything Home Assistant controls: a smart plug running an ultrasonic deterrent, a light, a speaker playing a hawk call, or just a notification.</li>
+                        <li><strong>No sprinkler?</strong> Swap the action for anything Home Assistant controls: a smart plug running an ultrasonic deterrent, a light, a speaker playing a hawk call, or just a notification. The <strong>Latest visitor snapshot</strong> image is updated just before the event fires, so a notification can show the culprit: add <code>image: /api/image_proxy/image.birdwatchai_backyard_latest_visitor_snapshot</code> to its <code>data</code>.</li>
                         <li>The last 5-minute <code>delay</code> with <code>mode: single</code> is a cooldown, so a squirrel that stays doesn't run the sprinkler every minute.</li>
                         <li>Many irrigation controllers appear in Home Assistant as a <code>valve</code> rather than a <code>switch</code>; then use <code>valve.open_valve</code> and <code>valve.close_valve</code>.</li>
                         <li>Prefer clicking? In the automation editor add a trigger <em>Entity → State</em> on <em>Visitor detected</em>, a <em>Template</em> condition with the line above, and the sprinkler actions.</li>
@@ -434,7 +434,7 @@ cards:
         <section class="ha-section" id="entities" aria-labelledby="ha-entities">
             <div class="container">
                 <h2 id="ha-entities">Everything your feeder adds to Home Assistant</h2>
-                <p class="ha-lead">29 entities on one device, all updated the moment something happens at the feeder.</p>
+                <p class="ha-lead">30 entities on one device, all updated the moment something happens at the feeder.</p>
                 <div class="ha-table-wrap">
                 <table class="ha-table">
                     <thead><tr><th>Group</th><th>Entities</th></tr></thead>
@@ -442,7 +442,7 @@ cards:
                         <tr><td>🐦 Birds</td><td><strong>Last bird</strong> (with confidence, rarity, first-sighting flag, temperature), <strong>Last bird confidence</strong>, <strong>Last sighting</strong> time, <strong>Detections today</strong>, <strong>Species today</strong> (with a count per species), <strong>Life list</strong>, <strong>Bird present</strong></td></tr>
                         <tr><td>⚡ Events</td><td><strong>Bird detected</strong> (types <code>bird_detected</code>, <code>first_sighting</code>, <code>rare_bird</code>), <strong>Bird heard</strong> (<code>bird_heard</code>, <code>first_heard</code>), <strong>Visitor detected</strong> (<code>visitor_detected</code>)</td></tr>
                         <tr><td>🎵 Heard &amp; visitors</td><td><strong>Last heard bird</strong> (with a link to the song), <strong>Last visitor</strong></td></tr>
-                        <tr><td>📷 Camera &amp; media</td><td><strong>Live view</strong> camera, <strong>Latest snapshot</strong> and <strong>Highlight of the day</strong> images, <strong>Latest clip</strong> (with a playable link)</td></tr>
+                        <tr><td>📷 Camera &amp; media</td><td><strong>Live view</strong> camera, <strong>Latest snapshot</strong>, <strong>Latest visitor snapshot</strong> and <strong>Highlight of the day</strong> images, <strong>Latest clip</strong> (with a playable link)</td></tr>
                         <tr><td>🎛️ Controls</td><td>Switches: <strong>Monitoring</strong>, <strong>Record clips</strong>, <strong>Listen for birdsong</strong>, <strong>Community sharing</strong>. Number: <strong>Confidence threshold</strong>. Buttons: <strong>Take snapshot</strong>, <strong>Send daily report</strong>, <strong>Share last sighting</strong></td></tr>
                         <tr><td>🩺 Health</td><td><strong>Camera</strong> connected, <strong>Monitoring status</strong>, <strong>Disk free</strong>, <strong>Started</strong>, and an <strong>update</strong> entity that tells you when a new BirdWatchAI version is out</td></tr>
                     </tbody>
