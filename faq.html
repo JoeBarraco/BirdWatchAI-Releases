@@ -43,6 +43,7 @@
                 <a href="./#features" role="menuitem">Features</a>
                 <a href="./#how-it-works" role="menuitem">How It Works</a>
                 <a href="shop.html" role="menuitem">Pricing</a>
+                <a href="home-assistant.html" role="menuitem">Home Assistant</a>
                 <a href="./#home-classroom" role="menuitem">Home Classroom</a>
                 <!-- The builder is the buying path, and it sits at the bottom of the
                      pricing section — too far down to find by scrolling. It gets its
@@ -121,10 +122,10 @@
 
                 <div class="faq-item" id="home-assistant">
                     <h3>Does it work with Home Assistant?</h3>
-                    <p><strong>Yes.</strong> BirdWatchAI sends each sighting to Home Assistant over MQTT, and the feeder appears as a device by itself under <strong>Settings → Devices &amp; services → MQTT</strong>, with no YAML or custom integration. You get the last bird seen, its confidence, detections today, a "bird present" sensor, the latest snapshot, and a <strong>bird detected</strong> event that fires on every sighting (with a separate event type for a species your feeder has never seen before) for automations. It needs BirdWatchAI Server 0.5.491 or later.</p>
+                    <p><strong>Yes.</strong> BirdWatchAI sends what happens at your feeder to Home Assistant over MQTT, and the feeder appears as a device by itself under <strong>Settings → Devices &amp; services → MQTT</strong>, with no YAML or custom integration. Every bird seen, every bird heard and every animal visitor (squirrels, raccoons, deer…) is a sensor and an event to build automations on, with a live view, the highlight of the day, the latest clip, and switches and buttons to control the feeder. It needs BirdWatchAI Server 0.5.493 or later. <a href="home-assistant.html">See what you can do, with ready-made automations →</a></p>
                     <p>To set it up: in Home Assistant, install the <strong>Mosquitto broker</strong> add-on and add the <strong>MQTT</strong> integration. A Home Assistant user just for BirdWatchAI is tidiest. Then in BirdWatchAI, open <strong>Settings → Notifications → Home Assistant</strong>, turn on <em>Send sightings to Home Assistant</em>, enter the broker host, port 1883, and that user's name and password, and click <strong>Save &amp; test connection</strong>.</p>
                     <p><strong>On a Raspberry Pi, or any Docker install, enter your Home Assistant's IP address as the broker host, not <code>homeassistant.local</code>.</strong> Docker can't look up <code>.local</code> names, even when the Pi itself can. You'll find the IP in Home Assistant under <strong>Settings → System → Network</strong>; reserving it in your router keeps it from changing. On Windows, <code>homeassistant.local</code> works fine.</p>
-                    <p>Everything stays on your own network. Only birds the camera saw are sent; heard birds and other animal visitors are not. <a href="docs/manual/part-5-configuration.html#home-assistant">More in the manual →</a></p>
+                    <p>Everything stays on your own network. <a href="home-assistant.html">The Home Assistant page</a> has the full list of entities and how-tos, such as running a sprinkler when a squirrel shows up.</p>
                 </div>
 
                 <div class="faq-item">
@@ -180,6 +181,7 @@
                         <a href="docs/manual/">User Manual</a>
                         <a href="docs/setup-guide.html">Setup Guide</a>
                         <a href="docs/tapo-setup.html">TAPO C113 Guide</a>
+                        <a href="home-assistant.html">Home Assistant</a>
                         <a href="faq.html">FAQ</a>
                         <a href="docs/community.html">Community Feed</a>
                         <a href="sightings.html">Community Sightings</a>

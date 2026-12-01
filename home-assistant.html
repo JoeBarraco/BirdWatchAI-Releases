@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- SEO: this page is the landing page for "smart bird feeder" + "Home Assistant"
+         searches. Keep the title, h1 and description using those words naturally. -->
+    <title>Smart Bird Feeder for Home Assistant | BirdWatchAI</title>
+    <meta name="description" content="Turn your bird feeder into a Home Assistant smart feeder. Every bird, squirrel and song becomes a local entity and event: run a sprinkler when a squirrel shows up, get rare-bird alerts, put a live view on your dashboard. No cloud, no YAML to set up.">
+    <link rel="canonical" href="https://www.birdwatchai.com/home-assistant.html">
+
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="BirdWatchAI">
+    <meta property="og:title" content="The smart bird feeder that works with Home Assistant">
+    <meta property="og:description" content="Squirrel at the feeder? Turn on the sprinkler. Rare bird? Announce it on the kitchen speaker. BirdWatchAI puts every visitor to your feeder into Home Assistant, locally.">
+    <meta property="og:url" content="https://www.birdwatchai.com/home-assistant.html">
+    <meta property="og:image" content="https://www.birdwatchai.com/images/bird-cardinal-outdoor.jpg">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&family=Source+Sans+3:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="css/style.css?v=a53dc593">
+    <link rel="icon" type="image/png" href="images/favicon.png">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#2d5a3d">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="BirdWatchAI">
+    <link rel="apple-touch-icon" href="images/icon-192.png">
+    <script>
+        (function() {
+            const t = localStorage.getItem('bwai-theme');
+            if (t) document.documentElement.setAttribute('data-theme', t);
+        })();
+    </script>
+
+    <!-- Structured data. The FAQ block must say the same as the visible FAQ section below. -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "SoftwareApplication",
+          "name": "BirdWatchAI",
+          "applicationCategory": "HomeApplication",
+          "operatingSystem": "Windows, Linux, Raspberry Pi (Docker)",
+          "url": "https://www.birdwatchai.com/",
+          "description": "AI bird feeder camera software that identifies birds, birdsong and animal visitors locally and integrates with Home Assistant over MQTT.",
+          "publisher": { "@type": "Organization", "name": "Bird Brain Solutions LLC" }
+        },
+        {
+          "@type": "BreadcrumbList",
+          "itemListElement": [
+            { "@type": "ListItem", "position": 1, "name": "BirdWatchAI", "item": "https://www.birdwatchai.com/" },
+            { "@type": "ListItem", "position": 2, "name": "Home Assistant", "item": "https://www.birdwatchai.com/home-assistant.html" }
+          ]
+        },
+        {
+          "@type": "FAQPage",
+          "mainEntity": [
+            { "@type": "Question", "name": "Does BirdWatchAI work with Home Assistant?",
+              "acceptedAnswer": { "@type": "Answer", "text": "Yes. BirdWatchAI publishes to your MQTT broker using Home Assistant's MQTT discovery, so the feeder appears as a device by itself with no YAML or custom integration. It needs BirdWatchAI Server 0.5.493 or later." } },
+            { "@type": "Question", "name": "Does it need the cloud?",
+              "acceptedAnswer": { "@type": "Answer", "text": "No. Identification runs on your own computer or Raspberry Pi, and everything is sent to your own MQTT broker on your own network." } },
+            { "@type": "Question", "name": "Can Home Assistant tell a squirrel from a bird?",
+              "acceptedAnswer": { "@type": "Answer", "text": "Yes. With the BioCLIP 2 model and 'Also identify non-bird visitors' turned on, BirdWatchAI names 84 kinds of animal, including squirrels, chipmunks, raccoons, opossums, deer, cats and bears, and sends each one to Home Assistant as a Visitor detected event you can trigger automations on." } },
+            { "@type": "Question", "name": "Does BirdWatchAI run as a Home Assistant add-on?",
+              "acceptedAnswer": { "@type": "Answer", "text": "No. BirdWatchAI runs on a Windows PC or a Raspberry Pi next to your camera, and talks to Home Assistant over MQTT. That works with Home Assistant OS, Container, Green and Yellow alike." } },
+            { "@type": "Question", "name": "Is the live view real video?",
+              "acceptedAnswer": { "@type": "Answer", "text": "The Live view camera entity is a still image refreshed every 2 to 3600 seconds (10 by default). For moving video in Home Assistant, add the camera itself with its own integration, such as Tapo or Generic Camera." } }
+          ]
+        }
+      ]
+    }
+    </script>
+
+    <style>
+        /* Page-only styles; the shared look comes from style.css. */
+        .ha-hero { padding: calc(102px + var(--space-2xl)) var(--space-md) var(--space-2xl); background: var(--color-primary-dark); color: #fff; }
+        .ha-hero .container { max-width: 1000px; display: grid; grid-template-columns: 1.3fr 1fr; gap: var(--space-xl); align-items: center; }
+        .ha-hero h1 { color: #fff; font-size: clamp(2rem, 4.5vw, 3rem); line-height: 1.1; margin-bottom: var(--space-md); }
+        .ha-hero p { color: rgba(255,255,255,.88); font-size: 1.125rem; }
+        .ha-hero .hero-cta { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-lg); }
+        .ha-hero .btn-secondary { color: #fff; border-color: rgba(255,255,255,.6); }
+        .ha-hero img { width: 100%; border-radius: var(--radius-md); box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+        .ha-badges { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: var(--space-md); }
+        .ha-badges span { font-size: .85rem; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.14); }
+        .ha-section { padding: var(--space-2xl) var(--space-md); }
+        .ha-section.alt { background: var(--color-gray-100); }
+        .ha-section .container { max-width: 1000px; }
+        .ha-section h2 { margin-bottom: var(--space-sm); }
+        .ha-lead { font-size: 1.1rem; max-width: 760px; margin-bottom: var(--space-lg); }
+        .ha-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: var(--space-md); }
+        .ha-card { background: var(--color-white); border: 1px solid var(--color-gray-200); border-radius: 12px; padding: var(--space-md); }
+        .ha-card .ic { font-size: 1.75rem; }
+        .ha-card h3 { font-size: 1.15rem; margin: .4rem 0; }
+        .ha-card a { font-weight: 600; }
+        .ha-flow { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: var(--space-md) 0; }
+        .ha-flow div { background: var(--color-white); border: 1px solid var(--color-gray-200); border-radius: 10px; padding: .6rem .9rem; font-weight: 600; }
+        .ha-flow b { color: var(--color-primary); font-size: 1.25rem; }
+        .ha-toc { columns: 2; column-gap: var(--space-lg); padding-left: 1.2rem; }
+        .ha-toc li { margin-bottom: .35rem; break-inside: avoid; }
+        .ha-howto { border-top: 1px solid var(--color-gray-200); padding-top: var(--space-lg); margin-top: var(--space-lg); scroll-margin-top: 110px; }
+        .ha-howto h3 { font-size: 1.35rem; }
+        .ha-howto ol, .ha-howto ul, .ha-steps { padding-left: 1.3rem; margin-bottom: var(--space-md); }
+        .ha-howto li, .ha-steps li { margin-bottom: .4rem; }
+        .ha-note { border-left: 4px solid var(--color-accent); background: var(--color-white); padding: .8rem 1rem; border-radius: 6px; margin: var(--space-md) 0; }
+        .ha-table-wrap { overflow-x: auto; }
+        .ha-table { width: 100%; border-collapse: collapse; background: var(--color-white); border-radius: 8px; overflow: hidden; }
+        .ha-table th, .ha-table td { text-align: left; padding: .6rem .8rem; border-bottom: 1px solid var(--color-gray-200); vertical-align: top; }
+        .ha-table th { background: var(--color-gray-100); }
+        code { overflow-wrap: anywhere; }
+        .ha-cta { text-align: center; }
+        .ha-cta .hero-cta { justify-content: center; display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-md); }
+        @media (max-width: 800px) {
+            .ha-hero .container { grid-template-columns: 1fr; }
+            .ha-toc { columns: 1; }
+        }
+    </style>
+</head>
+<body>
+    <nav class="nav" aria-label="Main navigation">
+        <div class="nav-container">
+            <a href="./" class="nav-logo">
+                <img src="images/logo.png" alt="BirdWatchAI" class="nav-logo-img">
+                <span>BirdWatchAI</span>
+            </a>
+            <div class="nav-links" role="menubar">
+                <a href="./#features" role="menuitem">Features</a>
+                <a href="./#how-it-works" role="menuitem">How It Works</a>
+                <a href="shop.html" role="menuitem">Pricing</a>
+                <a href="home-assistant.html" role="menuitem" aria-current="page">Home Assistant</a>
+                <a href="./#home-classroom" role="menuitem">Home Classroom</a>
+                <a href="shop.html#build" role="menuitem">Build Yours</a>
+                <a href="docs/manual/" role="menuitem">Manual</a>
+                <a href="docs/community.html" class="nav-live" role="menuitem">🔴 Community Feed (LIVE!)</a>
+                <a href="install.html" class="btn btn-nav" role="menuitem">Start Free Trial</a>
+            </div>
+            <button id="theme-toggle-main" onclick="toggleMainTheme()" aria-label="Toggle dark mode" style="background:none;border:none;cursor:pointer;font-size:1rem;padding:4px 8px;line-height:1;margin-right:4px;color:inherit;" title="Toggle dark mode">🌙 Theme</button>
+            <button class="nav-mobile-toggle" aria-label="Toggle menu" aria-expanded="false">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </nav>
+
+    <main class="subpage">
+        <!-- Hero -->
+        <section class="ha-hero" aria-labelledby="ha-title">
+            <div class="container">
+                <div>
+                    <h1 id="ha-title">The smart bird feeder that works with Home Assistant</h1>
+                    <p>BirdWatchAI watches your feeder camera and names every visitor: the cardinal, the hummingbird, the owl calling at midnight, and the squirrel emptying the seed. Each one shows up in <strong>Home Assistant</strong> as a sensor and an event, ready for your automations.</p>
+                    <p><strong>Squirrel at the feeder? Turn on the sprinkler. Rare bird? Announce it on the kitchen speaker.</strong></p>
+                    <div class="ha-badges">
+                        <span>🏠 Appears by itself (MQTT discovery)</span>
+                        <span>🔒 100% local, no cloud</span>
+                        <span>🐿️ Knows 84 kinds of animal</span>
+                        <span>🎵 Hears birdsong too</span>
+                    </div>
+                    <div class="hero-cta">
+                        <a href="install.html" class="btn btn-primary btn-large">Start free trial</a>
+                        <a href="#how-tos" class="btn btn-secondary btn-large">See the how-tos</a>
+                    </div>
+                </div>
+                <img src="images/bird-cardinal-outdoor.jpg" alt="Illustration of a northern cardinal at a bird feeder" width="600" height="450">
+            </div>
+        </section>
+
+        <!-- What you can do -->
+        <section class="ha-section" aria-labelledby="ha-what">
+            <div class="container">
+                <h2 id="ha-what">What your feeder can do in Home Assistant</h2>
+                <p class="ha-lead">Most "smart" bird feeders live in their own app and their own cloud. BirdWatchAI gives your feeder to the system that already runs your house, so it can work with your lights, speakers, sprinklers, locks and phones.</p>
+                <div class="ha-cards">
+                    <div class="ha-card"><div class="ic">🐿️💦</div><h3>Run a sprinkler when a squirrel shows up</h3><p>Or a raccoon, a deer, the neighbour's cat. Pick the animals; Home Assistant runs the sprinkler for ten seconds.</p><a href="#squirrel-sprinkler">How to →</a></div>
+                    <div class="ha-card"><div class="ic">📱</div><h3>Phone alerts with the photo</h3><p>A notification with the bird's picture, plus buttons to watch the clip or share it to the community feed.</p><a href="#phone-notification">How to →</a></div>
+                    <div class="ha-card"><div class="ic">🔊</div><h3>Announce rare birds out loud</h3><p>"A painted bunting is at the feeder!" on your smart speaker, only for rare species or ones your feeder has never seen.</p><a href="#rare-bird-announcement">How to →</a></div>
+                    <div class="ha-card"><div class="ic">📺</div><h3>Feeder on your dashboard</h3><p>Live view, highlight of the day, today's species and your life list next to the weather and the thermostat.</p><a href="#dashboard">How to →</a></div>
+                    <div class="ha-card"><div class="ic">🌙</div><h3>Control the feeder from Home Assistant</h3><p>Switches for monitoring, clip recording and birdsong listening, the confidence threshold, and buttons for a snapshot or a report.</p><a href="#pause-at-night">How to →</a></div>
+                    <div class="ha-card"><div class="ic">📈</div><h3>History you can graph</h3><p>Detections today, species today and your life list are sensors, so Home Assistant keeps their history and graphs them for you.</p><a href="#entities">See every entity →</a></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- How it works -->
+        <section class="ha-section alt" aria-labelledby="ha-how">
+            <div class="container">
+                <h2 id="ha-how">How it works</h2>
+                <div class="ha-flow" aria-label="Camera to BirdWatchAI to MQTT broker to Home Assistant to your devices">
+                    <div>📷 Feeder camera</div><b>→</b><div>🧠 BirdWatchAI (PC or Raspberry Pi)</div><b>→</b><div>📨 MQTT broker</div><b>→</b><div>🏠 Home Assistant</div><b>→</b><div>💡💦🔊 Your devices</div>
+                </div>
+                <p>BirdWatchAI runs on a Windows PC or a Raspberry Pi and identifies each visitor on that machine, with no cloud service. It publishes what it sees to an MQTT broker (Home Assistant's free <strong>Mosquitto</strong> add-on is the usual one) using <strong>MQTT discovery</strong>, so Home Assistant adds the feeder as a device on its own. There's no custom integration to install and no YAML to write. You only write YAML if you want to, for automations.</p>
+                <p>It works with every kind of Home Assistant installation: Home Assistant OS, Container, Green and Yellow. Two feeders? Each one appears as its own device.</p>
+            </div>
+        </section>
+
+        <!-- Setup -->
+        <section class="ha-section" aria-labelledby="ha-setup">
+            <div class="container">
+                <h2 id="ha-setup">Set it up in five minutes</h2>
+                <p class="ha-lead">You need BirdWatchAI Server <strong>0.5.494</strong> or later (it shows on the dashboard's License card; <strong>⬆ Update available</strong> appears when there's a newer one) and Home Assistant with MQTT.</p>
+                <ol class="ha-steps">
+                    <li><strong>In Home Assistant:</strong> go to <em>Settings → Add-ons → Add-on store</em>, install <strong>Mosquitto broker</strong> and start it. Then add the <strong>MQTT</strong> integration under <em>Settings → Devices &amp; services</em> if Home Assistant hasn't offered it already.</li>
+                    <li><strong>Optional but tidy:</strong> create a Home Assistant user just for BirdWatchAI (<em>Settings → People → Users</em>). The Mosquitto add-on accepts any Home Assistant user as an MQTT login.</li>
+                    <li><strong>In BirdWatchAI:</strong> open <em>Settings → Notifications → Home Assistant</em> and turn on <strong>Send sightings to Home Assistant</strong>. Enter the broker host (your Home Assistant's address), port <code>1883</code>, and the user name and password.</li>
+                    <li><strong>Raspberry Pi or Docker only:</strong> also fill in <strong>This feeder's address</strong>, e.g. <code>http://192.168.1.50:8080</code>, so clip and snapshot links work. Windows works it out by itself.</li>
+                    <li>Click <strong>Save &amp; test connection</strong>. In Home Assistant, open <em>Settings → Devices &amp; services → MQTT</em>: your feeder is listed as <strong>BirdWatchAI <em>your feeder name</em></strong>.</li>
+                </ol>
+                <div class="ha-note"><strong>Raspberry Pi and Docker: use Home Assistant's IP address, not <code>homeassistant.local</code>.</strong> Docker can't look up <code>.local</code> names, so the connection fails with "couldn't find homeassistant.local" even though the Pi itself can reach it. Find the IP in Home Assistant under <em>Settings → System → Network</em>, and reserve it in your router so it doesn't change.</div>
+                <div class="ha-note"><strong>Want squirrels and other animals?</strong> In BirdWatchAI, open <em>Settings → Identification</em>, choose the <strong>BioCLIP 2</strong> species model, and turn on <strong>Also identify non-bird visitors</strong>. The default model only knows birds. Want birdsong? Turn on <strong>Listen for birdsong</strong> on the same page.</div>
+            </div>
+        </section>
+
+        <!-- How-tos -->
+        <section class="ha-section alt" id="how-tos" aria-labelledby="ha-howtos">
+            <div class="container">
+                <h2 id="ha-howtos">How-tos: automations to copy</h2>
+                <p class="ha-lead">Each recipe is a complete automation. In Home Assistant go to <em>Settings → Automations &amp; scenes → Create automation</em>, open the <em>⋮</em> menu, choose <strong>Edit in YAML</strong>, paste, and change the entity names to yours.</p>
+                <div class="ha-note"><strong>Finding your entity names.</strong> They follow the device name. These examples use a feeder called <em>Backyard</em>, so its entities look like <code>event.birdwatchai_backyard_visitor_detected</code>. Open your feeder's device page in Home Assistant to see the exact names; the entity settings (cog icon) show and let you copy each one.</div>
+                <ul class="ha-toc">
+                    <li><a href="#squirrel-sprinkler">Turn on a sprinkler when a squirrel shows up</a></li>
+                    <li><a href="#phone-notification">Get a phone notification with the photo</a></li>
+                    <li><a href="#rare-bird-announcement">Announce rare birds on a smart speaker</a></li>
+                    <li><a href="#one-species">Get told when one particular bird visits</a></li>
+                    <li><a href="#birdsong">React to birdsong (owls at night)</a></li>
+                    <li><a href="#pause-at-night">Pause the feeder at night</a></li>
+                    <li><a href="#play-clip">Play the latest clip on your TV</a></li>
+                    <li><a href="#dashboard">Build a bird dashboard</a></li>
+                </ul>
+
+                <article class="ha-howto" id="squirrel-sprinkler">
+                    <h3>🐿️ Turn on a sprinkler when a squirrel shows up</h3>
+                    <p>Every time an animal visits, the feeder's <strong>Visitor detected</strong> event fires with the animal's name in <code>species</code>. This automation checks the name and runs a sprinkler for ten seconds. It needs non-bird visitors turned on (see <a href="#ha-setup">setup</a>).</p>
+                    <div class="code-block"><button class="code-copy-btn" onclick="copyHaCode(this)" aria-label="Copy automation">Copy</button><pre><code>alias: Squirrel deterrent
+description: Run the sprinkler when a squirrel, chipmunk or raccoon visits the feeder.
+triggers:
+  - trigger: state
+    entity_id: event.birdwatchai_backyard_visitor_detected
+    not_from: unavailable
+conditions:
+  - condition: template
+    value_template: >-
+      {% set animal = trigger.to_state.attributes.species | lower %}
+      {{ 'squirrel' in animal or 'chipmunk' in animal or 'raccoon' in animal }}
+  - condition: sun
+    after: sunrise
+    before: sunset
+actions:
+  - action: switch.turn_on
+    target:
+      entity_id: switch.garden_sprinkler
+  - delay: "00:00:10"
+  - action: switch.turn_off
+    target:
+      entity_id: switch.garden_sprinkler
+  - delay: "00:05:00"
+mode: single</code></pre></div>
+                    <ul>
+                        <li><strong>Pick your animals</strong> by editing the names in the condition. Delete the condition entirely to react to any visitor. BioCLIP 2 knows 84 kinds, from squirrels, chipmunks and rabbits to raccoons, opossums, deer, foxes, cats, dogs and bears.</li>
+                        <li><strong>No sprinkler?</strong> Swap the action for anything Home Assistant controls: a smart plug running an ultrasonic deterrent, a light, a speaker playing a hawk call, or just a notification.</li>
+                        <li>The last 5-minute <code>delay</code> with <code>mode: single</code> is a cooldown, so a squirrel that stays doesn't run the sprinkler every minute.</li>
+                        <li>Many irrigation controllers appear in Home Assistant as a <code>valve</code> rather than a <code>switch</code>; then use <code>valve.open_valve</code> and <code>valve.close_valve</code>.</li>
+                        <li>Prefer clicking? In the automation editor add a trigger <em>Entity → State</em> on <em>Visitor detected</em>, a <em>Template</em> condition with the line above, and the sprinkler actions.</li>
+                    </ul>
+                </article>
+
+                <article class="ha-howto" id="phone-notification">
+                    <h3>📱 Get a phone notification with the photo</h3>
+                    <p>Uses the Home Assistant Companion app. The picture comes through Home Assistant, so it works away from home too. Tapping <em>Share to community</em> presses the feeder's <strong>Share last sighting</strong> button.</p>
+                    <div class="code-block"><button class="code-copy-btn" onclick="copyHaCode(this)" aria-label="Copy automation">Copy</button><pre><code>alias: Bird at the feeder
+triggers:
+  - trigger: state
+    entity_id: event.birdwatchai_backyard_bird_detected
+    not_from: unavailable
+actions:
+  - action: notify.mobile_app_your_phone
+    data:
+      title: >-
+        {{ 'New species! ' if trigger.to_state.attributes.first_sighting else '' }}{{ trigger.to_state.attributes.species }}
+      message: "{{ trigger.to_state.attributes.confidence }}% · {{ trigger.to_state.attributes.rarity }}"
+      data:
+        image: /api/image_proxy/image.birdwatchai_backyard_latest_snapshot
+        actions:
+          - action: URI
+            title: Watch clip
+            uri: "{{ state_attr('sensor.birdwatchai_backyard_latest_clip', 'url') }}"
+          - action: BIRDWATCH_SHARE
+            title: Share to community
+mode: queued</code></pre></div>
+                    <p>And the automation that makes the <em>Share</em> button work:</p>
+                    <div class="code-block"><button class="code-copy-btn" onclick="copyHaCode(this)" aria-label="Copy automation">Copy</button><pre><code>alias: Share from the notification
+triggers:
+  - trigger: event
+    event_type: mobile_app_notification_action
+    event_data:
+      action: BIRDWATCH_SHARE
+actions:
+  - action: button.press
+    target:
+      entity_id: button.birdwatchai_backyard_share_last_sighting</code></pre></div>
+                    <p>A busy feeder sends a lot of notifications. To be told only about the notable ones, add the condition from the next recipe.</p>
+                </article>
+
+                <article class="ha-howto" id="rare-bird-announcement">
+                    <h3>🔊 Announce rare birds on a smart speaker</h3>
+                    <p>Every <strong>Bird detected</strong> event says whether the bird is <code>rare</code> at feeders and whether it's a <code>first_sighting</code> at your feeder. This one speaks up only for those, and only in daylight.</p>
+                    <div class="code-block"><button class="code-copy-btn" onclick="copyHaCode(this)" aria-label="Copy automation">Copy</button><pre><code>alias: Rare bird announcement
+triggers:
+  - trigger: state
+    entity_id: event.birdwatchai_backyard_bird_detected
+    not_from: unavailable
+conditions:
+  - condition: template
+    value_template: >-
+      {{ trigger.to_state.attributes.rare or trigger.to_state.attributes.first_sighting }}
+  - condition: state
+    entity_id: sun.sun
+    state: above_horizon
+actions:
+  - action: tts.speak
+    target:
+      entity_id: tts.home_assistant_cloud
+    data:
+      media_player_entity_id: media_player.kitchen
+      message: >-
+        {{ 'A new species! ' if trigger.to_state.attributes.first_sighting else '' }}A {{ trigger.to_state.attributes.species }} is at the feeder.</code></pre></div>
+                    <p>Use whichever text-to-speech you have (<code>tts.google_translate_en_com</code>, Piper, Home Assistant Cloud). For a first-ever species you could also flash the living-room lights.</p>
+                </article>
+
+                <article class="ha-howto" id="one-species">
+                    <h3>🐦 Get told when one particular bird visits</h3>
+                    <div class="code-block"><button class="code-copy-btn" onclick="copyHaCode(this)" aria-label="Copy automation">Copy</button><pre><code>alias: Cardinal at the feeder
+triggers:
+  - trigger: state
+    entity_id: event.birdwatchai_backyard_bird_detected
+    not_from: unavailable
+conditions:
+  - condition: template
+    value_template: "{{ trigger.to_state.attributes.species == 'Northern Cardinal' }}"
+actions:
+  - action: notify.notify
+    data:
+      message: A cardinal is at the feeder!</code></pre></div>
+                    <p>Use the species name exactly as BirdWatchAI shows it in History. For a whole group, test part of the name instead, e.g. <code>'hummingbird' in trigger.to_state.attributes.species | lower</code> to catch the first hummingbird of spring.</p>
+                </article>
+
+                <article class="ha-howto" id="birdsong">
+                    <h3>🎵 React to birdsong (owls at night)</h3>
+                    <p>With <strong>Listen for birdsong</strong> on, birds identified by their call fire <strong>Bird heard</strong>, with a link to the recording in <code>song_url</code>. Night birds you'd never see on camera turn up this way.</p>
+                    <div class="code-block"><button class="code-copy-btn" onclick="copyHaCode(this)" aria-label="Copy automation">Copy</button><pre><code>alias: Owl calling
+triggers:
+  - trigger: state
+    entity_id: event.birdwatchai_backyard_bird_heard
+    not_from: unavailable
+conditions:
+  - condition: template
+    value_template: "{{ 'owl' in trigger.to_state.attributes.species | lower }}"
+actions:
+  - action: notify.mobile_app_your_phone
+    data:
+      title: "🦉 {{ trigger.to_state.attributes.species }} calling"
+      message: Recorded just now near the feeder.</code></pre></div>
+                </article>
+
+                <article class="ha-howto" id="pause-at-night">
+                    <h3>🌙 Pause the feeder at night (or when you're away)</h3>
+                    <p>The feeder's <strong>Monitoring</strong> switch starts and stops detection. Here it follows the sun; you could also tie it to your alarm or to nobody being home.</p>
+                    <div class="code-block"><button class="code-copy-btn" onclick="copyHaCode(this)" aria-label="Copy automation">Copy</button><pre><code>alias: Feeder follows the sun
+triggers:
+  - trigger: sun
+    event: sunset
+    offset: "00:30:00"
+    id: night
+  - trigger: sun
+    event: sunrise
+    offset: "-00:30:00"
+    id: morning
+actions:
+  - action: "switch.turn_{{ 'off' if trigger.id == 'night' else 'on' }}"
+    target:
+      entity_id: switch.birdwatchai_backyard_monitoring</code></pre></div>
+                    <p>Other controls you can use the same way: <strong>Record clips</strong>, <strong>Listen for birdsong</strong> and <strong>Community sharing</strong> switches, the <strong>Confidence threshold</strong> number, and the <strong>Take snapshot</strong>, <strong>Send daily report</strong> and <strong>Share last sighting</strong> buttons. Don't want Home Assistant to control the feeder? Turn off <em>Let Home Assistant control this feeder</em> in BirdWatchAI and they disappear.</p>
+                </article>
+
+                <article class="ha-howto" id="play-clip">
+                    <h3>📺 Play the latest clip on your TV</h3>
+                    <p>The <strong>Latest clip</strong> sensor's <code>url</code> attribute is a playable video. Run this from a dashboard button, a script, or after a rare bird:</p>
+                    <div class="code-block"><button class="code-copy-btn" onclick="copyHaCode(this)" aria-label="Copy action">Copy</button><pre><code>action: media_player.play_media
+target:
+  entity_id: media_player.living_room_tv
+data:
+  media_content_id: "{{ state_attr('sensor.birdwatchai_backyard_latest_clip', 'url') }}"
+  media_content_type: video/mp4</code></pre></div>
+                    <p>The TV must be able to reach the feeder on your network. On a Raspberry Pi, make sure <em>This feeder's address</em> is filled in.</p>
+                </article>
+
+                <article class="ha-howto" id="dashboard">
+                    <h3>🖼️ Build a bird dashboard</h3>
+                    <p>Add a dashboard view (or a card in an existing one), open the <em>⋮</em> menu, choose <strong>Raw configuration editor</strong> for the view or <em>Show code editor</em> on a new card, and paste:</p>
+                    <div class="code-block"><button class="code-copy-btn" onclick="copyHaCode(this)" aria-label="Copy dashboard cards">Copy</button><pre><code>type: vertical-stack
+cards:
+  - type: picture-entity
+    entity: camera.birdwatchai_backyard_live_view
+    name: Feeder live
+  - type: picture-entity
+    entity: image.birdwatchai_backyard_highlight_of_the_day
+    name: Highlight of the day
+  - type: entities
+    title: Today at the feeder
+    entities:
+      - sensor.birdwatchai_backyard_last_bird
+      - sensor.birdwatchai_backyard_last_sighting
+      - sensor.birdwatchai_backyard_species_today
+      - sensor.birdwatchai_backyard_detections_today
+      - sensor.birdwatchai_backyard_life_list
+      - sensor.birdwatchai_backyard_last_visitor
+      - switch.birdwatchai_backyard_monitoring
+  - type: history-graph
+    title: Feeder activity
+    hours_to_show: 168
+    entities:
+      - sensor.birdwatchai_backyard_detections_today</code></pre></div>
+                    <p>The live view is a still photo refreshed every 10 seconds by default (as often as every 2 seconds; set it in BirdWatchAI). For moving video, add the camera itself to Home Assistant with its own integration, such as Tapo or Generic Camera, and use that in the first card instead.</p>
+                </article>
+            </div>
+        </section>
+
+        <!-- Entity reference -->
+        <section class="ha-section" id="entities" aria-labelledby="ha-entities">
+            <div class="container">
+                <h2 id="ha-entities">Everything your feeder adds to Home Assistant</h2>
+                <p class="ha-lead">29 entities on one device, all updated the moment something happens at the feeder.</p>
+                <div class="ha-table-wrap">
+                <table class="ha-table">
+                    <thead><tr><th>Group</th><th>Entities</th></tr></thead>
+                    <tbody>
+                        <tr><td>🐦 Birds</td><td><strong>Last bird</strong> (with confidence, rarity, first-sighting flag, temperature), <strong>Last bird confidence</strong>, <strong>Last sighting</strong> time, <strong>Detections today</strong>, <strong>Species today</strong> (with a count per species), <strong>Life list</strong>, <strong>Bird present</strong></td></tr>
+                        <tr><td>⚡ Events</td><td><strong>Bird detected</strong> (types <code>bird_detected</code>, <code>first_sighting</code>, <code>rare_bird</code>), <strong>Bird heard</strong> (<code>bird_heard</code>, <code>first_heard</code>), <strong>Visitor detected</strong> (<code>visitor_detected</code>)</td></tr>
+                        <tr><td>🎵 Heard &amp; visitors</td><td><strong>Last heard bird</strong> (with a link to the song), <strong>Last visitor</strong></td></tr>
+                        <tr><td>📷 Camera &amp; media</td><td><strong>Live view</strong> camera, <strong>Latest snapshot</strong> and <strong>Highlight of the day</strong> images, <strong>Latest clip</strong> (with a playable link)</td></tr>
+                        <tr><td>🎛️ Controls</td><td>Switches: <strong>Monitoring</strong>, <strong>Record clips</strong>, <strong>Listen for birdsong</strong>, <strong>Community sharing</strong>. Number: <strong>Confidence threshold</strong>. Buttons: <strong>Take snapshot</strong>, <strong>Send daily report</strong>, <strong>Share last sighting</strong></td></tr>
+                        <tr><td>🩺 Health</td><td><strong>Camera</strong> connected, <strong>Monitoring status</strong>, <strong>Disk free</strong>, <strong>Started</strong>, and an <strong>update</strong> entity that tells you when a new BirdWatchAI version is out</td></tr>
+                    </tbody>
+                </table>
+                </div>
+                <p style="margin-top:var(--space-md)">Every event carries the species, confidence, rarity, time, and links to the photo and clip, so templates can use all of it. The feeder shows as unavailable while BirdWatchAI is stopped.</p>
+            </div>
+        </section>
+
+        <!-- FAQ (keep in step with the FAQPage structured data in <head>) -->
+        <section class="faq" aria-labelledby="ha-faq">
+            <div class="container">
+                <div class="section-header"><h2 id="ha-faq">Home Assistant questions</h2></div>
+                <div class="faq-grid">
+                    <div class="faq-item"><h3>Does BirdWatchAI work with Home Assistant?</h3><p>Yes. It publishes to your MQTT broker using Home Assistant's MQTT discovery, so the feeder appears as a device by itself with no YAML or custom integration. It needs BirdWatchAI Server 0.5.493 or later; 0.5.494 or later is recommended.</p></div>
+                    <div class="faq-item"><h3>Does it need the cloud?</h3><p>No. Identification runs on your own computer or Raspberry Pi, and everything goes to your own MQTT broker on your own network. Community sharing is a separate option and off until you turn it on.</p></div>
+                    <div class="faq-item"><h3>Can Home Assistant tell a squirrel from a bird?</h3><p>Yes. With the BioCLIP 2 model and <em>Also identify non-bird visitors</em> on, BirdWatchAI names 84 kinds of animal, including squirrels, chipmunks, raccoons, opossums, deer, cats and bears, and sends each as a <strong>Visitor detected</strong> event you can trigger automations on.</p></div>
+                    <div class="faq-item"><h3>Does BirdWatchAI run as a Home Assistant add-on?</h3><p>No. BirdWatchAI runs on a Windows PC or a Raspberry Pi next to your camera and talks to Home Assistant over MQTT. That works with Home Assistant OS, Container, Green and Yellow alike.</p></div>
+                    <div class="faq-item"><h3>Is the live view real video?</h3><p>The <strong>Live view</strong> camera is a still image refreshed every 2 to 3600 seconds (10 by default). For moving video in Home Assistant, add the camera itself with its own integration, such as Tapo or Generic Camera.</p></div>
+                    <div class="faq-item"><h3>Which cameras work?</h3><p>Any camera with an RTSP stream; we test with the TP-Link Tapo C113 and C120. On a Raspberry Pi, the Pi camera works too. See the <a href="docs/setup-guide.html">setup guide</a>.</p></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CTA -->
+        <section class="ha-section ha-cta" aria-labelledby="ha-cta">
+            <div class="container">
+                <h2 id="ha-cta">Give your feeder to Home Assistant</h2>
+                <p>Try BirdWatchAI free for 30 days. It's a one-time purchase after that, not a subscription.</p>
+                <div class="hero-cta">
+                    <a href="install.html" class="btn btn-primary btn-large">Start free trial</a>
+                    <a href="shop.html#build" class="btn btn-secondary btn-large">Build a complete feeder</a>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer" role="contentinfo">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-brand">
+                    <img src="images/logo.png" alt="BirdWatchAI" class="footer-logo">
+                    <p>Automatic bird detection and identification for backyard bird enthusiasts.</p>
+                </div>
+                <div class="footer-links">
+                    <div class="footer-column">
+                        <h4>Product</h4>
+                        <a href="./#features">Features</a>
+                        <a href="shop.html">Pricing</a>
+                        <a href="shop.html#build">Build Yours</a>
+                        <a href="install.html">Install It</a>
+                        <a href="install.html#requirements">Requirements</a>
+                    </div>
+                    <div class="footer-column">
+                        <h4>Resources</h4>
+                        <a href="docs/manual/">User Manual</a>
+                        <a href="docs/setup-guide.html">Setup Guide</a>
+                        <a href="docs/tapo-setup.html">TAPO C113 Guide</a>
+                        <a href="home-assistant.html">Home Assistant</a>
+                        <a href="faq.html">FAQ</a>
+                        <a href="docs/community.html">Community Feed</a>
+                        <a href="sightings.html">Community Sightings</a>
+                    </div>
+                    <div class="footer-column">
+                        <h4>Support</h4>
+                        <a href="mailto:support@birdwatchai.com">Contact Us</a>
+                        <a href="#">License Agreement</a>
+                        <a href="privacy.html">Privacy Policy</a>
+                    </div>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2024&ndash;2026 Bird Brain Solutions LLC. Made with ❤️ for bird lovers everywhere.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Copy the YAML next to the button (several blocks per page, so find our own).
+        function copyHaCode(btn) {
+            const code = btn.parentElement.querySelector('code');
+            if (!code) return;
+            navigator.clipboard.writeText(code.textContent).then(() => {
+                btn.textContent = 'Copied!';
+                setTimeout(() => btn.textContent = 'Copy', 2000);
+            }).catch(() => {});
+        }
+    </script>
+    <script src="js/main.js?v=b6130be0"></script>
+    <script src="js/site.js?v=48d6c103"></script>
+<script src="/js/source-tag.js?v=b9b05e94" defer></script>
+<script data-goatcounter="https://birdwatchai.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>

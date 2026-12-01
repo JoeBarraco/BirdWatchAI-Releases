@@ -315,7 +315,7 @@
         </div>
 
         <h3 id="home-assistant">Home Assistant — server edition</h3>
-        <p>BirdWatchAI Server 0.5.491 and later can send sightings to
+        <p>BirdWatchAI Server 0.5.493 and later can send sightings to
             <strong>Home Assistant</strong> over MQTT. The feeder appears in Home Assistant as a
             device on its own, with no YAML. Everything stays on your network.</p>
         <ol class="steps">
@@ -327,7 +327,9 @@
             <li>In BirdWatchAI, open <span class="ui">Settings → Notifications → Home
                 Assistant</span> and turn on <strong>Send sightings to Home Assistant</strong>.</li>
             <li>Enter the <strong>broker host</strong> (your Home Assistant's address), port
-                <code>1883</code>, and the user name and password.</li>
+                <code>1883</code>, and the user name and password. On a Raspberry Pi or other
+                Docker install, also fill in <strong>This feeder's address</strong> (e.g.
+                <code>http://192.168.1.50:8080</code>) so clip and snapshot links work.</li>
             <li>Click <span class="ui">Save &amp; test connection</span>. In Home Assistant,
                 open <span class="ui">Settings → Devices &amp; services → MQTT</span> and look for
                 <strong>BirdWatchAI <em>your feeder name</em></strong>.</li>
@@ -343,20 +345,27 @@
         </div>
         <p>What appears in Home Assistant:</p>
         <ul>
-            <li><strong>Last bird</strong>: the latest species, with confidence, rarity, time,
-                temperature and whether it's a first sighting at your feeder.</li>
-            <li><strong>Last bird confidence</strong> and <strong>Detections today</strong>
-                (resets at midnight).</li>
-            <li><strong>Bird present</strong>: on at each sighting, off again after 60 seconds
-                (adjustable).</li>
-            <li><strong>Latest snapshot</strong>: the sighting photo (can be turned off).</li>
-            <li><strong>Bird detected</strong>: an event on every sighting, with the type
-                <code>first_sighting</code> for a species never seen at this feeder before.
-                Use it to trigger automations.</li>
+            <li><strong>Birds</strong>: last bird (with confidence, rarity, time, temperature and
+                first-sighting flag), last sighting time, detections today, species today, life
+                list, and a <strong>Bird present</strong> sensor.</li>
+            <li><strong>Events</strong> for automations: <strong>Bird detected</strong> (types
+                <code>bird_detected</code>, <code>first_sighting</code>, <code>rare_bird</code>),
+                <strong>Bird heard</strong> for birds identified by song, and <strong>Visitor
+                detected</strong> for squirrels and other animals (needs BioCLIP 2 and
+                <em>Also identify non-bird visitors</em> on the Identification tab).</li>
+            <li><strong>Camera and media</strong>: a <strong>Live view</strong> camera (a still
+                refreshed every 10 seconds by default), the latest snapshot, the highlight of the
+                day, and the latest clip with a playable link.</li>
+            <li><strong>Controls</strong> (can be turned off): switches for monitoring, clip
+                recording, birdsong listening and community sharing, the confidence threshold, and
+                buttons to take a snapshot, send the daily report and share the last sighting.</li>
+            <li><strong>Health</strong>: camera connected, monitoring status, free disk space, and
+                an update entity for new BirdWatchAI versions.</li>
         </ul>
-        <p>The feeder shows as unavailable while the server is stopped. Only birds the camera
-            saw are sent; heard birds and other animal visitors are not. Running two feeders?
-            Each one appears as its own device and can use the same login.</p>
+        <p>The feeder shows as unavailable while the server is stopped. Running two feeders?
+            Each one appears as its own device and can use the same login. For ready-made
+            automations, such as running a sprinkler when a squirrel shows up, see
+            <a href="../../home-assistant.html">BirdWatchAI and Home Assistant</a>.</p>
 
         <h3>Windows desktop notifications — desktop only</h3>
         <p>Native Windows 10 / 11 toast pop-ups. Fast and local — no internet round-trip.
