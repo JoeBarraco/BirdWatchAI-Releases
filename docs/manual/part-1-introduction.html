@@ -136,9 +136,11 @@
 
         <p>Key things it does:</p>
         <ul>
-            <li><strong>Identifies species automatically</strong> — recognizes up to 965
-                North American birds with the default model, or 2,498 species worldwide with
-                the optional larger model.</li>
+            <li><strong>Identifies species automatically</strong> — the server edition
+                recognizes 964 mostly North American birds with its standard model, or 9,244
+                bird species from every continent with the optional <strong>BioCLIP 2</strong>
+                model. (The Windows desktop app has its own pair: 965 with the default model or
+                2,498 with SpeciesNet.)</li>
             <li><strong>Captures the moment</strong> — high-resolution snapshot and a short
                 video clip with the species, confidence, timestamp, temperature, and location
                 burned in as an overlay.</li>
@@ -222,8 +224,12 @@
                 <th>Desktop</th>
                 <th>Server</th>
             </tr>
-            <tr><td>Local AI identification (965 species)</td><td>✅</td><td>✅</td></tr>
-            <tr><td>SpeciesNet model (2,498 species)</td><td>✅</td><td>✅</td></tr>
+            <tr><td>Local AI identification, standard model (965 desktop / 964 server)</td><td>✅</td><td>✅</td></tr>
+            <tr><td>BioCLIP 2 model (9,244 bird species worldwide)</td><td>—</td><td>✅</td></tr>
+            <tr><td>SpeciesNet model (2,498 species, experimental)</td><td>✅</td><td>—</td></tr>
+            <tr><td>Location filter (only birds expected at your feeder this week)</td><td>—</td><td>✅</td></tr>
+            <tr><td>Non-bird visitors (squirrels, raccoons, deer… needs BioCLIP 2)</td><td>—</td><td>✅</td></tr>
+            <tr><td>Birdsong identification (experimental)</td><td>—</td><td>✅</td></tr>
             <tr><td>RTSP cameras</td><td>✅</td><td>✅</td></tr>
             <tr><td>Wired Pi camera (CSI)</td><td>—</td><td>✅</td></tr>
             <tr><td>Snapshot + video clip per detection</td><td>✅</td><td>✅</td></tr>

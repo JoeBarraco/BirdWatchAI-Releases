@@ -100,9 +100,27 @@
                     <p>There are two models to choose from in Settings. The built-in one knows 964 North American species and is fast enough for any computer. <strong>BioCLIP 2</strong>, a free 306&nbsp;MB download, knows 9,244 bird species worldwide. We tested both on 190 real photos from four Tampa Bay feeders, each labelled by eye. With the location filter on, BioCLIP 2 named <strong>187 correctly (98.4%)</strong>, against 161 (84.7%) for the built-in model. BioCLIP 2 is slower, about a quarter of a second per bird on a PC, and needs roughly 1&nbsp;GB of free memory. It hasn't been tested on a Raspberry Pi yet. You can also adjust the confidence threshold to balance catching more birds against fewer false alarms.</p>
                 </div>
 
-                <div class="faq-item">
+                <div class="faq-item" id="outside-north-america">
                     <h3>Does it work outside North America?</h3>
-                    <p>Yes, with BioCLIP 2. Its 9,244 species come from every continent. Mapped against the BirdNET range model, about 2,570 are found in South America, 2,500 in Asia, 1,900 in Africa, 1,770 in North and Central America, 1,470 in Australia and the Pacific, and 530 in Europe. Many species live on more than one continent. Turn on the location filter and it only considers the birds expected at your feeder that week.</p>
+                    <!-- Counts: BirdNET geomodel (the same range model as the location filter), on a
+                         2.5-degree land grid, one week per month, p >= 0.05; Russia and Kazakhstan east of
+                         the Urals counted as Asia. Script: continent_counts.py (Claude session, Dec 1 2026).
+                         Rounded down to the nearest 10. Re-run if either model's species list changes. -->
+                    <p>Yes, but switch to <strong>BioCLIP 2</strong> (Settings &rarr; Identification). The built-in model was trained mostly on North American birds, so outside North America it only knows a fraction of the species you'll see. BioCLIP 2's 9,244 species come from every continent. Here is roughly how many of the birds expected on each continent each model can name:</p>
+                    <div style="overflow-x:auto">
+                    <table class="faq-table" style="border-collapse:collapse;width:100%;margin:.5rem 0 1rem">
+                        <thead><tr><th style="text-align:left;padding:.4rem .6rem;border-bottom:2px solid var(--color-gray-200)">Continent</th><th style="text-align:right;padding:.4rem .6rem;border-bottom:2px solid var(--color-gray-200)">BioCLIP 2</th><th style="text-align:right;padding:.4rem .6rem;border-bottom:2px solid var(--color-gray-200)">Built-in model</th></tr></thead>
+                        <tbody>
+                            <tr><td style="padding:.35rem .6rem">North &amp; Central America</td><td style="text-align:right;padding:.35rem .6rem">1,690</td><td style="text-align:right;padding:.35rem .6rem">700</td></tr>
+                            <tr><td style="padding:.35rem .6rem">South America</td><td style="text-align:right;padding:.35rem .6rem">2,760</td><td style="text-align:right;padding:.35rem .6rem">310</td></tr>
+                            <tr><td style="padding:.35rem .6rem">Europe</td><td style="text-align:right;padding:.35rem .6rem">700</td><td style="text-align:right;padding:.35rem .6rem">330</td></tr>
+                            <tr><td style="padding:.35rem .6rem">Africa</td><td style="text-align:right;padding:.35rem .6rem">1,960</td><td style="text-align:right;padding:.35rem .6rem">250</td></tr>
+                            <tr><td style="padding:.35rem .6rem">Asia</td><td style="text-align:right;padding:.35rem .6rem">2,740</td><td style="text-align:right;padding:.35rem .6rem">330</td></tr>
+                            <tr><td style="padding:.35rem .6rem">Australia &amp; Pacific</td><td style="text-align:right;padding:.35rem .6rem">1,070</td><td style="text-align:right;padding:.35rem .6rem">160</td></tr>
+                        </tbody>
+                    </table>
+                    </div>
+                    <p>Counts come from the BirdNET range model, the same one behind the location filter, and many species live on more than one continent. Turn on the location filter and BirdWatchAI only considers the birds expected at your feeder that week. BioCLIP 2 runs well on a PC; it hasn't been tested on a Raspberry Pi yet.</p>
                 </div>
 
                 <div class="faq-item">

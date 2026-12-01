@@ -158,7 +158,9 @@
         <table>
             <tr><th>Setting</th><th>Default</th><th>Purpose</th></tr>
             <tr><td>AI Model</td><td>Bird Model (965)</td><td>Local classifier; or SpeciesNet
-                (2,498, experimental)</td></tr>
+                (2,498, experimental). Desktop app only: the server edition uses the standard
+                model or BioCLIP 2, see <a href="#server-identification">Server settings →
+                Identification</a>.</td></tr>
             <tr><td>Minimum Confidence Threshold</td><td>35%</td><td>Only detections above
                 this are recorded</td></tr>
             <tr><td>Use Test Mode</td><td>Off</td><td>Generates fake detections for testing —
@@ -243,8 +245,11 @@
         <ul>
             <li><strong>Camera</strong> — RTSP URL (or Pi camera device path), Camera type
                 dropdown, Test camera button, ONVIF toggle.</li>
-            <li><strong>Detection</strong> — Confidence threshold, motion detection threshold,
-                cooldown, daily cap, daylight hours.</li>
+            <li><strong>Identification</strong> — species model (standard or BioCLIP 2),
+                location filter, confidence thresholds, non-bird visitors. Details
+                <a href="#server-identification">below</a>.</li>
+            <li><strong>Detection</strong> — motion detection threshold, cooldown, daily cap,
+                daylight hours.</li>
             <li><strong>Location &amp; weather</strong> — ZIP code or lat/long, temperature
                 unit.</li>
             <li><strong>Notifications</strong> — Email (SMTP), ntfy push, Pushover, Home Assistant.</li>
@@ -256,6 +261,43 @@
             <li><strong>Backups &amp; Migrate</strong> — see <a href="part-8-advanced.html#backups">Part 8 →
                 Backups &amp; migration</a>.</li>
         </ul>
+
+        <h3 id="server-identification">Identification — server edition</h3>
+        <p>Open <span class="ui">Settings → Identification</span>.</p>
+        <table>
+            <tr><th>Setting</th><th>Default</th><th>Purpose</th></tr>
+            <tr><td>Species model</td><td>Standard (AIY, 964 species, built in)</td><td>Or
+                <strong>BioCLIP 2</strong>: 9,244 bird species from every continent, a 306 MB
+                download the first time you choose it. In our test on 190 real feeder photos it
+                named 98.4% correctly with the location filter on, against 84.7% for the standard
+                model. It takes about a quarter of a second per bird on a PC and needs roughly 1 GB
+                of free memory; it hasn't been tested on a Raspberry Pi. Until it's downloaded, or
+                if it ever fails to load, the feeder keeps using the standard model.</td></tr>
+            <tr><td>Only consider species expected at this feeder's location and time of year</td><td>Off</td>
+                <td>The <strong>location filter</strong>. Uses the BirdNET range model and your
+                feeder location (Location tab) to rule out birds that don't occur there this week,
+                for example Black-capped Chickadee in Florida. Works with either model; has no
+                effect until the feeder location is set.</td></tr>
+            <tr><td>Confidence thresholds → Birds on camera</td><td>35%</td><td>Only identifications above
+                this are recorded. Higher means fewer wrong identifications but more birds
+                missed.</td></tr>
+            <tr><td>Use object detector</td><td>On</td><td>Crops to the bird and filters
+                non-bird motion before identifying.</td></tr>
+            <tr><td>Also identify non-bird visitors</td><td>Off</td><td>BioCLIP 2 only. Names
+                84 kinds of animal (squirrels, raccoons, deer, cats…) instead of ignoring frames
+                without a bird. Visitors get their own filter and never count toward bird
+                statistics, the life list or badges.</td></tr>
+            <tr><td>Confidence thresholds → Non-bird visitors on camera</td><td>50%</td><td>Separate threshold for
+                visitors, used only when the box above is on.</td></tr>
+        </table>
+        <div class="box note">
+            <span class="lbl">Outside North America?</span>
+            Choose BioCLIP 2. The standard model was trained mostly on North American birds; see the
+            <a href="../../faq.html#outside-north-america">species-by-continent table in the FAQ</a>.
+        </div>
+        <p><strong>Listen for birdsong</strong> (experimental) is on the <span class="ui">Camera</span>
+            tab, because it uses the camera's microphone. Its own confidence threshold (default 50%)
+            sits on the Identification tab.</p>
 
         <h2 id="notifications">Notification channels</h2>
 
