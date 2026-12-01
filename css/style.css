@@ -279,8 +279,13 @@ ul {
     border-bottom: 1px solid var(--color-gray-200);
 }
 
+/* Nine links (2026-12-01: "Home Assistant" added). Measured with nothing wrapping:
+   logo 194px + links 1020px + theme button 96px = 1310px at full size, 1168px at
+   the tight size. So the bar is wider than the page's 1200px content, the tight
+   size starts below 1410px, and the hamburger below 1250px. If a link is ever
+   added or renamed, re-measure and move those three numbers together. */
 .nav-container {
-    max-width: 1200px;
+    max-width: 1420px;
     margin: 0 auto;
     padding: 0 var(--space-md);
     display: flex;
@@ -297,6 +302,8 @@ ul {
     font-size: 1.375rem;
     font-weight: 700;
     color: var(--color-primary);
+    /* Never squeezed: when the links run out of room they used to slide under it. */
+    flex-shrink: 0;
 }
 
 .nav-logo:hover {
@@ -312,7 +319,16 @@ ul {
 .nav-links {
     display: flex;
     align-items: center;
-    gap: var(--space-lg);
+    gap: 1.5rem;
+    margin: 0 1.5rem;
+}
+
+/* The trial button and the theme toggle must stay on one line: when they wrapped,
+   the bar looked broken long before anything overflowed. */
+.nav-links .btn-nav,
+#theme-toggle-main {
+    white-space: nowrap;
+    flex-shrink: 0;
 }
 
 .nav-links a:not(.btn) {
@@ -358,11 +374,11 @@ ul {
 }
 
 /* Between the widest desktop and the hamburger, buy room by tightening rather
-   than by dropping links. Seven items fit at 1200px+ comfortably; below that
-   they need the smaller type and gaps. */
-@media (max-width: 1200px) {
+   than by dropping links (widths in the note on .nav-container). */
+@media (max-width: 1409px) {
     .nav-links {
         gap: 0.75rem;
+        margin: 0 1rem;
     }
 
     .nav-links a:not(.btn) {
@@ -375,15 +391,17 @@ ul {
     }
 }
 
-/* Hamburger from 1024px down — was 768px, but the bar gained a "Build Yours"
-   entry and stopped fitting on narrow laptops well before phone widths. */
-@media (max-width: 1024px) {
+/* Hamburger below 1250px — was 768px, then 1024px; the bar gained "Build Yours"
+   and then "Home Assistant" and stopped fitting on narrow laptops well before phone
+   widths. 1280px laptops still get the full bar at the tight size. */
+@media (max-width: 1249px) {
     .nav-links {
         display: none;
         position: absolute;
         top: 70px;
         left: 0;
         right: 0;
+        margin: 0;
         background: var(--color-cream);
         flex-direction: column;
         padding: var(--space-md);
