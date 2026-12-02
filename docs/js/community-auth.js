@@ -23,6 +23,22 @@
     }
 })();
 
+// The shared detection stays outlined for the rest of the visit. The feed
+// redraws itself from scratch whenever like/comment counts or the 30s refresh
+// arrive (often within a second of the jump), so renderFeed() calls this to
+// put the highlight back; the flash animation only plays in the first moments.
+let sharedHighlightId = null;
+let sharedFlashUntil = 0;
+let sharedFollowUntil = 0;
+function reapplySharedHighlight() {
+    if (!sharedHighlightId) return;
+    const card = document.querySelector(`.card[data-id="${sharedHighlightId}"]`);
+    if (!card) return;
+    card.classList.add('shared-highlight');
+    card.classList.toggle('shared-flash', Date.now() < sharedFlashUntil);
+    if (Date.now() < sharedFollowUntil) card.scrollIntoView({ block: 'center' });
+}
+
 // Scroll to and highlight a shared detection on page load
 async function handleSharedId() {
     const id = new URLSearchParams(location.search).get('id');
@@ -46,7 +62,26 @@ async function handleSharedId() {
     }
 
     function scrollToCard(card) {
-        card.classList.add('shared-highlight');
+        sharedHighlightId = id;
+        sharedFlashUntil = Date.now() + 2000;
+        sharedFollowUntil = Date.now() + 8000;
+        // Stop following as soon as the visitor scrolls on their own.
+        const stop = () => { sharedFollowUntil = 0; };
+        ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach((t) =>
+            window.addEventListener(t, stop, { once: true, passive: true }));
+        // Images above the card load after the jump and push it down; keep
+        // it centred while they do.
+        const feed = document.getElementById('feed-view');
+        if (feed && typeof ResizeObserver === 'function') {
+            const ro = new ResizeObserver(() => {
+                if (Date.now() > sharedFollowUntil) { ro.disconnect(); return; }
+                const c = document.querySelector(`.card[data-id="${id}"]`);
+                if (c) c.scrollIntoView({ block: 'center' });
+            });
+            ro.observe(feed);
+            setTimeout(() => ro.disconnect(), 8500);
+        }
+        reapplySharedHighlight();
         card.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
@@ -2081,6 +2116,9 @@ async function refreshAuthToken() {
             headers: { apikey: ANON_KEY, 'Content-Type': 'application/json' },
             body: JSON.stringify({ refresh_token: refreshToken }),
         });
+        // 400/401 = the refresh token itself is no longer valid (revoked, or
+        // already used); anything else (5xx, offline) is worth retrying later.
+        authRefreshRejected = res.status === 400 || res.status === 401;
         if (!res.ok) return false;
         const data = await res.json();
         authAccessToken = data.access_token;
@@ -2099,6 +2137,92 @@ async function refreshAuthToken() {
     } catch (_) {}
     return false;
 }
+
+// ── Keep the sign-in fresh ───────────────────────────────
+// Supabase access tokens last an hour, and the page used to refresh them only
+// on load, so a tab left open longer started failing every signed-in request
+// with 401 "JWT expired" (e.g. "Error loading feeders"). Three parts:
+//   1. refresh a few minutes before expiry (checked every minute and whenever
+//      the tab comes back into view, since timers stall while a laptop sleeps);
+//   2. if a request still hits "JWT expired" (woke up before the check ran),
+//      refresh and retry it once, transparently;
+//   3. if the refresh token itself is rejected, drop to signed-out so the page
+//      keeps working, and say so.
+let authRefreshRejected = false;
+let authRefreshInFlight = null;
+
+function jwtExpiryMs(token) {
+    try {
+        const b64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+        return JSON.parse(atob(b64)).exp * 1000;
+    } catch (_) { return 0; }
+}
+
+// One refresh at a time. Refresh tokens are single-use, so if another tab has
+// already refreshed, adopt its fresh pair from localStorage instead of
+// spending ours (which that tab has just used up).
+function refreshAuthTokenOnce() {
+    const stored = localStorage.getItem('bwai-auth-token');
+    if (stored && stored !== authAccessToken && jwtExpiryMs(stored) - Date.now() > 60 * 1000) {
+        authAccessToken = stored;
+        authRefreshToken = localStorage.getItem('bwai-auth-refresh');
+        return Promise.resolve(true);
+    }
+    if (!authRefreshInFlight) {
+        authRefreshInFlight = refreshAuthToken().then((ok) => {
+            if (!ok && authRefreshRejected && authAccessToken) dropExpiredSignIn();
+            return ok;
+        }).finally(() => { authRefreshInFlight = null; });
+    }
+    return authRefreshInFlight;
+}
+
+function dropExpiredSignIn() {
+    authAccessToken = null;
+    authRefreshToken = null;
+    localStorage.removeItem('bwai-auth-token');
+    localStorage.removeItem('bwai-auth-refresh');
+    currentUser = null;
+    currentProfile = null;
+    updateCommunityUI();
+    showToast('Your sign-in expired. Sign in again to like, comment or manage feeders.');
+}
+
+function keepAuthFresh() {
+    if (!authAccessToken) return;
+    if (jwtExpiryMs(authAccessToken) - Date.now() > 5 * 60 * 1000) return;
+    refreshAuthTokenOnce();
+}
+setInterval(keepAuthFresh, 60 * 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) keepAuthFresh(); });
+window.addEventListener('focus', keepAuthFresh);
+window.addEventListener('online', keepAuthFresh);
+
+(function retryExpiredSupabaseRequests() {
+    const nativeFetch = window.fetch.bind(window);
+    const authOf = (h) => !h ? '' : (typeof h.get === 'function' ? h.get('Authorization') : (h.Authorization || h.authorization)) || '';
+    window.fetch = async function (input, init) {
+        const res = await nativeFetch(input, init);
+        if (res.status !== 401) return res;
+        const url = typeof input === 'string' ? input : (input && input.url) || '';
+        const auth = authOf(init && init.headers);
+        if (!url.startsWith(SUPABASE_URL) || url.includes('/auth/v1/')) return res;
+        if (!auth || auth === `Bearer ${ANON_KEY}`) return res;          // anonymous call
+        if (init.body != null && typeof init.body !== 'string') return res; // can't safely resend a stream
+        const text = await res.clone().text().catch(() => '');
+        if (!/JWT expired|PGRST303/.test(text)) return res;
+        const ok = await refreshAuthTokenOnce();
+        // Refreshed: resend as the user. Signed out by the refresh failing:
+        // resend anonymously so public data (feeders, feed) still loads.
+        const bearer = ok && authAccessToken ? authAccessToken : (authAccessToken ? null : ANON_KEY);
+        if (!bearer) return res;
+        const h = init.headers;
+        const headers = typeof h.get === 'function' ? new Headers(h) : { ...h };
+        if (typeof headers.set === 'function') headers.set('Authorization', `Bearer ${bearer}`);
+        else { delete headers.authorization; headers.Authorization = `Bearer ${bearer}`; }
+        return nativeFetch(input, { ...init, headers });
+    };
+})();
 
 async function loadUserProfile() {
     if (!currentUser) return;

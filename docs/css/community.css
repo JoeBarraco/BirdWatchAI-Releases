@@ -1564,6 +1564,10 @@
         .card.shared-highlight {
             outline: 3px solid var(--color-primary);
             box-shadow: 0 0 0 6px rgba(45,90,61,0.15);
+        }
+        /* Only while the link has just opened: the feed redraws often and a
+           card rebuilt with this class would flash again each time. */
+        .card.shared-highlight.shared-flash {
             animation: shared-flash 1s ease-out 2;
         }
         @keyframes shared-flash {

@@ -244,6 +244,8 @@ function renderFeed() {
     }).join('');
     // Heard birds nobody has photographed: their Wikipedia picture (community-social.js).
     if (typeof fillWikiPhotos === 'function') fillWikiPhotos(document.getElementById('feed-view'));
+    // A shared link's card keeps its highlight through redraws (community-auth.js).
+    if (typeof reapplySharedHighlight === 'function') reapplySharedHighlight();
 }
 
 // What a heard bird looks like, beside the picture of its song and the same size: the clearest
