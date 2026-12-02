@@ -505,10 +505,11 @@ document.addEventListener('DOMContentLoaded', function () {
         els.name.textContent = name;
 
         // The computer ships with the app preinstalled but not licensed, so
-        // say so rather than letting someone buy a machine that runs as a trial.
+        // say what that means rather than letting someone buy a machine that
+        // runs as a trial (30 days of everything, then the free Home Assistant tier).
         let hint = '';
         if (hasComputer && software === 'none') {
-            hint = 'The computer arrives with BirdWatchAI preinstalled, but it runs as a 14-day trial until a license is added.';
+            hint = 'The computer arrives with BirdWatchAI preinstalled as a 30-day trial. After that it keeps sending visits to Home Assistant for free; a license keeps species, history, photos and clips.';
         } else if (camera === 'none' && (feeder !== 'none' || hasComputer)) {
             hint = 'You will need an RTSP camera pointed at the feeder for this to identify anything.';
         }

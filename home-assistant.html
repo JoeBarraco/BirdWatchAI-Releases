@@ -63,6 +63,8 @@
           "mainEntity": [
             { "@type": "Question", "name": "Does BirdWatchAI work with Home Assistant?",
               "acceptedAnswer": { "@type": "Answer", "text": "Yes. BirdWatchAI publishes to your MQTT broker using Home Assistant's MQTT discovery, so the feeder appears as a device by itself with no YAML or custom integration. It needs BirdWatchAI Server 0.5.493 or later." } },
+            { "@type": "Question", "name": "Is there a free version?",
+              "acceptedAnswer": { "@type": "Answer", "text": "Yes. After the 30-day trial, BirdWatchAI keeps working with Home Assistant for free: visit events for birds and animals, visits today, last seen, presence, camera health and the latest snapshot, with nothing stored. A one-time license adds species names, history, photos, clips, stats and the rest." } },
             { "@type": "Question", "name": "Does it need the cloud?",
               "acceptedAnswer": { "@type": "Answer", "text": "No. Identification runs on your own computer or Raspberry Pi, and everything is sent to your own MQTT broker on your own network." } },
             { "@type": "Question", "name": "Can Home Assistant tell a squirrel from a bird?",
@@ -162,6 +164,7 @@
                         <span>🔒 100% local, no cloud</span>
                         <span>🐿️ Knows 84 kinds of animal</span>
                         <span>🎵 Hears birdsong too</span>
+                        <span>🆓 Free Home Assistant edition</span>
                     </div>
                     <div class="hero-cta">
                         <a href="install.html" class="btn btn-primary btn-large">Start free trial</a>
@@ -197,6 +200,19 @@
                 </div>
                 <p>BirdWatchAI runs on a Windows PC or a Raspberry Pi and identifies each visitor on that machine, with no cloud service. It publishes what it sees to an MQTT broker (Home Assistant's free <strong>Mosquitto</strong> add-on is the usual one) using <strong>MQTT discovery</strong>, so Home Assistant adds the feeder as a device on its own. There's no custom integration to install and no YAML to write. You only write YAML if you want to, for automations.</p>
                 <p>It works with every kind of Home Assistant installation: Home Assistant OS, Container, Green and Yellow. Two feeders? Each one appears as its own device.</p>
+            </div>
+        </section>
+
+        <!-- Free edition -->
+        <section class="ha-section" id="free" aria-labelledby="ha-free">
+            <div class="container">
+                <h2 id="ha-free">Free for Home Assistant</h2>
+                <p class="ha-lead">Every install starts with a 30-day trial of everything. After that it keeps working with Home Assistant for free, with no license and nothing stored. Buy a license only if you want the rest.</p>
+                <div class="ha-cards">
+                    <div class="ha-card"><div class="ic">🆓</div><h3>Free Home Assistant edition</h3><p><strong>Visit started</strong> and <strong>visit ended</strong> events for birds, squirrels, cats, raccoons, deer and other animals. Also last seen and when, visits today (resets at midnight), bird and animal presence, camera and feeder online, and the latest snapshot, replaced each time. Nothing is saved on the feeder.</p></div>
+                    <div class="ha-card"><div class="ic">⭐</div><h3>With a license</h3><p>Which species it was, rare-bird and first-sighting alerts, birdsong, clips, the highlight of the day, controls, plus History, Gallery, Stats, Badges, notifications and the community feed. Sightings from your trial are kept and unlock with the license.</p><a href="shop.html">See prices →</a></div>
+                </div>
+                <p>Squirrels, raccoons, deer and other animals need the free <strong>BioCLIP 2</strong> model (<em>Settings → Identification</em>). With the standard model, the free edition knows birds, cats, dogs, horses, sheep, cows and bears. The free edition needs BirdWatchAI Server 0.5.497 or later.</p>
             </div>
         </section>
 
@@ -459,6 +475,7 @@ cards:
                 <div class="section-header"><h2 id="ha-faq">Home Assistant questions</h2></div>
                 <div class="faq-grid">
                     <div class="faq-item"><h3>Does BirdWatchAI work with Home Assistant?</h3><p>Yes. It publishes to your MQTT broker using Home Assistant's MQTT discovery, so the feeder appears as a device by itself with no YAML or custom integration. It needs BirdWatchAI Server 0.5.493 or later; 0.5.494 or later is recommended.</p></div>
+                    <div class="faq-item"><h3>Is there a free version?</h3><p>Yes. After the 30-day trial, BirdWatchAI keeps working with Home Assistant for free: visit events for birds and animals, visits today, last seen, presence, camera health and the latest snapshot, with nothing stored. A one-time license adds species names, history, photos, clips, stats and the rest. <a href="#free">What's in each →</a></p></div>
                     <div class="faq-item"><h3>Does it need the cloud?</h3><p>No. Identification runs on your own computer or Raspberry Pi, and everything goes to your own MQTT broker on your own network. Community sharing is a separate option and off until you turn it on.</p></div>
                     <div class="faq-item"><h3>Can Home Assistant tell a squirrel from a bird?</h3><p>Yes. With the BioCLIP 2 model and <em>Also identify non-bird visitors</em> on, BirdWatchAI names 84 kinds of animal, including squirrels, chipmunks, raccoons, opossums, deer, cats and bears, and sends each as a <strong>Visitor detected</strong> event you can trigger automations on.</p></div>
                     <div class="faq-item"><h3>Does BirdWatchAI run as a Home Assistant add-on?</h3><p>No. BirdWatchAI runs on a Windows PC or a Raspberry Pi next to your camera and talks to Home Assistant over MQTT. That works with Home Assistant OS, Container, Green and Yellow alike.</p></div>
