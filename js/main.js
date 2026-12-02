@@ -509,7 +509,7 @@ document.addEventListener('DOMContentLoaded', function () {
         // runs as a trial (30 days of everything, then the free Home Assistant tier).
         let hint = '';
         if (hasComputer && software === 'none') {
-            hint = 'The computer arrives with BirdWatchAI preinstalled as a 30-day trial. After that it keeps sending visits to Home Assistant for free; a license keeps species, history, photos and clips.';
+            hint = 'The computer arrives with BirdWatchAI preinstalled as a 30-day trial. After that it keeps sending bird and animal species to Home Assistant for free; a license keeps history, photos and clips.';
         } else if (camera === 'none' && (feeder !== 'none' || hasComputer)) {
             hint = 'You will need an RTSP camera pointed at the feeder for this to identify anything.';
         }
