@@ -38,6 +38,13 @@ async function handleSharedId() {
         history.replaceState(history.state, '', url.toString());
     } catch (_) { /* leave the URL as it is */ }
 
+    // Detection ids are UUIDs. A mistyped or cut-off link would otherwise
+    // make the database answer 400 (and break the card selector below).
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+        showToast('Detection not found');
+        return;
+    }
+
     function scrollToCard(card) {
         card.classList.add('shared-highlight');
         card.scrollIntoView({ behavior: 'smooth', block: 'center' });
