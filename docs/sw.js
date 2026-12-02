@@ -1,7 +1,9 @@
 // BirdWatchAI Community Feed — Service Worker
-// Bumped to v8 to discard caches written by the buggy fallbacks below, which
-// could leave a client on a mix of fresh and stale scripts.
-const CACHE        = 'bwai-v8';
+// Bumped to v9 to discard live-relay status answers (/online/<device key>) that the
+// cache-first catch-all at the bottom used to store forever. Each feeder's "Watch live"
+// button froze at whatever the relay said the first time this browser asked, so
+// feeders that turned live view on later never got a button.
+const CACHE        = 'bwai-v9';
 const FEED_CACHE   = 'bwai-feed-v1';   // separate cache for API responses
 const PRECACHE = [
     'https://fonts.googleapis.com/css2?family=Fraunces:wght@400;600;700&family=Source+Sans+3:wght@400;500;600&display=swap',
@@ -26,6 +28,10 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
     const url = e.request.url;
+
+    // Live relay (live.birdwatchai.com): never intercept. Its /online answers change
+    // minute to minute and must come from the network every time.
+    if (new URL(url).hostname === 'live.birdwatchai.com') return;
 
     // HTML: always network-first, fall back to cache for offline
     if (e.request.mode === 'navigate' || url.endsWith('.html')) {
@@ -106,7 +112,11 @@ self.addEventListener('fetch', e => {
     }
 
     // Static third-party assets (fonts, Leaflet from unpkg): cache-first.
-    // These are version-pinned in the URL so cache-first is safe.
+    // These are version-pinned in the URL so cache-first is safe. Anything else
+    // goes straight to the network: cache-first on a live API freezes its answer.
+    const host = new URL(url).hostname;
+    if (e.request.method !== 'GET' ||
+        !['fonts.googleapis.com', 'fonts.gstatic.com', 'unpkg.com'].includes(host)) return;
     e.respondWith(
         caches.match(e.request).then(cached => {
             if (cached) return cached;
