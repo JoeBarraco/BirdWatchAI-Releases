@@ -31,19 +31,13 @@
 
 -- ── 1. Tier columns on feeders ──────────────────────────────────────
 --
--- Every existing feeder lands on 'free'. granted_by / granted_at record
--- who set the tier, so the later Stripe sync can tell a comped account
--- (granted_by = an admin email) from a paid one (granted_by = 'stripe')
--- and leave comps alone. grant_note is free text for WHY a tier was
--- set by hand ("early beta tester", "Roland Park school", "family"),
--- so a comp can still be explained a year later.
+-- Every existing feeder lands on 'free'. WHO set a tier and WHY live in
+-- the private feeder_storage_grants table (setup-feeder-storage-grants.sql),
+-- not here: feeders rows are readable with the public anon key.
 
 alter table feeders
   add column if not exists storage_tier        text not null default 'free',
-  add column if not exists storage_renews_at   timestamptz,
-  add column if not exists storage_granted_by  text,
-  add column if not exists storage_granted_at  timestamptz,
-  add column if not exists storage_grant_note  text;
+  add column if not exists storage_renews_at   timestamptz;
 
 do $$
 begin
@@ -76,62 +70,6 @@ $$;
 
 -- ── 3. Admin setter ─────────────────────────────────────────────────
 --
--- Admin-only. Covers comping an account now and is the same call the
--- Stripe webhook will make later. p_renews_at null = indefinite (the
--- usual case for a comp); a date = the paid-through date. p_note is
--- the reason; it replaces any earlier note, and null clears it.
-
-create or replace function admin_set_feeder_storage_tier(
-  p_token      text,
-  p_feeder_id  uuid,
-  p_tier       text,
-  p_renews_at  timestamptz default null,
-  p_note       text        default null
-)
-returns json
-language plpgsql security definer
-set search_path = public, extensions
-as $$
-declare
-  mod         json;
-  admin_email text;
-  f           feeders%rowtype;
-begin
-  -- One lookup gives both role and email (tokens are stored hashed, so
-  -- there is no cheaper way to get the email back from the token).
-  mod := moderator_session_lookup(p_token);
-  if mod is null or mod ->> 'role' is distinct from 'admin' then
-    raise exception 'Admin access required';
-  end if;
-  admin_email := mod ->> 'email';
-
-  if p_tier is null or p_tier not in ('free', 'plus', 'pro') then
-    raise exception 'Invalid tier %, expected free, plus or pro', p_tier;
-  end if;
-
-  update feeders
-     set storage_tier       = p_tier,
-         storage_renews_at  = p_renews_at,
-         storage_granted_by = coalesce(admin_email, 'admin'),
-         storage_granted_at = now(),
-         storage_grant_note = nullif(trim(p_note), '')
-   where id = p_feeder_id
-  returning * into f;
-
-  if f.id is null then
-    raise exception 'No feeder with id %', p_feeder_id;
-  end if;
-
-  return json_build_object(
-    'feeder_id',  f.id,
-    'tier',       f.storage_tier,
-    'renews_at',  f.storage_renews_at,
-    'granted_by', f.storage_granted_by,
-    'granted_at', f.storage_granted_at,
-    'note',       f.storage_grant_note
-  );
-end;
-$$;
-
-revoke all on function admin_set_feeder_storage_tier(text, uuid, text, timestamptz, text) from public;
-grant execute on function admin_set_feeder_storage_tier(text, uuid, text, timestamptz, text) to anon, authenticated;
+-- admin_set_feeder_storage_tier() now lives in
+-- setup-feeder-storage-grants.sql, which writes the private grants table.
+-- (Moved 2026-12-02; the first version stored the grant on feeders.)
