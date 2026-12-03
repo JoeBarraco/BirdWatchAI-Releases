@@ -528,6 +528,105 @@ async function verifyWithGumroad(
   };
 }
 
+// ── Admin alert ─────────────────────────────────────────────────────────────
+//
+// Emails the site admin when a sale ping is refused at the Gumroad check. A
+// refusal is either a forged ping (fine to hear about) or a real buyer who paid
+// and got no key because the check itself broke, e.g. GUMROAD_ACCESS_TOKEN
+// revoked. With GUMROAD_REQUIRE_CALLBACK=1 the second case is the one to catch
+// fast: Gumroad retries the ping, so fixing the token mints the key.
+//
+// The recipient is the admin account in storage_reminder_config (the same one
+// the plan-reminder roll-ups go to), looked up by id, so no address lives in
+// this public repo or in another secret.
+
+async function alertAdmin(subject: string, text: string): Promise<void> {
+  try {
+    if (!RESEND_API_KEY) {
+      console.warn(`RESEND_API_KEY unset — admin alert not sent: ${subject}`);
+      return;
+    }
+    const { data: cfg } = await supabase
+      .from('storage_reminder_config').select('admin_user_id').maybeSingle();
+    const adminId = cfg?.admin_user_id as string | undefined;
+    if (!adminId) {
+      console.warn(`no admin_user_id in storage_reminder_config — admin alert not sent: ${subject}`);
+      return;
+    }
+    const { data: u } = await supabase.auth.admin.getUserById(adminId);
+    const to = u?.user?.email;
+    if (!to) {
+      console.warn(`admin account has no email — admin alert not sent: ${subject}`);
+      return;
+    }
+    const res = await fetch('https://api.resend.com/emails', {
+      method:  'POST',
+      headers: { 'Authorization': `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: LICENSE_FROM_EMAIL, to: [to], subject, text }),
+    });
+    if (!res.ok) console.error('Resend delivery failed (admin alert):', res.status, await res.text());
+  } catch (e) {
+    console.error('admin alert failed:', e);
+  }
+}
+
+function refusalAlertText(
+  saleId: string, productId: string, email: string, detail: string, reason: string,
+): string {
+  return `A Gumroad sale ping was refused, so no key was minted.
+
+Reason:   ${reason}
+Detail:   ${detail}
+Sale id:  ${saleId}
+Product:  ${productId}
+Buyer:    ${email}
+
+If this was a real purchase, the buyer has paid and has no key yet.
+The usual cause is the Gumroad access token (GUMROAD_ACCESS_TOKEN) being
+revoked or expired: make a new one in Gumroad (Settings -> Advanced ->
+Applications), set it in Supabase -> Edge Functions -> Secrets, and redeploy
+gumroad-license-webhook. Gumroad retries the ping for a while, and the
+retry mints and emails the key. If it has stopped retrying, use "Resend
+ping" on the sale in Gumroad.
+
+If you don't recognise the sale id in Gumroad, someone sent a fake ping and
+nothing needs doing.
+
+-- gumroad-license-webhook
+`;
+}
+
+/**
+ * Ask Gumroad whether this sale is real before anything is minted. Returns the
+ * refusal to send back, or null to carry on. Every minting path calls it: the
+ * licence path and handleCodeSale (community / school / home codes). Refund and
+ * dispute pings don't — they only revoke, and must keep working even if the
+ * access token breaks.
+ */
+async function gumroadGate(
+  saleId: string, productId: string, gumroadKey: string, email: string,
+): Promise<Response | null> {
+  const callback = await verifyWithGumroad(saleId, productId, gumroadKey);
+  if (callback.verified) return null;
+  if (!callback.unchecked) {
+    // Gumroad said no. Usually a forged or stale ping, but a revoked access
+    // token lands here too (sales/:id answers 401), so tell the admin.
+    console.warn(`rejecting sale ${saleId}: ${callback.detail}`);
+    await alertAdmin(`[BirdWatchAI] Gumroad sale refused: ${saleId}`,
+      refusalAlertText(saleId, productId, email, callback.detail, 'Gumroad did not confirm the sale'));
+    return new Response(JSON.stringify({ error: 'gumroad verification failed' }), { status: 403 });
+  }
+  if (REQUIRE_CALLBACK) {
+    console.error(`rejecting sale ${saleId}: ${callback.detail} (GUMROAD_REQUIRE_CALLBACK=1)`);
+    await alertAdmin(`[BirdWatchAI] Gumroad sale refused: ${saleId}`,
+      refusalAlertText(saleId, productId, email, callback.detail,
+        'the sale could not be checked with Gumroad (GUMROAD_REQUIRE_CALLBACK=1)'));
+    return new Response(JSON.stringify({ error: 'unverifiable ping' }), { status: 403 });
+  }
+  console.warn(`sale ${saleId} accepted on shared secret alone: ${callback.detail}`);
+  return null;
+}
+
 // ── Email delivery via Resend ───────────────────────────────────────────────
 
 async function emailLicense(
@@ -597,7 +696,7 @@ type CodeGrant =
 async function handleCodeSale(s: {
   grant: CodeGrant;
   saleId: string; productId: string; permalink: string;
-  email: string; name: string;
+  email: string; name: string; gumroadKey: string;
   isTest: boolean; isRefund: boolean; isDispute: boolean; disputeWon: boolean;
 }): Promise<Response> {
   const g = s.grant;
@@ -647,6 +746,11 @@ async function handleCodeSale(s: {
     console.error('sale without an email; cannot deliver a code');
     return new Response(JSON.stringify({ error: 'no email' }), { status: 400 });
   }
+
+  // Same Gumroad check as the licence path. Code sales used to skip it and
+  // were accepted on the shared ping token alone.
+  const refused = await gumroadGate(s.saleId, s.productId, s.gumroadKey, s.email);
+  if (refused) return refused;
 
   // Already minted for this sale? Hand back the same code.
   const { data: existing } = await supabase
@@ -1003,7 +1107,7 @@ Deno.serve(async (req) => {
           schoolMonths: schoolProduct.months,
           classrooms: schoolProduct.classes };
     return await handleCodeSale({
-      grant, saleId, productId, permalink, email, name,
+      grant, saleId, productId, permalink, email, name, gumroadKey,
       isTest, isRefund, isDispute, disputeWon,
     });
   }
@@ -1012,7 +1116,7 @@ Deno.serve(async (req) => {
   if (communityTier) {
     return await handleCodeSale({
       grant: { product: 'community', tier: communityTier },
-      saleId, productId, permalink, email, name,
+      saleId, productId, permalink, email, name, gumroadKey,
       isTest, isRefund, isDispute, disputeWon,
     });
   }
@@ -1108,19 +1212,8 @@ Deno.serve(async (req) => {
   }
 
   // (b) Callback verification.
-  const callback = await verifyWithGumroad(saleId, productId, gumroadKey);
-  if (!callback.verified) {
-    if (!callback.unchecked) {
-      // Gumroad actively said no — this is a forged or stale ping.
-      console.warn(`rejecting sale ${saleId}: ${callback.detail}`);
-      return new Response(JSON.stringify({ error: 'gumroad verification failed' }), { status: 403 });
-    }
-    if (REQUIRE_CALLBACK) {
-      console.error(`rejecting sale ${saleId}: ${callback.detail} (GUMROAD_REQUIRE_CALLBACK=1)`);
-      return new Response(JSON.stringify({ error: 'unverifiable ping' }), { status: 403 });
-    }
-    console.warn(`sale ${saleId} accepted on shared secret alone: ${callback.detail}`);
-  }
+  const refused = await gumroadGate(saleId, productId, gumroadKey, email);
+  if (refused) return refused;
 
   // Idempotency: Gumroad retries pings on any non-2xx response, so a repeat of
   // a sale we've already served must return the existing key, not mint a

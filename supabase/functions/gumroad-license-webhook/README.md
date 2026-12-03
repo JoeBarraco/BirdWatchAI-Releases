@@ -61,7 +61,7 @@ token with something like `openssl rand -hex 32`.
 | `LICENSE_PRIVATE_KEY_PEM` | **yes** | The whole PEM from step 1, `-----BEGIN PRIVATE KEY-----` line included. |
 | `GUMROAD_PRODUCT_ID` | strongly recommended | Product id (or comma-separated ids/permalinks) allowed to mint. Without it, *any* product on your Gumroad account mints a license — including a $1 one. |
 | `GUMROAD_ACCESS_TOKEN` | recommended | Lets the function call Gumroad back to confirm the sale is real. Needed if you turn Gumroad's own license keys off (see step 4). |
-| `GUMROAD_REQUIRE_CALLBACK` | optional | `1` = refuse any ping that can't be confirmed against Gumroad's API. Turn this on once the callback route works. |
+| `GUMROAD_REQUIRE_CALLBACK` | optional | `1` = refuse any ping that can't be confirmed against Gumroad's API. **Set to `1` in production since 2026-08-17.** Every refused sale emails the admin (the `storage_reminder_config` account). |
 | `RESEND_API_KEY` | for email | Without it the key is stored but never mailed, and you'd have to send it by hand. |
 | `LICENSE_FROM_EMAIL` | optional | e.g. `BirdWatch AI <licenses@birdwatchai.com>`. Must be a Resend-verified sender. |
 | `LICENSE_TERM_DAYS` | optional | Unset/`0` = perpetual, which is the current product. `365` would issue annual keys. |
@@ -227,7 +227,22 @@ that has no JWT gate.
 5. Delete the test row when you're done:
    `delete from licenses where is_test or customer_email = 'your@email';`
 6. Now set `GUMROAD_REQUIRE_CALLBACK=1` and redeploy, so unverifiable pings get
-   rejected from here on.
+   rejected from here on. (Production: done 2026-08-17.)
+
+### What a refused sale looks like
+
+Every minting path (licences, and community / school / home codes) asks
+Gumroad's API whether the sale is real before minting. Refund and dispute
+pings skip that check so a refund always revokes. A refused sale returns 403,
+so Gumroad retries it, and emails the admin "[BirdWatchAI] Gumroad sale
+refused: <sale id>" with the reason. Two causes:
+
+- **The sale id isn't one Gumroad knows:** a fake ping; nothing to do.
+- **The check itself failed** (`sales/:id rejected (401)` or "could not be
+  checked"): usually `GUMROAD_ACCESS_TOKEN` revoked or expired. Make a new one
+  in Gumroad (Settings → Advanced → Applications), set it in Supabase → Edge
+  Functions → Secrets, and redeploy. Gumroad's retry then mints the key; if
+  it has stopped retrying, use "Resend ping" on the sale.
 
 ---
 
