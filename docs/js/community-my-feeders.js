@@ -260,14 +260,83 @@ function handlePlanReturn() {
     const timer = setInterval(() => { if (open() || ++tries > 20) clearInterval(timer); }, 500);
 }
 
+// ── One-click link from the app: ?claim=ABCD-EFGH ────────────────────
+// The app's "Link this feeder to your account" opens this page with its claim
+// code (setup-feeder-claim-required.sql: a new feeder shares nothing until it is
+// claimed). The code is kept for its 15 minutes in localStorage, so it survives
+// signing up, including an email-confirmation link that opens a new tab. Once
+// signed in, My feeders opens with the code filled in and the owner presses Link.
+const CLAIM_KEY = 'bw-pending-claim';
+
+function pendingClaim() {
+    try {
+        const p = JSON.parse(localStorage.getItem(CLAIM_KEY) || 'null');
+        if (p && p.code && p.until > Date.now()) return p.code;
+        localStorage.removeItem(CLAIM_KEY);
+    } catch (_) { /* storage blocked */ }
+    return null;
+}
+
+function clearPendingClaim() {
+    try { localStorage.removeItem(CLAIM_KEY); } catch (_) { /* no */ }
+}
+
+function handleClaimLink() {
+    try {
+        const u = new URL(location.href);
+        const code = u.searchParams.get('claim');
+        if (code) {
+            try { localStorage.setItem(CLAIM_KEY, JSON.stringify({ code, until: Date.now() + 15 * 60000 })); } catch (_) { /* no */ }
+            u.searchParams.delete('claim');
+            history.replaceState(null, '', u.toString());
+            window.__bwClaimCode = code;   // in case storage is blocked
+        }
+    } catch (_) { return; }
+    const code = () => pendingClaim() || window.__bwClaimCode || null;
+    if (!code()) return;
+
+    let tries = 0, askedToSignIn = false;
+    const timer = setInterval(() => {
+        const c = code();
+        if (!c) { clearInterval(timer); return; }
+        const signedIn = typeof hasAuthSession === 'function' && hasAuthSession();
+        if (!signedIn) {
+            // Sign-in is restored asynchronously: give it a few seconds before asking.
+            if (!askedToSignIn && ++tries > 6) {
+                askedToSignIn = true;
+                showToast('Sign in or create an account to link your feeder.');
+                if (typeof openUserLogin === 'function') openUserLogin();
+            }
+            return;   // keep waiting while they sign in or sign up
+        }
+        clearInterval(timer);
+        openMyFeeders();
+        const input = document.getElementById('my-feeders-code');
+        const status = document.getElementById('my-feeders-status');
+        if (input) input.value = c;
+        if (status) {
+            status.style.color = 'var(--color-gray-700)';
+            status.textContent = 'Press Link to add this feeder to your account.';
+        }
+        input?.closest('div')?.querySelector('button')?.focus();
+    }, 500);
+}
+
 async function claimMyFeeder() {
     const input = document.getElementById('my-feeders-code');
     const status = document.getElementById('my-feeders-status');
+    status.style.color = '#c0392b';
     const code = (input.value || '').trim();
     if (!code) { status.textContent = 'Type the code shown in the BirdWatchAI app.'; return; }
     status.textContent = 'Linking…';
     const { data, error } = await sbRpc('feeder_claim', { p_code: code }, true);
-    if (error) { status.textContent = error.message || 'That code did not work.'; return; }
+    if (error) {
+        if (/not valid|expired/i.test(error.message || '')) clearPendingClaim();
+        status.textContent = error.message || 'That code did not work.';
+        return;
+    }
+    clearPendingClaim();
+    window.__bwClaimCode = null;
     input.value = '';
     status.textContent = '';
     showToast(`Linked: ${(data && data.display_name) || 'your feeder'}`);
@@ -308,4 +377,5 @@ document.addEventListener('keydown', e => {
         }
     } catch (_) { /* no */ }
     window.addEventListener('load', handlePlanReturn);
+    window.addEventListener('load', handleClaimLink);
 })();
