@@ -13,7 +13,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="BirdWatchAI">
-    <link rel="stylesheet" href="css/community.css?v=0feb95ce">
+    <link rel="stylesheet" href="css/community.css?v=2ed4850b">
 </head>
 <body>
 <!-- Top navbar with auth controls -->
@@ -272,6 +272,9 @@
         </button>
         <span class="back-banner-context">Showing <strong id="back-banner-species"></strong></span>
     </div>
+
+    <!-- This week's Featured feeder (community-plans.js); hidden until plans go on sale. -->
+    <div id="featured-feeder" class="featured-feeder" hidden></div>
 
     <!-- Feed view -->
     <div id="feed-view">
@@ -712,6 +715,7 @@
                 <button type="button" role="tab" data-admin-tab="communities">🏫 Communities</button>
                 <button type="button" role="tab" data-admin-tab="users">👤 Users</button>
                 <button type="button" role="tab" data-admin-tab="remote">🛰 Remote support</button>
+                <button type="button" role="tab" data-admin-tab="plans">💳 Plans</button>
             </div>
         </div>
         <section class="admin-tab-panel" role="tabpanel" data-admin-panel="mods">
@@ -782,6 +786,20 @@
             <li style="color:var(--color-gray-500)">Loading…</li>
         </ul>
 
+        </section>
+
+        <section class="admin-tab-panel" role="tabpanel" data-admin-panel="plans">
+        <p style="font-size:0.8rem;color:var(--color-gray-500);margin-bottom:0.5rem;">
+            Every feeder's Community plan. "Set plan" with no end date gives a free plan from
+            BirdWatchAI; with an end date it lapses like a paid one. Paid plans are kept in step
+            by Stripe. "Feature" pins a public feeder above the feed.
+        </p>
+        <div id="admin-plans-head" style="margin-bottom:0.5rem;"></div>
+        <input type="search" class="admin-filter" data-admin-filter="admin-plans-list"
+               placeholder="Filter by feeder or owner" aria-label="Filter feeders">
+        <ul id="admin-plans-list" class="mod-user-list">
+            <li style="color:var(--color-gray-500)">Loading…</li>
+        </ul>
         </section>
 
         <section class="admin-tab-panel" role="tabpanel" data-admin-panel="remote">
@@ -1430,12 +1448,12 @@
      a stale community-views.js is the bad mix: the old switchView() has no branch for a tab that
      now exists, so it hides every view, matches none, and leaves a blank page under the tab bar.
      Bump these whenever a change to the view list or the render hooks must land immediately. -->
-<script src="js/community-core.js?v=f65653b1"></script>
+<script src="js/community-core.js?v=745a9790"></script>
 <!-- ?v=2: renderFeeders() now emits a badge strip per card and the Leaderboard
      grew four badge columns. A stale copy would leave the new badges modal and
      community-badges.js loaded but never called, so the feature would silently
      not appear. -->
-<script src="js/community-views.js?v=7268bac6"></script>
+<script src="js/community-views.js?v=9f5606eb"></script>
 <!-- Live view: the player (shared with the relay's /demo/ page) and the "Watch live" button.
      Both optional — community-views.js checks for them with typeof. -->
 <script src="js/live-view.js?v=248aae56"></script>
@@ -1459,9 +1477,11 @@
 <script src="js/community-auth.js?v=0a340879"></script>
 <script src="js/community-navbar.js?v=c6f0216c"></script>
 <script src="js/community-admin-tabs.js?v=d0b53c5f"></script>
-<script src="js/community-my-feeders.js?v=d2c1df5a"></script>
+<script src="js/community-my-feeders.js?v=562ecd65"></script>
+<script src="js/community-plans.js?v=0d41bd15"></script>
 <script src="js/community-remote.js?v=748a95c8"></script>
 <script src="js/community-admin-users.js?v=12db5ee3"></script>
+<script src="js/community-admin-plans.js?v=68e844e1"></script>
 <!-- ?v=5: the panel gained the tier picker, the redeem form and the bulk
      roster paste. Markup,
      script and stylesheet all have to land together — new HTML against a cached

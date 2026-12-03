@@ -16,6 +16,8 @@
 //        can see that feeder's row. The feeders SELECT policy already hides private feeders from
 //        non-members, so "can see the row" is exactly "may watch it live".
 //        → { token, expires_at }  a viewer token valid for 5 min (only needs to open the socket).
+//        Also needs the feeder to be on Community Pro (storage_feeder_plan); otherwise
+//        403 { code: "plan_required" }.
 //
 // Token format — must match LiveRelayToken.cs on the relay:
 //   "<exp>.<base64url(HMAC-SHA256(RELAY_SECRET, '<role>:<device_key>:<exp>'))>"
@@ -75,6 +77,16 @@ async function serviceSelect(path: string): Promise<any[]> {
   return await res.json();
 }
 
+async function feederPlan(feederId: string): Promise<string | null> {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/storage_feeder_plan`, {
+    method: "POST",
+    headers: { apikey: SERVICE_ROLE, Authorization: `Bearer ${SERVICE_ROLE}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ p_feeder_id: feederId }),
+  });
+  if (!res.ok) throw new Error(`plan lookup failed: ${res.status}`);
+  return await res.json();
+}
+
 async function handlePublish(req: Request): Promise<Response> {
   let body: { device_key?: string; write_token?: string };
   try { body = await req.json(); } catch { return json({ error: "bad json" }, 400); }
@@ -105,6 +117,12 @@ async function handleView(req: Request): Promise<Response> {
   if (!res.ok) return json({ error: "not authorized" }, res.status === 401 ? 401 : 403);
   const rows = await res.json();
   if (!rows.length) return json({ error: "not found" }, 404); // private and not a member, or no such feeder
+
+  // Live view is a Community Pro feature. storage_feeder_plan answers 'pro' for everyone until
+  // storage_expiry_config.enforce_tiers is turned on (setup-feeder-storage-features.sql).
+  if (await feederPlan(rows[0].id) !== "pro") {
+    return json({ error: "Live view comes with Community Pro.", code: "plan_required" }, 403);
+  }
 
   return json(await mint("view", deviceKey, VIEW_TTL_SECONDS));
 }

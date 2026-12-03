@@ -60,9 +60,12 @@ async function loadMyFeeders() {
             </div>
             <div class="mf-actions">
                 ${showPlans ? feederPlanActions(f, livePlan) : ''}
+                ${showPlans && ['plus', 'pro'].includes(f.effective_tier) ? `<button type="button" class="classroom-btn mf-history-btn" onclick="downloadFeederHistory('${escJs(f.feeder_id)}', '${escJs(f.display_name || 'feeder')}', this)" title="Every sighting this feeder has ever shared, as a spreadsheet">⬇ Full history</button>` : ''}
                 <button type="button" class="classroom-btn" onclick="unclaimMyFeeder('${escJs(f.feeder_id)}', '${escJs(f.display_name || 'this feeder')}')">Unlink</button>
             </div>
         </li>`).join('');
+    // Keep the feed's ⭐ Keep buttons in step with what was just claimed or unlinked.
+    if (typeof loadOwnedFeeders === 'function') loadOwnedFeeders();
 }
 
 // ── Community Plus / Pro (supabase/setup-feeder-storage-billing.sql) ─────
@@ -187,6 +190,46 @@ async function removeFeederFromPlan(feederId) {
     if (error) { status.textContent = error.message || 'Could not remove it.'; return; }
     status.textContent = '';
     loadMyFeeders();
+}
+
+// Full-history CSV (Plus / Pro, owner only): storage_export_feeder_history pages of 5000,
+// newest first, until a page comes back short. The on-screen CSV button in the feed stays free
+// and exports only what is loaded.
+async function downloadFeederHistory(feederId, name, btn) {
+    const status = document.getElementById('my-feeders-status');
+    if (btn) btn.disabled = true;
+    const rows = [];
+    let before = null;
+    try {
+        for (let page = 0; page < 200; page++) {
+            status.textContent = `Preparing download… ${rows.length.toLocaleString()} sightings`;
+            const { data, error } = await sbRpc('storage_export_feeder_history', {
+                p_feeder_id: feederId,
+                p_before_at: before ? before.detected_at : null,
+                p_before_id: before ? before.id : null,
+            }, true);
+            if (error) throw new Error(error.message || 'Could not download the history.');
+            const batch = Array.isArray(data) ? data : [];
+            rows.push(...batch);
+            if (batch.length < 5000) break;
+            before = batch[batch.length - 1];
+        }
+        const cols = ['detected_at', 'species', 'confidence', 'rarity', 'is_bird', 'is_heard', 'temperature',
+                      'zip_code', 'latitude', 'longitude', 'media_status', 'kept', 'image_url', 'video_url', 'audio_url'];
+        const cell = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+        const csv = [cols.join(','), ...rows.map(r => cols.map(c => cell(r[c])).join(','))].join(String.fromCharCode(10));
+        const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `birdwatchai-${name.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}-full-history-${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        status.textContent = `Downloaded ${rows.length.toLocaleString()} sightings.`;
+    } catch (e) {
+        status.textContent = e.message;
+    } finally {
+        if (btn) btn.disabled = false;
+    }
 }
 
 // Back from Stripe: ?plan=success | cancel | portal. Payment is confirmed by the

@@ -144,15 +144,34 @@ body {
         return Math.round(hrs / 24) + 'd ago';
     }
 
+    let feederPlan = null;
+
     async function loadWidget() {
         const feed = document.getElementById('widget-feed');
         try {
-            let url = `${SUPABASE_URL}/rest/v1/community_detections?select=id,species,rarity,detected_at,image_url,feeders(display_name)&is_heard=eq.false&order=detected_at.desc&limit=${limit}`;
+            // With ?feeder= the embed must be !inner: a plain embed filter only blanks the
+            // embedded feeder on other rows and still returns every feeder's sightings.
+            const embed = feeder ? 'feeders!inner(id,display_name)' : 'feeders(id,display_name)';
+            let url = `${SUPABASE_URL}/rest/v1/community_detections?select=id,species,rarity,detected_at,image_url,${embed}&is_heard=eq.false&order=detected_at.desc&limit=${limit}`;
             if (feeder) url += `&feeders.display_name=eq.${encodeURIComponent(feeder)}`;
-            const res  = await fetch(url, { headers: { apikey: ANON_KEY, Authorization: `Bearer ${ANON_KEY}` } });
+            const headers = { apikey: ANON_KEY, Authorization: `Bearer ${ANON_KEY}` };
+            const res  = await fetch(url, { headers });
             const data = await res.json();
             if (!Array.isArray(data) || !data.length) {
                 feed.innerHTML = '<div class="loading">No recent detections.</div>';
+                return;
+            }
+            // A single feeder's widget is a Community Pro feature (storage_feeder_plan answers
+            // 'pro' for everyone until plans are enforced). The all-community widget stays free.
+            if (feeder && feederPlan === null) {
+                const pr = await fetch(`${SUPABASE_URL}/rest/v1/rpc/storage_feeder_plan`, {
+                    method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ p_feeder_id: data[0].feeders?.id }),
+                });
+                feederPlan = pr.ok ? await pr.json() : 'pro'; // fail open: never blank a site on a hiccup
+            }
+            if (feeder && feederPlan !== 'pro') {
+                feed.innerHTML = '<div class="loading">This feeder&rsquo;s website widget comes with Community Pro.</div>';
                 return;
             }
             feed.innerHTML = data.map(d => {

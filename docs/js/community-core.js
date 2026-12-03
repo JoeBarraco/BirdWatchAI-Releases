@@ -455,12 +455,12 @@ let feederEmbedHasLogo = true;
 // backend has no logo_url, these stop asking for it too.
 function feederEmbedCols(extra) {
     const base = extra ? `display_name,${extra}` : 'display_name';
-    return feederEmbedHasLogo ? `${base},logo_url` : base;
+    return feederEmbedHasLogo ? `${base},logo_url,storage_tier,storage_renews_at` : base;
 }
 
 function detectionSelect(feederScoped) {
     const cols = feederEmbedHasLogo
-        ? 'display_name,zip_code,logo_url'
+        ? 'display_name,zip_code,logo_url,storage_tier,storage_renews_at'
         : 'display_name,zip_code';
     return feederScoped
         ? `select=*,feeders!inner(${cols})`
