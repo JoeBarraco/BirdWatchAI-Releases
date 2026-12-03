@@ -2251,6 +2251,17 @@ ul {
     margin-bottom: 0;
 }
 
+.pricing-callout .storage-plans {
+    margin: 0 0 var(--space-sm);
+    padding-left: 1.25rem;
+    color: var(--color-gray-700);
+    line-height: 1.6;
+}
+
+.pricing-callout .storage-plans li {
+    margin-bottom: 0.4rem;
+}
+
 /* ==========================================================================
    Requirements Section
    ========================================================================== */
