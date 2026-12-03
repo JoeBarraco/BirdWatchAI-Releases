@@ -13,7 +13,7 @@
 // /auth/v1/user, so a stale or forged token gets a 401 with a readable message.
 //
 // Secrets: STRIPE_SECRET_KEY (sk_test_… / sk_live_…). Optional COMMUNITY_URL for the
-// return links (default https://www.birdwatchai.com/community.html).
+// return links (default https://www.birdwatchai.com/docs/community.html).
 //
 //   npx supabase@latest functions deploy storage-checkout --no-verify-jwt \
 //       --project-ref lsamggztfizmkyljdgwq
@@ -21,7 +21,7 @@
 const SUPABASE_URL  = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE  = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const STRIPE_KEY    = Deno.env.get("STRIPE_SECRET_KEY") ?? "";
-const COMMUNITY_URL = Deno.env.get("COMMUNITY_URL") || "https://www.birdwatchai.com/community.html";
+const COMMUNITY_URL = Deno.env.get("COMMUNITY_URL") || "https://www.birdwatchai.com/docs/community.html";
 const LIVEMODE      = /^(sk|rk)_live_/.test(STRIPE_KEY);
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
