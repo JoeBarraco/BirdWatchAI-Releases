@@ -15817,7 +15817,7 @@ function openClassroomIdeaStandalone() {
                         c.id === classroomCommunityId ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}
                 </select>
             </label>` : ''}
-        ${cmIdeaFormHtml(null, 'closeClassroomIdeaStandalone()')}`;
+        ${cmIdeaFormHtml(null, 'closeClassroomIdeaStandalone()', { general: true })}`;
 
     modal.classList.add('open');
     const t = document.getElementById('cc-idea-text');
@@ -15835,11 +15835,37 @@ function closeClassroomIdeaStandalone() {
 /**
  * The form itself. `room` seeds the grade band when there is one;
  * `cancel` is whatever closing means wherever it has been put.
+ *
+ * `opts.general` is the navbar's "Send a suggestion", which is about the
+ * whole site, not the classroom. It used to be this same form verbatim:
+ * a lesson example in the box and "Which grade band" / "Which subject"
+ * pickers listing the question categories, so a note about the site
+ * opened by asking you to file it under a classroom subject. Flagged as
+ * "the dialog that pops up asks to categorize the question, with an
+ * example. It didn't make sense." From the navbar the form is now just the
+ * box, worded for the site; sendClassroomIdea already sends null for a
+ * picker that is not there. Inside the classroom panel the pickers stay,
+ * because there an idea often IS about a grade or a subject.
  */
-function cmIdeaFormHtml(room, cancel) {
+function cmIdeaFormHtml(room, cancel, opts) {
+    const general = !!(opts && opts.general);
     const cats = [...new Set(CLASSROOM_TEMPLATES.map(t => t.category))]
         .sort((a, b) => (CLASSROOM_CATEGORY_LABELS[a] || a)
                  .localeCompare(CLASSROOM_CATEGORY_LABELS[b] || b));
+
+    if (general) return `
+        <p class="classroom-muted">
+            Anything about BirdWatchAI — the community site, the feed, the map,
+            live view, your feeder, the classroom. Tell us what you would change
+            or what did not make sense. It is read.
+        </p>
+        <textarea id="cc-idea-text" rows="5" maxlength="2000"
+                  placeholder="What would you like to see, or what got in your way?"></textarea>
+        <div class="classroom-form-actions">
+            <button class="classroom-btn-primary" onclick="sendClassroomIdea()">Send it</button>
+            <button class="classroom-btn" onclick="${cancel}">Cancel</button>
+        </div>
+        <div class="classroom-status" id="cc-idea-status"></div>`;
 
     return `
         <p class="classroom-muted">
