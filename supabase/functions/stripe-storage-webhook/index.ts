@@ -112,7 +112,9 @@ async function record(subId: string, initialFeeder: string | null) {
     p_price_id: item?.price?.id,
     p_status: sub.status,
     p_period_end: iso(periodEnd),
-    p_cancel_at_period_end: !!sub.cancel_at_period_end,
+    // Newer API versions schedule a portal cancel with `cancel_at` (a date) and leave
+    // cancel_at_period_end false; older ones set the flag. Either means "won't renew".
+    p_cancel_at_period_end: !!sub.cancel_at_period_end || !!sub.cancel_at,
     p_ended_at: iso(sub.ended_at),
     p_livemode: !!sub.livemode,
     p_initial_feeder: initialFeeder && UUID_RE.test(initialFeeder) ? initialFeeder : null,
