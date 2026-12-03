@@ -88,9 +88,10 @@ begin
 
   select cd.id, cd.feeder_id, cd.media_kept_at, cd.media_hidden_at, cd.media_deleted_at,
          coalesce(cd.image_url, cd.video_url, cd.audio_url,
-                  cd.archived_image_url, cd.archived_video_url, cd.archived_audio_url) as any_media
+                  a.image_url, a.video_url, a.audio_url) as any_media
     into d
     from community_detections cd
+    left join storage_archived_media a on a.detection_id = cd.id
    where cd.id = p_detection_id;
   if not found then raise exception 'Sighting not found.'; end if;
 
@@ -167,14 +168,15 @@ begin
       from (
         select d.id, d.detected_at, d.species, d.confidence, d.rarity, d.is_bird, d.is_heard,
                d.temperature, d.zip_code, d.latitude, d.longitude,
-               coalesce(d.image_url, d.archived_image_url) as image_url,
-               coalesce(d.video_url, d.archived_video_url) as video_url,
-               coalesce(d.audio_url, d.archived_audio_url) as audio_url,
+               coalesce(d.image_url, a.image_url) as image_url,
+               coalesce(d.video_url, a.video_url) as video_url,
+               coalesce(d.audio_url, a.audio_url) as audio_url,
                case when d.media_deleted_at is not null then 'deleted'
                     when d.media_hidden_at  is not null then 'expired'
                     else 'online' end as media_status,
                d.media_kept_at is not null as kept
           from community_detections d
+          left join storage_archived_media a on a.detection_id = d.id
          where d.feeder_id = p_feeder_id
            and (p_before_at is null
                 or (d.detected_at, d.id) < (p_before_at, coalesce(p_before_id, 'ffffffff-ffff-ffff-ffff-ffffffffffff'::uuid)))

@@ -13,8 +13,10 @@
 --    1. RESTORE  hidden media that fits the feeder's window again (an
 --                upgrade, a late payment, an owner marking it "keep").
 --                Always runs: putting things back is never harmful.
---    2. HIDE     media past the window. The URLs move to archived_*, so
---                the site stops showing them, but the FILES STAY.
+--    2. HIDE     media past the window. The URLs move to the private
+--                storage_archived_media table, so the site stops showing
+--                them (and the public API can't read them), but the
+--                FILES STAY.
 --                Gated by storage_expiry_config.hide_enabled.
 --    3. DELETE   files hidden for longer than storage_hidden_hold()
 --                (30 days). Only this stage removes anything, and the
@@ -66,10 +68,42 @@ revoke all on storage_expiry_config from anon, authenticated;
 alter table community_detections
   add column if not exists media_hidden_at     timestamptz,
   add column if not exists media_deleted_at    timestamptz,
-  add column if not exists media_kept_at       timestamptz,
-  add column if not exists archived_image_url  text,
-  add column if not exists archived_video_url  text,
-  add column if not exists archived_audio_url  text;
+  add column if not exists media_kept_at       timestamptz;
+
+-- Where a hidden row's links wait out the hold. A table of its own, not
+-- columns on community_detections: anon can SELECT every column there
+-- (the site reads it with select=*), so links parked in columns were
+-- still one REST call away. No policies, no grants: maintenance only.
+create table if not exists storage_archived_media (
+  detection_id  uuid primary key references community_detections(id) on delete cascade,
+  image_url     text,
+  video_url     text,
+  audio_url     text,
+  archived_at   timestamptz not null default now()
+);
+alter table storage_archived_media enable row level security;
+revoke all on storage_archived_media from public, anon, authenticated;
+grant all on storage_archived_media to service_role;
+
+-- Earlier versions parked the links in archived_* columns. Move any there
+-- into the table, then drop the columns.
+do $$
+begin
+  if exists (select 1 from information_schema.columns
+              where table_schema = 'public' and table_name = 'community_detections'
+                and column_name = 'archived_image_url') then
+    execute $m$
+      insert into storage_archived_media (detection_id, image_url, video_url, audio_url, archived_at)
+      select id, archived_image_url, archived_video_url, archived_audio_url, coalesce(media_hidden_at, now())
+        from community_detections
+       where archived_image_url is not null or archived_video_url is not null or archived_audio_url is not null
+      on conflict (detection_id) do nothing$m$;
+    alter table community_detections
+      drop column archived_image_url,
+      drop column archived_video_url,
+      drop column archived_audio_url;
+  end if;
+end $$;
 
 create index if not exists idx_community_detections_feeder_detected
   on community_detections (feeder_id, detected_at);
@@ -164,15 +198,14 @@ begin
   perform set_config('birdwatch.storage_restore', 'on', true);
 
   update community_detections d
-     set image_url          = coalesce(d.archived_image_url, d.image_url),
-         video_url          = coalesce(d.archived_video_url, d.video_url),
-         audio_url          = coalesce(d.archived_audio_url, d.audio_url),
-         archived_image_url = null,
-         archived_video_url = null,
-         archived_audio_url = null,
-         media_hidden_at    = null
-    from feeders f
-   where f.id = d.feeder_id
+     set image_url       = coalesce(a.image_url, d.image_url),
+         video_url       = coalesce(a.video_url, d.video_url),
+         audio_url       = coalesce(a.audio_url, d.audio_url),
+         media_hidden_at = null
+    from feeders f, community_detections d0
+    left join storage_archived_media a on a.detection_id = d0.id
+   where d0.id = d.id
+     and f.id = d.feeder_id
      and (p_feeder_id is null or d.feeder_id = p_feeder_id)
      and d.media_hidden_at is not null
      and d.media_deleted_at is null
@@ -180,6 +213,12 @@ begin
             feeder_effective_storage_tier(f.storage_tier, f.storage_renews_at))
           or storage_media_protected(d.id, d.media_kept_at));
   get diagnostics n = row_count;
+
+  -- The links are back on their rows; drop the parked copies.
+  delete from storage_archived_media a
+   using community_detections d
+   where d.id = a.detection_id and d.media_hidden_at is null
+     and (p_feeder_id is null or d.feeder_id = p_feeder_id);
 
   perform set_config('birdwatch.storage_restore', 'off', true);
   return n;
@@ -205,25 +244,34 @@ begin
     return 0;
   end if;
 
+  with due as (
+    select d2.id, d2.image_url, d2.video_url, d2.audio_url
+      from community_detections d2
+      join feeders f on f.id = d2.feeder_id
+     where d2.media_hidden_at is null
+       and (d2.image_url is not null or d2.video_url is not null or d2.audio_url is not null)
+       and d2.detected_at < now() - storage_tier_retention(
+             feeder_effective_storage_tier(f.storage_tier, f.storage_renews_at))
+       and not storage_media_protected(d2.id, d2.media_kept_at)
+     order by d2.detected_at
+     limit cfg.hide_batch
+  ), parked as (
+    insert into storage_archived_media (detection_id, image_url, video_url, audio_url)
+    select id, image_url, video_url, audio_url from due
+    on conflict (detection_id) do update
+       set image_url   = coalesce(excluded.image_url, storage_archived_media.image_url),
+           video_url   = coalesce(excluded.video_url, storage_archived_media.video_url),
+           audio_url   = coalesce(excluded.audio_url, storage_archived_media.audio_url),
+           archived_at = now()
+    returning detection_id
+  )
   update community_detections d
-     set archived_image_url = d.image_url,
-         archived_video_url = d.video_url,
-         archived_audio_url = d.audio_url,
-         image_url          = null,
-         video_url          = null,
-         audio_url          = null,
-         media_hidden_at    = now()
-   where d.id in (
-     select d2.id
-       from community_detections d2
-       join feeders f on f.id = d2.feeder_id
-      where d2.media_hidden_at is null
-        and (d2.image_url is not null or d2.video_url is not null or d2.audio_url is not null)
-        and d2.detected_at < now() - storage_tier_retention(
-              feeder_effective_storage_tier(f.storage_tier, f.storage_renews_at))
-        and not storage_media_protected(d2.id, d2.media_kept_at)
-      order by d2.detected_at
-      limit cfg.hide_batch);
+     set image_url       = null,
+         video_url       = null,
+         audio_url       = null,
+         media_hidden_at = now()
+    from parked
+   where d.id = parked.detection_id;
   get diagnostics n = row_count;
   return n;
 end;
@@ -255,8 +303,9 @@ begin
 
   return query
   with due as (
-    select d.id, d.archived_image_url, d.archived_video_url, d.archived_audio_url
+    select d.id, a.image_url as a_image, a.video_url as a_video, a.audio_url as a_audio
       from community_detections d
+      join storage_archived_media a on a.detection_id = d.id
      where d.media_hidden_at is not null
        and d.media_deleted_at is null
        and d.media_hidden_at < now() - storage_hidden_hold()
@@ -266,7 +315,7 @@ begin
   ), files as (
     select due.id, u.url
       from due
-      cross join lateral (values (due.archived_image_url), (due.archived_video_url), (due.archived_audio_url)) u(url)
+      cross join lateral (values (due.a_image), (due.a_video), (due.a_audio)) u(url)
      where u.url is not null
   )
   select files.id, (storage_url_object(files.url)).bucket, (storage_url_object(files.url)).path
@@ -275,8 +324,11 @@ begin
      and not exists (
        select 1 from community_detections o
         where o.id not in (select due.id from due)
-          and files.url in (o.image_url, o.video_url, o.audio_url,
-                            o.archived_image_url, o.archived_video_url, o.archived_audio_url));
+          and files.url in (o.image_url, o.video_url, o.audio_url))
+     and not exists (
+       select 1 from storage_archived_media oa
+        where oa.detection_id not in (select due.id from due)
+          and files.url in (oa.image_url, oa.video_url, oa.audio_url));
 end;
 $$;
 
@@ -291,15 +343,16 @@ as $$
 declare n int;
 begin
   update community_detections d
-     set archived_image_url = null,
-         archived_video_url = null,
-         archived_audio_url = null,
-         media_deleted_at   = now()
+     set media_deleted_at = now()
    where d.id = any(p_ids)
      and d.media_hidden_at is not null
      and d.media_deleted_at is null
      and d.media_hidden_at < now() - storage_hidden_hold();
   get diagnostics n = row_count;
+
+  delete from storage_archived_media a
+   using community_detections d
+   where d.id = a.detection_id and d.id = any(p_ids) and d.media_deleted_at is not null;
   return n;
 end;
 $$;
