@@ -77,7 +77,7 @@ async function loadMyFeeders() {
 //
 // STORAGE_PLANS_ON_SALE hides all of it until launch. ?plans=1 shows it for
 // testing (remembered for this tab, so it survives the trip to Stripe).
-const STORAGE_PLANS_ON_SALE = false;
+const STORAGE_PLANS_ON_SALE = true;
 const PLAN_NAMES = { free: 'Free', plus: 'Community Plus', pro: 'Community Pro' };
 const PLAN_KEEP  = { free: '30 days', plus: '1 year', pro: '2 years' };
 
