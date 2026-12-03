@@ -7348,3 +7348,15 @@ body.ch-home #classroom-panel-brand .classroom-stage-school { display: none; }
 }
 #my-feeders-modal.open { display: flex; }
 .mf-row .mf-name { display: inline-flex; align-items: center; gap: 6px; }
+.mf-row { flex-wrap: wrap; }
+.mf-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.mf-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.mf-plan { font-size: 0.78rem; font-weight: 600; color: var(--color-gray-700); }
+.mf-plan-plus { color: #2e7d5b; }
+.mf-plan-pro  { color: #7b4bb7; }
+.mf-plan-btn { padding: 5px 10px; font-size: 0.78rem; }
+.mf-plan-summary {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding: 8px 10px; margin-bottom: 0.5rem; border: 1px solid var(--border); border-radius: 8px;
+    font-size: 0.85rem; color: var(--color-gray-900);
+}
