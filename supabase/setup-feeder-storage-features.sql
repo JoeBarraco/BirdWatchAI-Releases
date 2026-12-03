@@ -279,9 +279,11 @@ $$;
 
 -- ── 5. Admin: every feeder's plan (Site admin → Plans) ──────────────
 
+-- Not STABLE: moderator_session_lookup touches the session's last-used time,
+-- and a stable function runs read-only ("cannot execute UPDATE").
 create or replace function admin_list_feeder_plans(p_token text)
 returns json
-language plpgsql stable security definer
+language plpgsql volatile security definer
 set search_path = public, auth
 as $$
 declare mod json;
