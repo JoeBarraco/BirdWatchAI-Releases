@@ -258,3 +258,8 @@ h1 {
     color: rgba(255,255,255,0.4);
     margin-top: 6px;
 }
+
+/* Second checkbox inside one form group (Also Show). */
+.kind-second {
+    margin-top: 12px;
+}

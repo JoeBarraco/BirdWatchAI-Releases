@@ -65,6 +65,8 @@ const DEFAULT_SETTINGS = {
     clipEvery:   5,         // play a clip after every N photos (0 = never)
     clipSeconds: 12,        // give up on a clip after this long
     checkUpdates: true,     // look for a newer release once a day
+    showVisitors: true,     // non-bird visitors (squirrels, deer...), is_bird = false
+    showHeard:   false,     // birds heard by their song; the picture is a spectrogram
 };
 
 function loadSettings() {
@@ -106,11 +108,14 @@ ipcMain.handle('auth-signout', async () => {
     return res;
 });
 
-// Feeders that currently have photos, as this account sees them.
-ipcMain.handle('list-feeders', async () => {
+// Feeders that currently have photos, as this account sees them. `kinds` is what the Settings
+// form has ticked right now (heard birds, non-bird visitors), saved or not, so a feeder whose
+// only pictures are of a kind that is switched off is not offered.
+ipcMain.handle('list-feeders', async (_e, kinds) => {
     const { SUPABASE_URL } = require('./lib/supabase');
     const url = `${SUPABASE_URL}/rest/v1/community_detections` +
-        `?select=feeders(display_name)&image_url=not.is.null&is_heard=not.is.true` +
+        `?select=feeders(display_name)&image_url=not.is.null` +
+        feed.kindFilter(feed.kindsOf(kinds || loadSettings())) +
         `&order=detected_at.desc&limit=2000`;
     const res = await fetch(url, { headers: await auth.headers() });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);

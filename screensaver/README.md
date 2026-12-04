@@ -19,6 +19,8 @@ it finds one, and your existing settings carry over.)
 - **Offline-tolerant** — photos are cached on disk, so a dropped connection or a
   cold boot still has something to show
 - **Video clips** — mixes the detection clips in with the stills, always silent
+- **Detection types** — choose whether non-bird visitors and birds heard by
+  their song appear alongside the bird photos
 - **Clock** — current time and date, in the one corner the burned-in overlays
   leave free, with the feeder's logo above it when it has one
 - **Update check** — notices when a newer release exists instead of going stale
@@ -284,6 +286,8 @@ Settings are stored in `%APPDATA%/birdwatchai-screensaver/screensaver-settings.j
 | `clipEvery` | `5` | Play a clip after every N photos; `0` = clips only, no stills |
 | `clipSeconds` | `12` | Give up on a clip after this long |
 | `checkUpdates` | `true` | Check once a day for a newer release |
+| `showVisitors` | `true` | Include non-bird visitors (`is_bird = false`) |
+| `showHeard` | `false` | Include birds heard by their song (`is_heard = true`) |
 
 The session for a signed-in community account is kept separately in `auth.json`
 in the same folder, and the photo cache in `image-cache/`. The refresh token is
@@ -306,6 +310,32 @@ the same size that does have photos, and the caption bar says so:
 > *No photos today — showing Saturday, November 7*
 
 Weeks start on Monday, matching "This Week" on the community site.
+
+## Detection types
+
+A feeder can record two things besides photos of birds, and Settings → **Also
+Show** has a box for each (from 1.4.4):
+
+- **Non-bird visitors** — squirrels, raccoons, deer and whatever else a feeder
+  with "identify non-bird visitors" on has named. Stored with `is_bird = false`.
+  On by default: they were always in the slideshow, there was just no way to
+  leave them out.
+- **Birds heard by their song** — stored with `is_heard = true`. There is no
+  photo; `image_url` is a spectrogram of the recording. Off by default, as it
+  was before the option existed. The recording itself (`audio_url`) is never
+  played, for the same reason clips are muted.
+
+Both are filtered server-side (`is_bird=not.is.false`, `is_heard=not.is.true`),
+so a short page is never emptied by a client-side filter, and rows from before
+either column existed (null) count as bird photos. The caption says which kind
+is on screen: "🎵 Heard: …" or "🐾 Visitor: …".
+
+The choice is part of the daily history sample's key, so changing it re-samples
+straight away, and the saved feed keeps both flags so an offline launch honours
+a setting changed since it was saved. The Feeders list in Settings follows the
+two boxes: it lists feeders that have something to show under the current
+choice. A backend with neither column still works — the filter is dropped, as
+with `logo_url`.
 
 ## Clips
 

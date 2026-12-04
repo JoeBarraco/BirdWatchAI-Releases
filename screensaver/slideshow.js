@@ -340,6 +340,10 @@ function findClip(from) {
 function setCaption(photo) {
     if (settings.showCaption) {
         let caption = photo.species || '';
+        // Say what the picture is when it is not a bird photo: a spectrogram reads as a
+        // glitch without it, and a squirrel as a misidentified bird.
+        if (photo.heard)        caption = `🎵 Heard: ${caption}`;
+        else if (photo.visitor) caption = `🐾 Visitor: ${caption}`;
         if (photo.feeder) caption += ` — ${photo.feeder}`;
         captionEl.textContent = caption;
     }

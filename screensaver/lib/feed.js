@@ -134,15 +134,41 @@ const BASE_SELECT = 'id,species,image_url,video_url,detected_at,temperature,rari
 let feederSelect = 'feeders(display_name,logo_url)';
 const FEEDER_SELECT_FALLBACK = 'feeders(display_name)';
 
+// Two kinds of detection are optional (Settings, 1.4.4):
+//
+//   Heard birds (is_heard = true): identified by song. image_url is a spectrogram of the song,
+//   not a photo. Off by default, as before 1.4.4.
+//
+//   Non-bird visitors (is_bird = false): squirrels, raccoons, deer... from a feeder with
+//   "identify non-bird visitors" on. On by default, as before 1.4.4.
+//
+// "not.is.true" / "not.is.false" keep rows from before each column existed (null). Like
+// logo_url, an older backend may have neither column: on 42703 the missing one is dropped from
+// the select and the filter for the life of the process rather than taking the feed down.
+let hasHeardCol = true;
+let hasBirdCol  = true;
+
 function currentSelect() {
-    return `${BASE_SELECT},${feederSelect}`;
+    return BASE_SELECT +
+        (hasHeardCol ? ',is_heard' : '') +
+        (hasBirdCol  ? ',is_bird'  : '') +
+        `,${feederSelect}`;
 }
 
-// Heard birds (identified by song) carry a spectrogram in image_url, not a photo, so the
-// screensaver leaves them out. "not.is.true" keeps rows from before the column existed (null).
-// Like logo_url, an older backend may not have is_heard yet: on 42703 the filter is dropped for
-// the life of the process rather than taking the feed down.
-let heardFilter = '&is_heard=not.is.true';
+// Which kinds these settings ask for. showVisitors is on unless switched off; showHeard is off
+// unless switched on.
+function kindsOf(settings) {
+    return {
+        heard:    !!(settings && settings.showHeard === true),
+        visitors: !(settings && settings.showVisitors === false),
+    };
+}
+
+function kindFilter(kinds) {
+    const k = kinds || kindsOf(null);
+    return (hasHeardCol && !k.heard    ? '&is_heard=not.is.true' : '') +
+           (hasBirdCol  && !k.visitors ? '&is_bird=not.is.false' : '');
+}
 
 // Resolve the saved feeder display names to ids. Filtering server-side on uuid
 // keeps the fallback query honest: with a client-side name filter, a 500-row
@@ -182,11 +208,12 @@ async function resolveFeederIds(names) {
 // One page of detections. `wantCount` asks PostgREST for the exact total in
 // the Content-Range header, which is how the sampler learns how far it may
 // offset into a bucket without paying for a separate count query.
-async function queryDetections({ since, until, feederIds, limit, offset, order, wantCount }) {
-    const build = (select) => {
+async function queryDetections({ since, until, feederIds, kinds, limit, offset, order, wantCount }) {
+    // Built afresh on each try: a retry below can drop a column from the select or the filter.
+    const build = () => {
         let url = `${SUPABASE_URL}/rest/v1/community_detections` +
-            `?select=${select}` +
-            `&image_url=not.is.null` + heardFilter +
+            `?select=${currentSelect()}` +
+            `&image_url=not.is.null` + kindFilter(kinds) +
             `&order=detected_at.${order === 'asc' ? 'asc' : 'desc'}` +
             `&limit=${limit || ROW_LIMIT}`;
 
@@ -199,24 +226,35 @@ async function queryDetections({ since, until, feederIds, limit, offset, order, 
 
     const extra = wantCount ? { Prefer: 'count=exact' } : undefined;
     const headers = await auth.headers(extra);
-    let res = await fetch(build(currentSelect()), { headers });
+    let res = await fetch(build(), { headers });
 
     // 42703 is "column does not exist". Only that specific failure is worth a
     // retry — anything else (auth, network, a real query error) should surface.
-    // Each retry drops one optional column (is_heard first, then logo_url), so a backend missing
-    // both still gets a working query on the third try.
-    for (let attempt = 0; attempt < 2 && res.status === 400; attempt++) {
+    // Each retry drops one optional column: the one the error names, or failing that the next
+    // one still in use. A backend missing all three gets a working query on the fourth try.
+    for (let attempt = 0; attempt < 3 && res.status === 400; attempt++) {
         const body = await res.clone().json().catch(() => null);
         if (!body || body.code !== '42703') break;
         const msg = String(body.message || '');
-        if (heardFilter && (msg.includes('is_heard') || feederSelect === FEEDER_SELECT_FALLBACK)) {
-            console.warn('[feed] backend has no is_heard; heard birds cannot be filtered out.');
-            heardFilter = '';
-        } else if (feederSelect !== FEEDER_SELECT_FALLBACK) {
+        const hasLogoCol = feederSelect !== FEEDER_SELECT_FALLBACK;
+        const named = msg.includes('is_heard') ? 'heard'
+                    : msg.includes('is_bird')  ? 'bird'
+                    : msg.includes('logo_url') ? 'logo' : null;
+        const drop = (named === 'heard' && hasHeardCol) || (named === 'bird' && hasBirdCol) ||
+                     (named === 'logo' && hasLogoCol)
+            ? named
+            : hasHeardCol ? 'heard' : hasBirdCol ? 'bird' : hasLogoCol ? 'logo' : null;
+        if (drop === 'heard') {
+            console.warn('[feed] backend has no is_heard; heard birds cannot be told apart.');
+            hasHeardCol = false;
+        } else if (drop === 'bird') {
+            console.warn('[feed] backend has no is_bird; non-bird visitors cannot be told apart.');
+            hasBirdCol = false;
+        } else if (drop === 'logo') {
             console.warn('[feed] backend has no feeders.logo_url; continuing without logos.');
             feederSelect = FEEDER_SELECT_FALLBACK;
         } else break;
-        res = await fetch(build(currentSelect()), { headers });
+        res = await fetch(build(), { headers });
     }
 
     if (!res.ok) throw new Error(`Feed query failed (HTTP ${res.status})`);
@@ -265,8 +303,11 @@ function bucketKey(b) {
     return `${b.start.toISOString()}|${b.end.toISOString()}`;
 }
 
-function sampleKey(period, feederIds) {
-    return `${period}|${feederIds ? [...feederIds].sort().join(',') : 'all'}`;
+// The kinds are part of the key, so switching heard birds or visitors on or off re-samples
+// rather than waiting out the day on a sample taken under the old choice.
+function sampleKey(period, feederIds, kinds) {
+    return `${period}|${feederIds ? [...feederIds].sort().join(',') : 'all'}` +
+        `|${kinds && kinds.heard ? 'h' : ''}${!kinds || kinds.visitors ? 'v' : ''}`;
 }
 
 function readHistory() {
@@ -289,8 +330,8 @@ function writeHistory(data) {
 //
 // `win` is the period window ('year') or null ('all'); for null the range
 // starts at the oldest detection the backend holds.
-async function historyRows(period, win, feederIds) {
-    const key    = sampleKey(period, feederIds);
+async function historyRows(period, win, feederIds, kinds) {
+    const key    = sampleKey(period, feederIds, kinds);
     const saved  = readHistory();
     const fresh  = saved && saved.key === key &&
                    Date.now() - (saved.savedAt || 0) < HISTORY_TTL_MS;
@@ -305,7 +346,7 @@ async function historyRows(period, win, feederIds) {
         if (saved && saved.oldest && saved.key === key) {
             from = new Date(saved.oldest);
         } else {
-            const first = await queryDetections({ feederIds, limit: 1, order: 'asc' });
+            const first = await queryDetections({ feederIds, kinds, limit: 1, order: 'asc' });
             if (!first.length) return [];
             from = new Date(first[0].detected_at);
         }
@@ -336,6 +377,7 @@ async function historyRows(period, win, feederIds) {
                 since: b.start,
                 until: b.end,
                 feederIds,
+                kinds,
                 limit: perBucket,
                 offset,
                 wantCount: true,
@@ -504,6 +546,9 @@ function toPhotos(rows, signed, wantVideo) {
             date:    r.detected_at,
             temp:    typeof r.temperature === 'number' ? r.temperature : null,
             rarity:  r.rarity || null,
+            // For the caption: a spectrogram or a squirrel should say what it is.
+            heard:   r.is_heard === true,
+            visitor: r.is_bird === false,
         });
     }
     return photos;
@@ -552,6 +597,7 @@ function shuffle(a) {
 async function load(settings) {
     const period    = settings.photoAge || 'all';
     const feederIds = await resolveFeederIds(settings.feeders);
+    const kinds     = kindsOf(settings);
 
     try {
         let rows = [];
@@ -564,21 +610,22 @@ async function load(settings) {
             const recent = await queryDetections({
                 since: current ? current.start : null,
                 feederIds,
+                kinds,
                 limit: RECENT_LIMIT,
             });
-            const history = await historyRows(period, current, feederIds);
+            const history = await historyRows(period, current, feederIds, kinds);
             rows = dedupeRows(recent, history);
         } else if (current) {
-            rows = await queryDetections({ since: current.start, feederIds });
+            rows = await queryDetections({ since: current.start, feederIds, kinds });
         } else {
-            rows = await queryDetections({ feederIds });
+            rows = await queryDetections({ feederIds, kinds });
         }
 
         // Nothing in the selected window — back up to the most recent window of
         // the same size that does have photos. One extra query, and only when
         // the screensaver would otherwise have been blank.
         if (current && !rows.length) {
-            const recent = await queryDetections({ feederIds });
+            const recent = await queryDetections({ feederIds, kinds });
             if (recent.length) {
                 const newest = recent[0].detected_at;
                 const win    = windowFor(period, new Date(newest));
@@ -634,6 +681,10 @@ function saveCache(rows) {
             detected_at: r.detected_at,
             temperature: r.temperature,
             rarity: r.rarity,
+            // Kept so an offline launch still honours the heard / visitor settings, which may
+            // have changed since this was saved.
+            is_heard: r.is_heard === true,
+            is_bird:  r.is_bird !== false,
             feeder: (r.feeders && r.feeders.display_name) || '',
         }));
         fs.writeFileSync(FEED_PATH, JSON.stringify({ savedAt: Date.now(), rows: slim }));
@@ -656,10 +707,15 @@ function loadFromCache(settings) {
     const names = settings.feeders && settings.feeders.length
         ? new Set(settings.feeders) : null;
     const wantVideo = !!settings.playClips;
+    const kinds = kindsOf(settings);
 
     const photos = [];
     for (const r of saved.rows) {
         if (names && !names.has(r.feeder)) continue;
+        // A cache saved before 1.4.4 has neither flag; those rows were photos of birds or
+        // visitors that nothing told apart, so they pass.
+        if (!kinds.heard && r.is_heard === true) continue;
+        if (!kinds.visitors && r.is_bird === false) continue;
         const url = cache.cachedUrl(r.image_url);
         if (!url) continue;
         // A clip that made it to disk plays offline now. One that did not is
@@ -680,6 +736,8 @@ function loadFromCache(settings) {
             date: r.detected_at,
             temp: typeof r.temperature === 'number' ? r.temperature : null,
             rarity: r.rarity || null,
+            heard: r.is_heard === true,
+            visitor: r.is_bird === false,
         });
     }
     return groupAndSort(photos, settings.sortMode);
@@ -728,4 +786,4 @@ async function warmCache(photos, limit, clipLimit) {
     await cache.clips.prune();
 }
 
-module.exports = { init, load, warmCache, windowFor };
+module.exports = { init, load, warmCache, windowFor, kindsOf, kindFilter };

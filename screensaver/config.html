@@ -102,6 +102,33 @@
             </p>
         </div>
 
+        <!-- Detection types. Bird photos are always shown; these two kinds are
+             the optional ones. Above Feeders because the feeder list follows
+             them: a feeder with nothing but birdsong is only listed when
+             birdsong is ticked. -->
+        <div class="form-group">
+            <label>Also Show</label>
+            <div class="checkbox-group">
+                <label>
+                    <input type="checkbox" id="showVisitors" checked>
+                    Non-bird visitors
+                </label>
+            </div>
+            <p class="field-hint">
+                Squirrels, raccoons, deer and other animals a feeder has identified.
+            </p>
+            <div class="checkbox-group kind-second">
+                <label>
+                    <input type="checkbox" id="showHeard">
+                    Birds heard by their song
+                </label>
+            </div>
+            <p class="field-hint">
+                These have no photo. The picture is a spectrogram of the
+                recording, and the screensaver does not play the sound.
+            </p>
+        </div>
+
         <div class="form-group">
             <label>Feeders</label>
             <div id="feeder-list" class="feeder-list">

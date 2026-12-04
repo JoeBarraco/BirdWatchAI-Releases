@@ -20,6 +20,8 @@ const playClipsEl    = document.getElementById('playClips');
 const clipEveryEl    = document.getElementById('clipEvery');
 const clipSecondsEl  = document.getElementById('clipSeconds');
 const checkUpdatesEl = document.getElementById('checkUpdates');
+const showVisitorsEl = document.getElementById('showVisitors');
+const showHeardEl    = document.getElementById('showHeard');
 const versionLineEl  = document.getElementById('version-line');
 const updateLineEl   = document.getElementById('update-line');
 
@@ -116,9 +118,14 @@ function cleanError(err) {
 // ── Feeders ────────────────────────────────────────────────
 
 async function loadFeeders() {
+    // Keep what is ticked across a reload of the list (the Also Show boxes reload it).
+    if (feederListEl.querySelector('.feeder-item')) selectedFeeders = collectFeeders();
     feederListEl.innerHTML = '<p class="feeder-loading">Loading feeders…</p>';
     try {
-        renderFeeders(await window.screensaverAPI.listFeeders());
+        renderFeeders(await window.screensaverAPI.listFeeders({
+            showVisitors: showVisitorsEl.checked,
+            showHeard:    showHeardEl.checked,
+        }));
     } catch (err) {
         console.error('Failed to load feeders:', err);
         feederListEl.innerHTML =
@@ -305,6 +312,10 @@ async function loadSettings() {
     showClockEl.checked    = settings.showClock    !== false;
     playClipsEl.checked    = settings.playClips    !== false;
     checkUpdatesEl.checked = settings.checkUpdates !== false;
+    // Visitors were always in the slideshow and heard birds never were, so those are the
+    // defaults for a settings file from before 1.4.4.
+    showVisitorsEl.checked = settings.showVisitors !== false;
+    showHeardEl.checked    = settings.showHeard === true;
     // Not `|| 5`: 0 is "only video clips", and falsy, so it would round-trip
     // back to "every 5 photos" the moment Settings was reopened.
     clipEveryEl.value      = String(Number.isFinite(settings.clipEvery) ? settings.clipEvery : 5);
@@ -332,6 +343,8 @@ document.getElementById('btn-save').addEventListener('click', async () => {
         clipEvery:      parseInt(clipEveryEl.value, 10),
         clipSeconds:    parseInt(clipSecondsEl.value, 10),
         checkUpdates:   checkUpdatesEl.checked,
+        showVisitors:   showVisitorsEl.checked,
+        showHeard:      showHeardEl.checked,
         refreshMinutes: parseInt(refreshEl.value, 10),
         cacheMB:        parseInt(cacheMBEl.value, 10),
         clipCacheMB:    parseInt(clipCacheMBEl.value, 10),
@@ -342,6 +355,10 @@ document.getElementById('btn-save').addEventListener('click', async () => {
     statusMsg.textContent = 'Settings saved!';
     setTimeout(() => window.close(), 600);
 });
+
+// The feeder list follows the Also Show boxes: it lists feeders that have something to show.
+showVisitorsEl.addEventListener('change', loadFeeders);
+showHeardEl.addEventListener('change', loadFeeders);
 
 // Cancel — close without saving
 document.getElementById('btn-cancel').addEventListener('click', () => {

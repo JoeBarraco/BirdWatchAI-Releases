@@ -39,7 +39,7 @@ contextBridge.exposeInMainWorld('screensaverAPI', {
     authSignOut: () => ipcRenderer.invoke('auth-signout'),
 
     // Config window: feeder list and photo cache
-    listFeeders: () => ipcRenderer.invoke('list-feeders'),
+    listFeeders: (kinds) => ipcRenderer.invoke('list-feeders', kinds),
     cacheStats:  () => ipcRenderer.invoke('cache-stats'),
     clearCache:  () => ipcRenderer.invoke('cache-clear'),
 
