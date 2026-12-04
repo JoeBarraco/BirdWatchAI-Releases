@@ -195,6 +195,7 @@ screensaver/
 │   │                 # signing, feed disk cache
 │   ├── imagecache.js # LRU on-disk photo cache
 │   ├── update.js     # Once-a-day check for a newer *-screensaver release
+│   ├── elevate.js    # Run as administrator, prompt owned by a window
 │   └── winpreview.js # Win32 reparenting for the settings-dialog thumbnail
 ├── electron-builder.config.js  # Build + conditional code signing
 ├── slideshow.html    # Slideshow renderer page
@@ -424,6 +425,11 @@ Update now downloads the release's `BirdWatchAI_Community_Feed_<version>.zip` (o
 from this repository's GitHub release downloads), checks its size and the SHA-256
 GitHub publishes for the asset, unpacks it (Expand-Archive, then tar), and starts its
 `install.bat /quiet` elevated, so the person sees one Windows permission prompt. The
+prompt is requested from the Settings window itself (`ShellExecuteExW` with that
+window as owner, in `lib/elevate.js`, from 1.4.6). Up to 1.4.5 it came from a hidden
+PowerShell child, and Windows does not bring a prompt from a background process to
+the front: it only flashed in the taskbar, so Update now looked like it did nothing.
+PowerShell's `Start-Process -Verb RunAs` remains the fallback if koffi cannot load. The
 installer closes every running copy, installs, and reopens Screen Saver Settings;
 `/quiet` only skips its final "press any key". A release with no zip attached yet
 shows the old download link instead. So **attach the zip before publishing** a

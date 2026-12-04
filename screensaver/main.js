@@ -133,10 +133,13 @@ ipcMain.handle('check-update', (_e, force) => updates.check(force));
 // running (it closes every copy of the screensaver anyway), this process quits.
 ipcMain.handle('install-update', async (e) => {
     const sender = e.sender;
+    // The UAC prompt is requested on behalf of this window, so it comes up in front of it.
+    const win = BrowserWindow.fromWebContents(sender);
+    const owner = win ? winpreview.hwndFromBuffer(win.getNativeWindowHandle()) : null;
     try {
         const r = await updates.install(status => {
             if (!sender.isDestroyed()) sender.send('update-progress', status);
-        });
+        }, owner);
         setTimeout(() => app.quit(), 1500);
         return r;
     } catch (err) {

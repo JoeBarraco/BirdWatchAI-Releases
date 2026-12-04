@@ -14,6 +14,7 @@ const os     = require('os');
 const path   = require('path');
 const crypto = require('crypto');
 const { spawn, spawnSync } = require('child_process');
+const elevate = require('./elevate');
 
 const RELEASES_URL = 'https://api.github.com/repos/JoeBarraco/BirdWatchAI-Releases/releases?per_page=30';
 const RELEASES_PAGE = 'https://github.com/JoeBarraco/BirdWatchAI-Releases/releases/latest';
@@ -190,7 +191,15 @@ function findInstaller(dir) {
 // Run the installer elevated. Resolves true once it has started (the person approved the
 // Windows prompt), false if they said no. The installer closes every copy of the
 // screensaver, this one included, so the caller should quit.
-function runElevated(bat) {
+//
+// `ownerHwnd` is the Settings window. The prompt is requested from that window through
+// ShellExecuteExW (lib/elevate.js) so Windows shows it in front; a request from a hidden
+// background process only flashes in the taskbar, which looked like "nothing happens".
+// PowerShell's Start-Process is kept as the fallback for when the FFI layer is missing.
+function runElevated(bat, ownerHwnd) {
+    if (elevate.available()) {
+        return elevate.runAs(bat, '/quiet', path.dirname(bat), ownerHwnd);
+    }
     return new Promise((resolve) => {
         const ps = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
             `Start-Process -FilePath '${bat.replace(/'/g, "''")}' -ArgumentList '/quiet' -Verb RunAs`],
@@ -204,7 +213,7 @@ function runElevated(bat) {
 // Download, verify, unpack and start installing the newest release. `onStatus` gets
 // { stage: 'download' | 'unpack' | 'install', progress? }. Resolves { started: true } or
 // throws with a message for Settings to show.
-async function install(onStatus) {
+async function install(onStatus, ownerHwnd) {
     if (process.platform !== 'win32') throw new Error('Updating from Settings works on Windows only.');
     const info = await check(true);
     if (!info.available) throw new Error('You already have the latest version.');
@@ -221,7 +230,7 @@ async function install(onStatus) {
     const bat = findInstaller(dir);
     if (!bat) throw new Error('The update package has no installer in it.');
     report('install');
-    if (!(await runElevated(bat))) throw new Error('The update was cancelled at the Windows prompt.');
+    if (!(await runElevated(bat, ownerHwnd))) throw new Error('The update was cancelled at the Windows prompt.');
     return { started: true, version: info.version };
 }
 

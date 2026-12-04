@@ -125,4 +125,4 @@ function watchParent(parentHwnd, onGone) {
     return timer;
 }
 
-module.exports = { available, clientSize, embed, watchParent };
+module.exports = { available, clientSize, embed, watchParent, hwndFromBuffer };
