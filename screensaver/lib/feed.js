@@ -131,8 +131,73 @@ const BASE_SELECT = 'id,species,image_url,video_url,detected_at,temperature,rari
 // PostgREST answers the whole query with 400 / 42703, which would take the
 // entire feed down to add a decoration. Ask once, remember the answer for the
 // process, and fall back to the select that has always worked.
-let feederSelect = 'feeders(display_name,logo_url)';
-const FEEDER_SELECT_FALLBACK = 'feeders(display_name)';
+//
+// The feeder's Community plan (storage_tier, storage_renews_at; 1.4.5) is newer again and gets
+// the same treatment, one step at a time: plan columns go first, then logo_url.
+let hasLogoCol = true;
+let hasPlanCols = true;
+
+function feederSelect() {
+    return 'feeders(display_name' +
+        (hasLogoCol ? ',logo_url' : '') +
+        (hasLogoCol && hasPlanCols ? ',storage_tier,storage_renews_at' : '') + ')';
+}
+
+// ── Community plans ────────────────────────────────────────
+//
+// The same two rules as the community site (docs/js/community-plans.js), so a feeder looks the
+// same here as there:
+//
+//   * A PRO chip beside the name of a Community Pro feeder. The site hides the chip until plans
+//     are on sale; they are (Dec 2026), so there is no switch for that here.
+//   * A logo only for Community Plus / Pro feeders, and only once the database enforces tiers
+//     (storage_tiers_enforced). While it does not, every feeder keeps its logo.
+//
+// Display only: nothing is withheld from a feeder here, it just is not drawn.
+const STORAGE_LAPSE_GRACE_MS = 30 * 24 * 3600 * 1000;   // storage_lapse_grace() in SQL
+
+// feeder_effective_storage_tier(): a plan that ended more than the grace period ago is free.
+// Null when the backend did not say (no plan columns), which is not the same as free.
+function planTier(f) {
+    if (!f || !hasPlanCols || !hasLogoCol) return null;
+    const tier = f.storage_tier || 'free';
+    if (f.storage_renews_at &&
+        Date.now() > new Date(f.storage_renews_at).getTime() + STORAGE_LAPSE_GRACE_MS) return 'free';
+    return tier;
+}
+
+// Asked at most once an hour. Any failure means "not enforced": every feeder keeps every
+// feature, which is what the site does too.
+const ENFORCED_TTL_MS = 60 * 60 * 1000;
+let tiersEnforced = false;
+let tiersEnforcedAt = 0;
+
+async function loadTiersEnforced() {
+    if (tiersEnforcedAt && Date.now() - tiersEnforcedAt < ENFORCED_TTL_MS) return tiersEnforced;
+    try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/storage_tiers_enforced`, {
+            method: 'POST',
+            headers: await auth.headers({ 'Content-Type': 'application/json' }),
+            body: '{}',
+        });
+        tiersEnforced = res.ok && (await res.json()) === true;
+        // A failed call is not remembered, so the next refresh asks again.
+        if (res.ok) tiersEnforcedAt = Date.now();
+    } catch {
+        tiersEnforced = false;
+    }
+    return tiersEnforced;
+}
+
+// The logo to draw for this row's feeder, or null: none uploaded, or the plan does not carry
+// one. An unknown tier (older backend) keeps the logo.
+function logoKeyOf(r) {
+    const f = r && r.feeders;
+    if (!f || !f.logo_url) return null;
+    if (!tiersEnforced) return f.logo_url;
+    const tier = planTier(f);
+    return tier === null || tier === 'plus' || tier === 'pro' ? f.logo_url : null;
+}
 
 // Two kinds of detection are optional (Settings, 1.4.4):
 //
@@ -152,7 +217,7 @@ function currentSelect() {
     return BASE_SELECT +
         (hasHeardCol ? ',is_heard' : '') +
         (hasBirdCol  ? ',is_bird'  : '') +
-        `,${feederSelect}`;
+        `,${feederSelect()}`;
 }
 
 // Which kinds these settings ask for. showVisitors is on unless switched off; showHeard is off
@@ -231,28 +296,33 @@ async function queryDetections({ since, until, feederIds, kinds, limit, offset, 
     // 42703 is "column does not exist". Only that specific failure is worth a
     // retry — anything else (auth, network, a real query error) should surface.
     // Each retry drops one optional column: the one the error names, or failing that the next
-    // one still in use. A backend missing all three gets a working query on the fourth try.
-    for (let attempt = 0; attempt < 3 && res.status === 400; attempt++) {
+    // one still in use. A backend missing all of them gets a working query on the fifth try.
+    for (let attempt = 0; attempt < 4 && res.status === 400; attempt++) {
         const body = await res.clone().json().catch(() => null);
         if (!body || body.code !== '42703') break;
         const msg = String(body.message || '');
-        const hasLogoCol = feederSelect !== FEEDER_SELECT_FALLBACK;
+        const hasPlan = hasPlanCols && hasLogoCol;
         const named = msg.includes('is_heard') ? 'heard'
                     : msg.includes('is_bird')  ? 'bird'
+                    : msg.includes('storage_') ? 'plan'
                     : msg.includes('logo_url') ? 'logo' : null;
         const drop = (named === 'heard' && hasHeardCol) || (named === 'bird' && hasBirdCol) ||
-                     (named === 'logo' && hasLogoCol)
+                     (named === 'plan' && hasPlan) || (named === 'logo' && hasLogoCol)
             ? named
-            : hasHeardCol ? 'heard' : hasBirdCol ? 'bird' : hasLogoCol ? 'logo' : null;
+            : hasHeardCol ? 'heard' : hasBirdCol ? 'bird' : hasPlan ? 'plan'
+            : hasLogoCol ? 'logo' : null;
         if (drop === 'heard') {
             console.warn('[feed] backend has no is_heard; heard birds cannot be told apart.');
             hasHeardCol = false;
         } else if (drop === 'bird') {
             console.warn('[feed] backend has no is_bird; non-bird visitors cannot be told apart.');
             hasBirdCol = false;
+        } else if (drop === 'plan') {
+            console.warn('[feed] backend has no feeder plan columns; continuing without PRO chips.');
+            hasPlanCols = false;
         } else if (drop === 'logo') {
             console.warn('[feed] backend has no feeders.logo_url; continuing without logos.');
-            feederSelect = FEEDER_SELECT_FALLBACK;
+            hasLogoCol = false;
         } else break;
         res = await fetch(build(), { headers });
     }
@@ -447,7 +517,9 @@ async function signPrivate(rows, wantVideo) {
         // they cache like stills: once one is on disk it needs no signature,
         // and `seen` keeps a 500-row page from asking for the same handful of
         // markers hundreds of times.
-        if (r.feeders && r.feeders.logo_url) want(r.feeders.logo_url, false);
+        // Only a logo that will be drawn: one the plan rules out is never signed or cached.
+        const logoKey = logoKeyOf(r);
+        if (logoKey) want(logoKey, false);
     }
 
     const signed = new Map();
@@ -520,7 +592,7 @@ function toPhotos(rows, signed, wantVideo) {
         // The feeder's logo, resolved the same way as the still. A logo that
         // is private and unsigned simply goes missing rather than dropping
         // the photo — the bird is the point, the badge is decoration.
-        const logoKey = (r.feeders && r.feeders.logo_url) || null;
+        const logoKey = logoKeyOf(r);
         let logo = null, logoRemote = null;
         if (logoKey) {
             logo = cache.cachedUrl(logoKey);
@@ -549,6 +621,8 @@ function toPhotos(rows, signed, wantVideo) {
             // For the caption: a spectrogram or a squirrel should say what it is.
             heard:   r.is_heard === true,
             visitor: r.is_bird === false,
+            // A Community Pro feeder: the corner panel puts a PRO chip beside its name.
+            pro:     planTier(r.feeders) === 'pro',
         });
     }
     return photos;
@@ -647,6 +721,7 @@ async function load(settings) {
         }
 
         const wantVideo = !!settings.playClips;
+        await loadTiersEnforced();   // before signing: it decides which logos are wanted
         const signed = await signPrivate(rows, wantVideo);
         const photos = groupAndSort(toPhotos(rows, signed, wantVideo), settings.sortMode);
 
@@ -685,6 +760,8 @@ function saveCache(rows) {
             // have changed since this was saved.
             is_heard: r.is_heard === true,
             is_bird:  r.is_bird !== false,
+            // The tier as of this save. Offline, a chip that is a day stale beats none.
+            pro: planTier(r.feeders) === 'pro',
             feeder: (r.feeders && r.feeders.display_name) || '',
         }));
         fs.writeFileSync(FEED_PATH, JSON.stringify({ savedAt: Date.now(), rows: slim }));
@@ -738,6 +815,7 @@ function loadFromCache(settings) {
             rarity: r.rarity || null,
             heard: r.is_heard === true,
             visitor: r.is_bird === false,
+            pro: r.pro === true,
         });
     }
     return groupAndSort(photos, settings.sortMode);

@@ -239,6 +239,24 @@ body {
     color: rgba(255, 255, 255, 0.92);
 }
 
+/* The community site's PRO chip (.plan-chip in community.css), same purple, sized for this
+   panel. Never shrinks or wraps: the name beside it is what gives way. */
+.corner-pro {
+    flex: 0 0 auto;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    line-height: 1.5;
+    color: #fff;
+    background: #7b4bb7;
+}
+
+.corner-pro[hidden] {
+    display: none;
+}
+
 .corner-meta {
     margin-top: 6px;
     font-size: 0.95rem;

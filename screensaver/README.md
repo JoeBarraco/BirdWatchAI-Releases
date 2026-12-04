@@ -22,7 +22,8 @@ it finds one, and your existing settings carry over.)
 - **Detection types** — choose whether non-bird visitors and birds heard by
   their song appear alongside the bird photos
 - **Clock** — current time and date, in the one corner the burned-in overlays
-  leave free, with the feeder's logo above it when it has one
+  leave free, with the feeder's logo above it when it has one, and a PRO chip
+  for Community Pro feeders
 - **Update check** — notices when a newer release exists instead of going stale
 - **Auto-refresh** — silently picks up new bird detections (every 5 minutes by default)
 - **Configurable** — photo duration, transition style, sort order, caption visibility
@@ -388,6 +389,21 @@ logo is a wide wordmark or a tall crest; `object-fit: contain` means it is
 never cropped. A logo that fails to load is hidden rather than left as a
 broken image, and the name stays — this runs unattended for months, and a
 feeder can replace or delete its logo at any time.
+
+Both follow the feeder's Community plan, by the same rules as the community site
+(`docs/js/community-plans.js`), so a feeder looks the same in both places (from
+1.4.5):
+
+- A **PRO** chip sits beside the name of a Community Pro feeder. A plan that
+  ended more than 30 days ago counts as free, as `feeder_effective_storage_tier()`
+  has it.
+- The **logo** is for Community Plus and Pro feeders, but only once the database
+  enforces tiers (`storage_tiers_enforced`, asked at most once an hour). Until
+  then every feeder keeps its logo. A logo the plan rules out is not signed or
+  cached either.
+
+The plan columns (`storage_tier`, `storage_renews_at`) are optional like
+`logo_url`: a backend without them shows logos and no chips.
 
 Nothing else about the detection goes in this panel. The temperature recorded with
 the photo used to, which placed a reading from hours or days earlier directly

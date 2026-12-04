@@ -32,6 +32,7 @@ const cornerUpdateEl  = document.getElementById('corner-update');
 const cornerLogoEl    = document.getElementById('corner-logo');
 const cornerFeederEl     = document.getElementById('corner-feeder');
 const cornerFeederNameEl = document.getElementById('corner-feeder-name');
+const cornerProEl        = document.getElementById('corner-pro');
 
 // ── State ──────────────────────────────────────────────────
 let photos       = [];
@@ -164,6 +165,8 @@ function mergeRefresh(incoming) {
         // A signed logo URL expires on the same clock as the photo's, and a
         // refresh is the only thing that mints a new one.
         if (fresh.logo !== undefined) p.logo = fresh.logo;
+        // A plan can start or lapse while the slideshow runs, and with it the chip and the logo.
+        if (fresh.pro !== undefined) p.pro = fresh.pro;
     }
 
     // New arrivals go through the same deal as the initial list, or a refresh
@@ -368,6 +371,8 @@ function setCornerLogo(photo) {
     // The whole block goes when there is nothing to put in it, so the rule
     // above the clock does not hang there on its own.
     cornerFeederEl.hidden = !name && !src;
+    // The chip describes the feeder, so it goes wherever the feeder is named.
+    cornerProEl.hidden = !(photo && photo.pro && (name || src));
 
     if (!src) {
         cornerLogoEl.hidden = true;
