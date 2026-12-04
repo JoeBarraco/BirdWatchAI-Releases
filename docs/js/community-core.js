@@ -928,7 +928,7 @@ async function loadAllDropdownOptions(force = false) {
         // unreachable from the filter. The count came from rows.length, which
         // the same cap pinned at 1000, so the feed read "60 of 1000".
         const rows = await fetchAllRows(
-            `${SUPABASE_URL}/rest/v1/community_detections?select=species,feeders(display_name)`
+            `${SUPABASE_URL}/rest/v1/community_detections?select=species,is_bird,is_heard,feeders(display_name)`
             + `&order=species${bound}`, sbAuthed());
         if (!rows) return;
 
@@ -939,7 +939,7 @@ async function loadAllDropdownOptions(force = false) {
         // Update species dropdown
         const prevSpec = selectedSpecies;
         specSel.innerHTML = '<option value="">All species (' + species.length + ')</option>' +
-            species.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+            speciesOptionsHtml(rows, species);
         specSel.disabled = false;
         let speciesFilterCleared = false;
         if (species.includes(prevSpec)) {
@@ -1004,6 +1004,36 @@ const scrollObserver = new IntersectionObserver(entries => {
 }, { rootMargin: '200px' });
 scrollObserver.observe(feedSentinel);
 
+// ── Species dropdown badges ──────────────────────────────
+// Each species in the feed's Species filter is followed by the kinds of detection it has,
+// using the Type filter's icons: 🐦 seen on camera, 🎵 heard (birdsong), 🐾 non-bird visitor.
+// A <select> can't hold images, so these are emoji in the option text; the option's value
+// stays the bare species name, so filtering and URLs are unchanged.
+function speciesKindBadges(rows) {
+    const kinds = new Map();
+    for (const d of rows || []) {
+        if (!d || !d.species) continue;
+        let k = kinds.get(d.species);
+        if (!k) kinds.set(d.species, k = { seen: false, heard: false, visitor: false });
+        if (!isBirdDetection(d))      k.visitor = true;
+        else if (isHeardDetection(d)) k.heard = true;
+        else                          k.seen = true;
+    }
+    const out = new Map();
+    for (const [name, k] of kinds) {
+        out.set(name, (k.seen ? '🐦' : '') + (k.heard ? '🎵' : '') + (k.visitor ? '🐾' : ''));
+    }
+    return out;
+}
+
+function speciesOptionsHtml(rows, species) {
+    const badges = speciesKindBadges(rows);
+    return species.map(s => {
+        const b = badges.get(s);
+        return `<option value="${esc(s)}">${esc(s)}${b ? '\u2002' + b : ''}</option>`;
+    }).join('');
+}
+
 // ── Feeder dropdown ──────────────────────────────────────
 function populateFeederDropdown(data) {
     const sel   = document.getElementById('feeder-filter');
@@ -1019,7 +1049,7 @@ function populateFeedSpeciesDropdown(data) {
     const prev = selectedSpecies;
     const species = [...new Set(data.map(d => d.species).filter(Boolean))].sort();
     sel.innerHTML = '<option value="">All species</option>' +
-        species.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+        speciesOptionsHtml(data, species);
     if (species.includes(prev)) {
         sel.value = prev;
     }

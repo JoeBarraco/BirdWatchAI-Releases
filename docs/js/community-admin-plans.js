@@ -46,11 +46,24 @@
                 ${state.enforced ? '' : '(every feeder gets every feature until it is turned on)'}</div>
             <div class="ap-meta">Featured feeder: ${pinned
                 ? `<strong>${e(pinned.display_name)}</strong>, pinned by ${e(pin.pinned_by)}${pin.until ? ` until ${day(pin.until)}` : ''}
-                   <button type="button" class="classroom-btn" onclick="adminPlansUnpin()">Unpin</button>`
-                : 'rotating weekly among public Pro feeders'}</div>`;
+                   <button type="button" class="classroom-btn" style="background:#2e7d32;color:#fff;border-color:#2e7d32;" onclick="adminPlansUnpin()" title="Go back to the weekly rotation">📌 Unpin</button>`
+                : `none pinned, so it rotates weekly among public Pro feeders with recent sightings.
+                   <span id="admin-plans-rotation"></span>`}</div>`;
+        if (!pinned) {
+            // Show which feeder the rotation is showing right now, so "I unpinned it and it's
+            // still featured" reads as the rotation's pick, not a failed unpin.
+            sbRpc('community_featured_feeder', {}, false).then(({ data }) => {
+                const span = document.getElementById('admin-plans-rotation');
+                if (span && data && data.feeder_id) {
+                    span.innerHTML = `This week: <strong>${e(data.display_name || 'Feeder')}</strong>.
+                        Pin a feeder with 🌟 Feature to show a different one.`;
+                }
+            }).catch(() => {});
+        }
         const rows = state.feeders || [];
         if (!rows.length) { list.innerHTML = '<li style="color:var(--color-gray-500)">No feeders.</li>'; return; }
         list.innerHTML = rows.map(f => {
+            const isPinned = !!pinned && f.feeder_id === pinned.feeder_id;
             const eff = f.effective_tier || 'free';
             const source = f.subscription_id ? 'paid (Stripe)'
                 : f.granted_by && f.granted_by !== 'stripe' ? `set by ${f.granted_by}` : '';
@@ -64,13 +77,15 @@
                 f.last_detection_at ? `last sighting ${day(f.last_detection_at)}` : null,
             ].filter(Boolean).join(' · ');
             return `
-            <li class="ap-row" data-feeder="${e(f.feeder_id)}">
+            <li class="ap-row" data-feeder="${e(f.feeder_id)}"${isPinned ? ' style="border-left:4px solid #2e7d32;padding-left:0.5rem;"' : ''}>
                 <div class="ap-head">
                     <span><strong>${e(f.display_name || 'Feeder')}</strong>
                         <span class="mf-plan mf-plan-${e(eff)}"> ${e(NAMES[eff] || eff)}</span>
                         <span class="ap-meta">${e([until, source].filter(Boolean).join(' · '))}</span></span>
                     <span>
-                        ${f.is_public ? `<button type="button" class="classroom-btn" onclick="adminPlansPin('${e(f.feeder_id)}')">🌟 Feature</button>` : ''}
+                        ${isPinned
+                            ? `<button type="button" class="classroom-btn" style="background:#2e7d32;color:#fff;border-color:#2e7d32;" onclick="adminPlansUnpin()" title="Featured${pin.until ? ` until ${day(pin.until)}` : ' until you unpin it'}. Click to unpin.">🌟 Featured · Unpin</button>`
+                            : f.is_public ? `<button type="button" class="classroom-btn" onclick="adminPlansPin('${e(f.feeder_id)}')">🌟 Feature</button>` : ''}
                         <button type="button" class="classroom-btn" onclick="adminPlansEdit('${e(f.feeder_id)}')">Set plan</button>
                     </span>
                 </div>
