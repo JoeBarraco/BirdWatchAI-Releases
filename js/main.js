@@ -30,7 +30,11 @@ document.addEventListener('DOMContentLoaded', function() {
     // Smooth scroll for anchor links (fallback for browsers without CSS scroll-behavior)
     document.querySelectorAll('a[href^="#"]').forEach(anchor => {
         anchor.addEventListener('click', function(e) {
-            const target = document.querySelector(this.getAttribute('href'));
+            // Re-read: a link can change its href after load (the builder's Buy button
+            // is "#" while it starts a Stripe checkout), and "#" is not a selector.
+            const href = this.getAttribute('href') || '';
+            if (!/^#[A-Za-z]/.test(href)) return;
+            const target = document.querySelector(href);
             if (target) {
                 e.preventDefault();
                 target.scrollIntoView({
@@ -216,25 +220,25 @@ document.addEventListener('DOMContentLoaded', function () {
        whatever is left over is added as components. So a Full Nest plus a
        macro lens is two cart adds, not five. */
     const BUNDLES = [
-        { permalink: 'nuhhw',   price: 110, label: 'The Nest — Indoor',
+        { key: 'nest-indoor', permalink: 'nuhhw',   price: 110, label: 'The Nest — Indoor',
           contains: ['software', 'feederIndoor', 'camera'] },
-        { permalink: 'dtqrunq', price: 130, label: 'The Nest — Outdoor',
+        { key: 'nest-outdoor', permalink: 'dtqrunq', price: 130, label: 'The Nest — Outdoor',
           contains: ['software', 'feederOutdoor', 'camera'] },
-        { permalink: 'nbnqg',   price: 220, label: 'The Wren — Indoor',
+        { key: 'wren-indoor', permalink: 'nbnqg',   price: 220, label: 'The Wren — Indoor',
           contains: ['software', 'feederIndoor', 'camera', 'computerStdStd'] },
-        { permalink: 'umvcj',   price: 275, label: 'The Finch — Indoor',
+        { key: 'finch-indoor', permalink: 'umvcj',   price: 275, label: 'The Finch — Indoor',
           contains: ['software', 'feederIndoor', 'camera', 'computerStdExt'] },
-        { permalink: 'tlvqwi',  price: 270, label: 'The Jay — Indoor',
+        { key: 'jay-indoor', permalink: 'tlvqwi',  price: 270, label: 'The Jay — Indoor',
           contains: ['software', 'feederIndoor', 'camera', 'computerHighStd'] },
-        { permalink: 'nbtwam',  price: 325, label: 'The Cardinal — Indoor',
+        { key: 'cardinal-indoor', permalink: 'nbtwam',  price: 325, label: 'The Cardinal — Indoor',
           contains: ['software', 'feederIndoor', 'camera', 'computerHighExt'] },
-        { permalink: 'lyzizr',  price: 240, label: 'The Wren — Outdoor',
+        { key: 'wren-outdoor', permalink: 'lyzizr',  price: 240, label: 'The Wren — Outdoor',
           contains: ['software', 'feederOutdoor', 'camera', 'computerStdStd'] },
-        { permalink: 'zfgmyp',  price: 295, label: 'The Finch — Outdoor',
+        { key: 'finch-outdoor', permalink: 'zfgmyp',  price: 295, label: 'The Finch — Outdoor',
           contains: ['software', 'feederOutdoor', 'camera', 'computerStdExt'] },
-        { permalink: 'fvypf',   price: 290, label: 'The Jay — Outdoor',
+        { key: 'jay-outdoor', permalink: 'fvypf',   price: 290, label: 'The Jay — Outdoor',
           contains: ['software', 'feederOutdoor', 'camera', 'computerHighStd'] },
-        { permalink: 'siqskd',  price: 345, label: 'The Cardinal — Outdoor',
+        { key: 'cardinal-outdoor', permalink: 'siqskd',  price: 345, label: 'The Cardinal — Outdoor',
           contains: ['software', 'feederOutdoor', 'camera', 'computerHighExt'] }
     ];
 
@@ -347,6 +351,35 @@ document.addEventListener('DOMContentLoaded', function () {
     let cartSignature = '';
     const cartAdded = new Set();
 
+    /* Quantity and discount-code boxes, only when this visitor pays through Stripe (Gumroad
+       has its own code box and no multi-build cart). Built once, just above the Buy button. */
+    let stripeUiCache = null;
+    function ensureStripeUi() {
+        if (stripeUiCache) return stripeUiCache;
+        const box = document.createElement('div');
+        box.className = 'cfg-stripe';
+        box.style.cssText = 'display:flex;gap:.75rem;flex-wrap:wrap;align-items:flex-end;margin:.5rem 0 .75rem;';
+        box.innerHTML =
+            '<label style="display:flex;flex-direction:column;font-size:.9rem;gap:.2rem">Quantity' +
+            '<input type="number" id="cfg-qty" min="1" max="50" step="1" value="1" inputmode="numeric" style="width:5.5rem;padding:.4rem"></label>' +
+            '<label style="display:flex;flex-direction:column;font-size:.9rem;gap:.2rem;flex:1;min-width:9rem">Discount code (optional)' +
+            '<input type="text" id="cfg-promo" autocomplete="off" spellcheck="false" style="padding:.4rem;text-transform:uppercase"></label>';
+        els.buy.parentNode.insertBefore(box, els.buy);
+        const qtyEl = box.querySelector('#cfg-qty');
+        const promoEl = box.querySelector('#cfg-promo');
+        qtyEl.addEventListener('input', () => safeRender());
+        qtyEl.addEventListener('change', () => safeRender());
+        stripeUiCache = {
+            box: box,
+            quantity: function () {
+                const n = parseInt(qtyEl.value, 10);
+                return Number.isInteger(n) && n >= 1 ? Math.min(n, 50) : 1;
+            },
+            promo: function () { return promoEl.value.trim(); }
+        };
+        return stripeUiCache;
+    }
+
     function render() {
         const software = pick('software');
         // "Print my own" picks a feeder style but buys nothing: the 3D files are a free
@@ -436,14 +469,20 @@ document.addEventListener('DOMContentLoaded', function () {
         // measured against what is actually paid. The headline total includes
         // the fee — a total here that disagrees with the Gumroad checkout total
         // is the bug you would hear about.
-        const needsShipping = hasHardware && subtotal < SHIPPING.threshold;
-        const total = subtotal + (needsShipping ? SHIPPING.price : 0);
+        // Stripe checkout (js/shop-stripe.js decides per visitor; Gumroad otherwise). With
+        // Stripe a whole build can be bought N times, and the shipping rule is applied to the
+        // order total — the same rule the shop-checkout function charges by.
+        const stripeMode = !!(window.BWShop && window.BWShop.active());
+        const stripeUi = stripeMode ? ensureStripeUi() : null;
+        const qty = stripeUi ? stripeUi.quantity() : 1;
+        const needsShipping = hasHardware && subtotal * qty < SHIPPING.threshold;
+        const total = subtotal * qty + (needsShipping ? SHIPPING.price : 0);
 
         // Sold as one product with the fee already inside it, if that product
         // has been created yet. Until then this build falls back to the
         // component adds plus the separate fee, exactly as before.
         const shipped = needsShipping ? SHIPPED[parts.slice().sort().join('+')] : null;
-        const useShipped = !!(shipped && shipped.permalink);
+        const useShipped = !stripeMode && !!(shipped && shipped.permalink);
 
         // Free shipping earns a line of its own even though it adds nothing to
         // the total: a rule nobody can see sells nothing.
@@ -461,6 +500,8 @@ document.addEventListener('DOMContentLoaded', function () {
             : '<li><span>' + l[0] + '</span><span>' + money(l[1]) + '</span></li>'
         ).join('') + (bundleSaving > 0
             ? '<li class="cfg-line-saving"><span>' + bundle.label + ' saving</span><span>&minus;' + money(bundleSaving) + '</span></li>'
+            : '') + (qty > 1
+            ? '<li><span>Quantity</span><span>&times; ' + qty + ' = ' + money(subtotal * qty) + '</span></li>'
             : '') + shippingLine;
 
         // Flash the total when it moves. On a narrow screen the summary can sit
@@ -533,7 +574,51 @@ document.addEventListener('DOMContentLoaded', function () {
         els.soon.hidden = true;
         els.cart.hidden = true;
 
-        if (buyable && cartItems.length === 1) {
+        // The Gumroad link for this build when there is a single one — offered if Stripe
+        // checkout can't be opened, so a Stripe problem never costs the sale.
+        // Worked out as Gumroad mode would, whatever mode this visitor is in; a build that
+        // needs several Gumroad items gets this page in Gumroad mode, with its cart.
+        const gShipped = !!(shipped && shipped.permalink);
+        const gItems = gShipped
+            ? [shipped]
+            : (bundle ? [{ permalink: bundle.permalink }] : []).concat(leftovers.map(p => COMPONENTS[p]))
+                .concat(needsShipping ? [SHIPPING] : []);
+        const gumroadUrl = gItems.length === 1 && gItems[0].permalink
+            ? withUtm((bundle || gShipped)
+                ? 'https://birdbrainllc.gumroad.com/l/' + gItems[0].permalink
+                : GUMROAD_CART + encodeURIComponent(gItems[0].permalink))
+            : location.pathname + '?stripe=0#build';
+
+        if (stripeMode) {
+            // Stripe: the bundle (if one matched) plus whatever it didn't cover, each × qty.
+            // Shipping is not sent; shop-checkout adds it by the same rule.
+            const stripeItems = (bundle ? [bundle.key] : []).concat(leftovers)
+                .map(k => ({ key: k, quantity: qty }));
+            const stripeBuyable = stripeItems.length > 0 && stripeItems.every(i => i.key);
+            stripeUi.box.hidden = !stripeBuyable;
+            if (stripeBuyable) {
+                els.buy.removeAttribute('target');
+                els.buy.href = '#';
+                els.buy.textContent = 'Buy now — ' + money(total);
+                els.buy.hidden = false;
+                els.buy.onclick = function (e) {
+                    e.preventDefault();
+                    if (els.buy.dataset.busy) return;
+                    els.buy.dataset.busy = '1';
+                    els.buy.textContent = 'Opening secure checkout…';
+                    window.BWShop.checkout(stripeItems, {
+                        promo: stripeUi.promo(), returnPath: location.pathname, fallbackUrl: gumroadUrl
+                    }).catch(function (err) {
+                        window.BWShop.showProblem(els.buy, err.message, gumroadUrl);
+                    }).then(function () {
+                        delete els.buy.dataset.busy;
+                        els.buy.textContent = 'Buy now — ' + money(total);
+                    });
+                };
+            } else {
+                els.soon.hidden = false;
+            }
+        } else if (buyable && cartItems.length === 1) {
             const only = cartItems[0];
             els.buy.href = withUtm((bundle || useShipped)
                 ? 'https://birdbrainllc.gumroad.com/l/' + only.permalink
@@ -587,7 +672,14 @@ document.addEventListener('DOMContentLoaded', function () {
             els.soon.hidden = false;
         }
 
-        if (els.footnote) {
+        if (els.footnote && stripeMode) {
+            els.footnote.textContent = subtotal === 0
+                ? 'Choose at least one piece to see a price.'
+                : 'Secure payment by Stripe.' + (software !== 'none' ? ' Your license key is emailed within minutes.' : '') +
+                  (hasHardware ? ' Ships to US addresses; shipping is free on orders of ' + money(SHIPPING.threshold) +
+                   ' or more, otherwise ' + money(SHIPPING.price) + '. A discount code is applied before shipping is worked out.' : '') +
+                  (window.BWShop.test() ? ' SANDBOX: test cards only.' : '');
+        } else if (els.footnote) {
             els.footnote.textContent = buyable
                 ? (useShipped
                     ? 'Secure payment via Gumroad. The ' + money(SHIPPING.price) + ' shipping & handling is already in this price — free on builds of ' + money(SHIPPING.threshold) + ' or more.'

@@ -31,7 +31,7 @@ const CH_TRIAL_DAYS = 7;
 
 function chBuyHtml() {
     return CH_BUY_READY
-        ? `<a class="classroom-btn-primary ch-buy" href="${CH_BUY_URL}" target="_blank" rel="noopener">Get a year, ${CH_PRICE.replace(' a year', '')}</a>`
+        ? `<a class="classroom-btn-primary ch-buy" data-shop-item="home-classroom" href="${CH_BUY_URL}" target="_blank" rel="noopener">Get a year, ${CH_PRICE.replace(' a year', '')}</a>`
         : `<span class="classroom-muted">${CH_PRICE}. Write to support@birdwatchai.com for a code.</span>`;
 }
 
@@ -69,7 +69,7 @@ function chPitchHtml() {
         <label class="ch-name">What shall we call it?
             <input type="text" id="ch-name" maxlength="80" placeholder="e.g. The Lopez Kitchen Window"></label>
         <button class="classroom-btn-primary big" id="ch-start-btn" onclick="chStart()">Start my free week</button>
-        ${CH_BUY_READY ? `<p class="ch-buy-now">Already sure? <a href="${CH_BUY_URL}" target="_blank" rel="noopener">Buy a year for ${CH_PRICE.replace(' a year', '')}</a>,
+        ${CH_BUY_READY ? `<p class="ch-buy-now">Already sure? <a data-shop-item="home-classroom" href="${CH_BUY_URL}" target="_blank" rel="noopener">Buy a year for ${CH_PRICE.replace(' a year', '')}</a>,
            then start your Home Classroom here and type the code from the email into the box at the top.</p>` : ''}
         <p class="classroom-muted ch-teacher-note">A teacher? Your school’s Classroom appears here once a moderator
            of your school’s community makes you a teacher.</p>

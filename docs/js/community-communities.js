@@ -845,19 +845,19 @@ function syncCommunitySchoolUI(cid) {
 // unlimited tier, matching classroom_limit null in Postgres.
 const SCHOOL_BUY = {
     community: [
-        { classes: 5,    size: 'Up to 5 classes',   price: '$99',
+        { key: 'school-5', classes: 5,    size: 'Up to 5 classes',   price: '$99',
           url: 'https://birdbrainllc.gumroad.com/l/bwa-school-5?utm_source=birdwatchai.com&utm_medium=community-site&utm_campaign=school' },
-        { classes: 25,   size: 'Up to 25 classes',  price: '$249',
+        { key: 'school-25', classes: 25,   size: 'Up to 25 classes',  price: '$249',
           url: 'https://birdbrainllc.gumroad.com/l/bwa-school-25?utm_source=birdwatchai.com&utm_medium=community-site&utm_campaign=school' },
-        { classes: null, size: 'Unlimited classes', price: '$499',
+        { key: 'school-unlimited', classes: null, size: 'Unlimited classes', price: '$499',
           url: 'https://birdbrainllc.gumroad.com/l/bwa-school-unlimited?utm_source=birdwatchai.com&utm_medium=community-site&utm_campaign=school' },
     ],
     renewal: [
-        { classes: 5,    price: '$49',
+        { key: 'classroom-5', classes: 5,    price: '$49',
           url: 'https://birdbrainllc.gumroad.com/l/bwa-classroom-5?utm_source=birdwatchai.com&utm_medium=community-site&utm_campaign=classroom-renewal' },
-        { classes: 25,   price: '$199',
+        { key: 'classroom-25', classes: 25,   price: '$199',
           url: 'https://birdbrainllc.gumroad.com/l/bwa-classroom-25?utm_source=birdwatchai.com&utm_medium=community-site&utm_campaign=classroom-renewal' },
-        { classes: null, price: '$449',
+        { key: 'classroom-unlimited', classes: null, price: '$449',
           url: 'https://birdbrainllc.gumroad.com/l/bwa-classroom-unlimited?utm_source=birdwatchai.com&utm_medium=community-site&utm_campaign=classroom-renewal' },
     ],
 };
@@ -905,7 +905,7 @@ function renderSchoolBuyOptions() {
         </p>
         <div class="community-tier-list">
             ${live.map(t => `
-                <a class="community-tier" href="${esc(t.url)}" target="_blank" rel="noopener">
+                <a class="community-tier" data-shop-item="${esc(t.key)}" href="${esc(t.url)}" target="_blank" rel="noopener">
                     <span class="community-tier-size">${esc(t.size)}</span>
                     <span class="community-tier-price">${esc(t.price)}</span>
                 </a>`).join('')}
@@ -935,7 +935,7 @@ function renderCommunitySchoolBuy() {
     // Classroom should not be invited to "renew" it.
     const verb = (t && (t.expires_at || t.perpetual)) ? 'Renew' : 'Add';
 
-    box.innerHTML = `No code? <a href="${esc(r.url)}" target="_blank" rel="noopener"
+    box.innerHTML = `No code? <a data-shop-item="${esc(r.key)}" href="${esc(r.url)}" target="_blank" rel="noopener"
         style="color:var(--color-primary);font-weight:600;">${verb} Classroom${
         r.price ? ` — ${esc(r.price)}` : ''}</a>. The code is emailed to you,
         then paste it above.`;
