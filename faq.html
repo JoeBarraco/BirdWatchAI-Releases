@@ -163,7 +163,7 @@
                 <div class="faq-item" id="dashboard-name">
                     <h3>The dashboard opens by IP address but not by computer name. Why?</h3>
                     <p><strong>The computer's name is probably also a web domain ending.</strong> Some names, such as <code>office</code>, <code>app</code>, <code>dev</code>, <code>microsoft</code> and <code>google</code>, are real top-level domains, and every major browser (on computers and phones) is built to reach them only over secure HTTPS. Typing <code>http://office:8080</code> gets quietly changed to <code>https://</code>, and since the dashboard serves plain HTTP on your own network, the page never loads. Ping still works, the firewall makes no difference, and the IP address loads fine, which is why it's so confusing.</p>
-                    <p>To fix it, give the computer a name that isn't a domain ending (for example <code>office-pc</code>), or keep using its IP address. If you reach it through a VPN such as Tailscale, you can rename the machine there instead, or use its full name (for example <code>office.yourname.ts.net</code>). A preloaded Raspberry Pi ships as <code>birdwatchai.local</code>, which isn't affected.</p>
+                    <p>To fix it, give the computer a name that isn't a domain ending (for example <code>office-pc</code>), or keep using its IP address. A preloaded Raspberry Pi ships as <code>birdwatchai.local</code>, which isn't affected.</p>
                 </div>
 
                 <div class="faq-item">
