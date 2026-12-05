@@ -8,7 +8,10 @@
 //              'checkin'  — report an activation that already happened (legacy = true for
 //                           installs activated before reporting existed; never refused)
 //              'release'  — the key was deactivated on this machine; frees its slot
-//              'refresh'  — an already-registered install reporting a new app version; never refused
+//              'refresh'  — an already-registered install reporting a new app version
+//              'verify'   — the daily check from a licensed feeder
+//                           (refresh and verify are refused only when the key is revoked, which
+//                           makes the feeder deactivate itself; never for the machine limit)
 //   → 200 { ok, status: 'active'|'released'|'refused', reason?: 'limit'|'revoked' }
 //     400 bad request, 401 key signature invalid, 500 database error
 //
@@ -28,7 +31,7 @@ const PUBLIC_MODULUS_B64 =
 const PUBLIC_EXPONENT_B64 = "AQAB";
 
 const MACHINE_RE = /^[0-9A-Fa-f]{64}$/;
-const MODES = new Set(["activate", "checkin", "release", "refresh"]);
+const MODES = new Set(["activate", "checkin", "release", "refresh", "verify"]);
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -65,7 +68,9 @@ async function getPublicKey(): Promise<CryptoKey> {
 /** Verify the key and return its licenseId, or null when the signature or payload is bad. */
 async function licenseIdFromKey(
   key: string,
-): Promise<{ id: string; expired: boolean; name: string | null; email: string | null } | null> {
+): Promise<
+  { id: string; expired: boolean; name: string | null; email: string | null; info: Record<string, string | null> } | null
+> {
   const parts = key.trim().split("|");
   if (parts.length !== 2) return null;
   let payload: Uint8Array, sig: Uint8Array;
@@ -86,7 +91,21 @@ async function licenseIdFromKey(
     // The buyer named in the signed key, so keys minted outside the shop still show who owns them.
     const name = clip(info.customerName ?? info.CustomerName, 200);
     const email = clip(info.email ?? info.Email, 200);
-    return { id, expired, name, email };
+    // Everything else the key carries, for the admin page (keys minted outside the shop have no
+    // licenses row to read it from). Known fields only, each clipped.
+    const pick = (a: string, b: string) => clip(info[a] ?? info[b], 300);
+    const details = {
+      licenseId: id,
+      customerName: name,
+      email,
+      phone: pick("phone", "Phone"),
+      address: pick("address", "Address"),
+      issueDate: pick("issueDate", "IssueDate"),
+      expirationDate: pick("expirationDate", "ExpirationDate"),
+      productVersion: pick("productVersion", "ProductVersion"),
+      orderReference: pick("orderReference", "OrderReference"),
+    };
+    return { id, expired, name, email, info: details };
   } catch {
     return null;
   }
@@ -110,7 +129,7 @@ Deno.serve(async (req) => {
   const mode = typeof body.mode === "string" ? body.mode : "";
   if (!key || key.length > 4096) return json({ error: "key required" }, 400);
   if (!MACHINE_RE.test(machine)) return json({ error: "machine must be 64 hex characters" }, 400);
-  if (!MODES.has(mode)) return json({ error: "mode must be activate, checkin, release or refresh" }, 400);
+  if (!MODES.has(mode)) return json({ error: "mode must be activate, checkin, release, refresh or verify" }, 400);
 
   const lic = await licenseIdFromKey(key);
   if (!lic) return json({ error: "invalid license key" }, 401);
@@ -131,6 +150,7 @@ Deno.serve(async (req) => {
       p_platform: clip(body.platform, 40),
       p_customer_name: lic.name,
       p_customer_email: lic.email,
+      p_key_info: lic.info,
     }),
   });
   if (!res.ok) {

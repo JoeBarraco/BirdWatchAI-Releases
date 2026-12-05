@@ -158,3 +158,26 @@ main { padding: 1rem 1.25rem 2rem; max-width: 1400px; margin: 0 auto; }
     opacity: 0; pointer-events: none; transition: opacity 0.2s;
 }
 #aa-toast.show { opacity: 1; }
+
+/* Expandable rows */
+.aa-row { cursor: pointer; }
+.aa-caret { display: inline-block; width: 1rem; color: var(--color-gray-500); font-size: 0.75rem; }
+.aa-row.open td { background: var(--color-gray-100); }
+.aa-note-icon { cursor: help; font-size: 0.85rem; }
+.aa-table tr.aa-detail td { background: var(--color-gray-100); white-space: normal; padding: 0.25rem 1rem 1rem 1.6rem; }
+.aa-detail-grid { display: grid; grid-template-columns: minmax(280px, 1.2fr) minmax(260px, 1fr); gap: 1.25rem; }
+@media (max-width: 760px) { .aa-detail-grid { grid-template-columns: 1fr; } }
+.aa-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.5rem 1rem; }
+.aa-fields dt { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--color-gray-500); }
+.aa-fields dd { font-size: 0.875rem; overflow-wrap: anywhere; }
+.aa-admin { display: flex; flex-direction: column; gap: 0.35rem; }
+.aa-admin label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--color-gray-500); }
+.aa-admin textarea {
+    font: inherit; padding: 0.4rem 0.5rem; resize: vertical;
+    border: 1px solid var(--border-input); border-radius: 6px;
+    background: var(--bg-input); color: var(--color-gray-900);
+}
+.aa-admin-buttons { display: flex; gap: 0.5rem; }
+.aa-btn.danger { color: var(--bad); border-color: var(--bad); }
+.aa-btn.danger:hover { background: var(--bad-bg); }
+.aa-revoked-line { font-size: 0.8rem; color: var(--bad); }

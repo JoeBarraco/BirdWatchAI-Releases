@@ -12,7 +12,7 @@
     // Same theme switch as the community page (localStorage 'bwai-theme'), applied before paint.
     try { const t = localStorage.getItem('bwai-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch {}
 </script>
-<link rel="stylesheet" href="css/admin-activations.css?v=1c77e598">
+<link rel="stylesheet" href="css/admin-activations.css?v=d1001745">
 </head>
 <body>
 <header class="aa-head">
@@ -41,6 +41,7 @@
                 <button type="button" data-status="none">Not reported</button>
             </div>
             <label class="aa-check"><input type="checkbox" id="aa-hide-test"> Hide test keys</label>
+            <label class="aa-check"><input type="checkbox" id="aa-hide-revoked"> Hide revoked keys</label>
         </div>
 
         <div class="aa-tablewrap">
@@ -63,8 +64,10 @@
             </table>
         </div>
         <p class="aa-foot">
-            One row per machine a key has reported from. A key may be active on 2 machines unless its
-            limit is changed (click the <em>Key use</em> value); a 3rd activation is refused. Machines
+            One row per machine a key has reported from; click a row for everything stored in the key,
+            its comment, and Revoke / Restore. A key may be active on 2 machines unless its
+            limit is changed (click the <em>Key use</em> value); a 3rd activation is refused. Revoked
+            keys stop working on feeders at their next daily check. Machines
             are shown by the start of a salted hash: the raw machine id never leaves the feeder.
             Keys activated before reporting existed appear once their feeder runs v0.5.532 or later.
         </p>
@@ -73,6 +76,6 @@
 
 <div id="aa-toast" role="status" aria-live="polite"></div>
 
-<script src="js/admin-activations.js?v=0eb21ee7"></script>
+<script src="js/admin-activations.js?v=93f20b82"></script>
 </body>
 </html>

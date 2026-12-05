@@ -68,6 +68,7 @@
     let rows = [];               // flattened
     let status = 'all';
     let sortKey = 'last', sortDesc = true;
+    let expanded = null;         // rowKey of the row whose details are open
 
     function flatten(keys) {
         const out = [];
@@ -76,6 +77,9 @@
                 licenseId: k.license_id, customer: k.customer_name || '', email: k.customer_email || '',
                 source: k.source || '', isTest: !!k.is_test, inTable: !!k.in_table, revoked: !!k.revoked_at,
                 active: k.active, limit: k.limit, limitOverride: !!k.limit_override, issued: k.issued_at,
+                revokedAt: k.revoked_at || null, revokedReason: k.revoked_reason || '',
+                comment: k.comment || '', commentBy: k.comment_by || '', commentAt: k.comment_at || null,
+                info: k.key_info || null, orderRef: k.order_reference || '',
             };
             const machines = k.machines || [];
             if (!machines.length) {
@@ -107,10 +111,13 @@
     function render() {
         const q = $('aa-q').value.trim().toLowerCase();
         const hideTest = $('aa-hide-test').checked;
+        const hideRevoked = $('aa-hide-revoked').checked;
         const view = rows.filter(r =>
             (status === 'all' || r.status === status) &&
             (!hideTest || !r.isTest) &&
-            (!q || [r.customer, r.email, r.licenseId, r.machine, r.platform, r.version]
+            (!hideRevoked || !r.revoked) &&
+            (!q || [r.customer, r.email, r.licenseId, r.machine, r.platform, r.version, r.comment,
+                    r.info?.phone, r.info?.address, r.info?.orderReference]
                     .some(v => (v || '').toLowerCase().includes(q))));
 
         const f = sortVal[sortKey];
@@ -125,7 +132,50 @@
             body.innerHTML = `<tr><td colspan="10" class="aa-empty">${rows.length ? 'Nothing matches.' : 'No licenses yet.'}</td></tr>`;
             return;
         }
-        body.innerHTML = view.map(rowHtml).join('');
+        body.innerHTML = view.map(r => rowHtml(r) + (rowKey(r) === expanded ? detailHtml(r) : '')).join('');
+    }
+
+    const rowKey = r => r.licenseId + '|' + (r.id || '');
+
+    // The expanded row: everything the key carries, the admin comment, and revoke / restore.
+    function detailHtml(r) {
+        const i = r.info || {};
+        const field = (label, value) => value
+            ? `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>` : '';
+        const date = v => { const d = v && new Date(v); return d && !isNaN(d) ? fmt(v) : (v || ''); };
+        const lid = esc(r.licenseId);
+        const revokedLine = r.revoked
+            ? `<p class="aa-revoked-line">Revoked ${esc(fmt(r.revokedAt))}${r.revokedReason ? ' — ' + esc(r.revokedReason) : ''}.
+                 Feeders using it switch to the free tier at their next daily check.</p>` : '';
+        return `<tr class="aa-detail"><td colspan="10">
+            <div class="aa-detail-grid">
+              <dl class="aa-fields">
+                ${field('License', r.licenseId)}
+                ${field('Name', i.customerName || r.customer)}
+                ${field('Email', i.email || r.email)}
+                ${field('Phone', i.phone)}
+                ${field('Address', i.address)}
+                ${field('Issued', date(i.issueDate || r.issued))}
+                ${field('Expires', i.expirationDate ? date(i.expirationDate) : 'Never')}
+                ${field('Product version', i.productVersion)}
+                ${field('Order', i.orderReference || r.orderRef)}
+                ${field('Source', r.source || (r.inTable ? '' : 'LicenseKeyTool (not sold through the shop)'))}
+              </dl>
+              <div class="aa-admin">
+                <label for="aa-comment-${lid}">Comment</label>
+                <textarea id="aa-comment-${lid}" data-comment-for="${lid}" rows="3"
+                  placeholder="Notes about this key (e.g. why it was revoked)">${esc(r.comment)}</textarea>
+                ${r.commentAt && r.comment ? `<span class="aa-sub">Last edited ${esc(fmt(r.commentAt))}${r.commentBy ? ' by ' + esc(r.commentBy) : ''}</span>` : ''}
+                <div class="aa-admin-buttons">
+                  <button type="button" class="aa-btn small" data-save-comment="${lid}">Save comment</button>
+                  ${r.revoked
+                    ? `<button type="button" class="aa-btn small" data-unrevoke="${lid}">Restore key</button>`
+                    : `<button type="button" class="aa-btn small danger" data-revoke="${lid}">Revoke key…</button>`}
+                </div>
+                ${revokedLine}
+              </div>
+            </div>
+          </td></tr>`;
     }
 
     function rowHtml(r) {
@@ -167,9 +217,11 @@
                  data-who="${esc(r.customer || r.licenseId)}">Release</button>`
             : '';
 
-        return `<tr>
-            <td>${who}${email}</td>
-            <td><span class="aa-mono">${esc(r.licenseId)}</span> ${tags}</td>
+        const open = rowKey(r) === expanded;
+        const note = r.comment ? ` <span class="aa-note-icon" title="${esc(r.comment)}">💬</span>` : '';
+        return `<tr class="aa-row${open ? ' open' : ''}" data-row="${esc(rowKey(r))}" title="Click for key details">
+            <td><span class="aa-caret">${open ? '▾' : '▸'}</span>${who}${email}</td>
+            <td><span class="aa-mono">${esc(r.licenseId)}</span> ${tags}${note}</td>
             <td>${use}</td>
             <td>${r.machine ? `<span class="aa-mono" title="Start of the hashed machine id">${esc(r.machine)}</span>` : ''}</td>
             <td>${pill}</td>
@@ -193,6 +245,7 @@
             stat(real.filter(k => !(k.machines || []).length).length, 'keys not reported yet'),
             stat(keys.filter(k => !k.is_test && k.active > k.limit).length, 'keys over limit', true),
             stat(machines.filter(m => m.status === 'refused').length, 'refused machines', true),
+            stat(real.filter(k => k.revoked_at).length, 'revoked keys'),
         ].join('');
     }
 
@@ -224,6 +277,10 @@
         try { localStorage.setItem('bwai-aa-hide-test', $('aa-hide-test').checked ? '1' : ''); } catch {}
         render();
     });
+    $('aa-hide-revoked').addEventListener('change', () => {
+        try { localStorage.setItem('bwai-aa-hide-revoked', $('aa-hide-revoked').checked ? '1' : ''); } catch {}
+        render();
+    });
     $('aa-refresh').addEventListener('click', load);
 
     document.querySelector('.aa-chips').addEventListener('click', e => {
@@ -247,6 +304,44 @@
     });
 
     $('aa-rows').addEventListener('click', async e => {
+        const save = e.target.closest('[data-save-comment]');
+        if (save) {
+            const id = save.dataset.saveComment;
+            const text = document.querySelector(`[data-comment-for="${CSS.escape(id)}"]`)?.value ?? '';
+            try {
+                await rpc('license_admin_set_comment', { p_token: token(), p_license_id: id, p_comment: text });
+                toast(text.trim() ? 'Comment saved.' : 'Comment cleared.');
+                load();
+            } catch (err) { toast('Could not save: ' + err.message); }
+            return;
+        }
+        const rev = e.target.closest('[data-revoke]');
+        if (rev) {
+            const id = rev.dataset.revoke;
+            const box = document.querySelector(`[data-comment-for="${CSS.escape(id)}"]`);
+            const reason = prompt(`Revoke ${id}?\n\nIt can't be activated anywhere new, and feeders using it switch to the ` +
+                `free tier at their next daily check. You can restore it later.\n\nReason (saved as the key's comment):`,
+                box?.value || '');
+            if (reason === null) return;
+            try {
+                await rpc('license_admin_set_revoked', { p_token: token(), p_license_id: id, p_revoked: true, p_comment: reason });
+                toast('Key revoked.');
+                load();
+            } catch (err) { toast('Could not revoke: ' + err.message); }
+            return;
+        }
+        const unrev = e.target.closest('[data-unrevoke]');
+        if (unrev) {
+            const id = unrev.dataset.unrevoke;
+            if (!confirm(`Restore ${id}?\nIt can be activated again. Feeders that already switched to the free tier need the key entered again.`)) return;
+            try {
+                await rpc('license_admin_set_revoked', { p_token: token(), p_license_id: id, p_revoked: false });
+                toast('Key restored.');
+                load();
+            } catch (err) { toast('Could not restore: ' + err.message); }
+            return;
+        }
+        if (e.target.closest('.aa-detail')) return;   // clicks inside the details panel
         const rel = e.target.closest('[data-release]');
         if (rel) {
             if (!confirm(`Release this machine for ${rel.dataset.who}?\nThe key can then be activated on another computer.`)) return;
@@ -269,11 +364,18 @@
                 toast(p_max === null ? 'Limit reset to 2.' : `Limit set to ${p_max}.`);
                 load();
             } catch (err) { toast('Could not set limit: ' + err.message); }
+            return;
+        }
+        const tr = e.target.closest('tr[data-row]');
+        if (tr && !e.target.closest('button, a, input, select, textarea')) {
+            expanded = expanded === tr.dataset.row ? null : tr.dataset.row;
+            render();
         }
     });
 
     // ── Start ──────────────────────────────────────────────
     try { $('aa-hide-test').checked = localStorage.getItem('bwai-aa-hide-test') === '1'; } catch {}
+    try { $('aa-hide-revoked').checked = localStorage.getItem('bwai-aa-hide-revoked') === '1'; } catch {}
     if (!token() || !isAdmin()) { showSignIn(); return; }
     $('aa-app').hidden = false;
     load();
