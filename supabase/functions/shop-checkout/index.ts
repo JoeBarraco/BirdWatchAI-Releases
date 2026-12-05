@@ -9,7 +9,8 @@
 //     rather than charged, so a stale catalogue can't charge the wrong amount;
 //   * shipping: shop_config.shipping_fee below free_shipping_threshold, measured on the
 //     subtotal AFTER the discount code, free at or above it, never on a digital-only order
-//     (the rule js/main.js shows the buyer); US addresses only when anything ships;
+//     (the rule js/main.js shows the buyer); US addresses only when anything ships, and the
+//     checkout tells the buyer it's the continental US only (Stripe can't filter by state);
 //   * a discount code is checked with Stripe here and applied to the session, so the
 //     threshold uses the discounted total. Stripe's own code box stays off.
 //
@@ -246,6 +247,10 @@ async function checkout(req: Request, body: any): Promise<Response> {
     ...(discount ? { discounts: [{ promotion_code: discount.id }] } : {}),
     ...(ships ? {
       shipping_address_collection: { allowed_countries: ['US'] },
+      // Stripe can only limit by country, so the lower-48 rule is stated here and checked in
+      // stripe-shop-webhook (an AK/HI/territory/military address gets a warning in the order email).
+      custom_text: { shipping_address: { message:
+        'We ship within the continental US only (the lower 48 states and DC). For Alaska, Hawaii, a US territory or an APO/FPO address, please email support@birdwatchai.com before ordering.' } },
       shipping_options: [{
         shipping_rate_data: {
           type: 'fixed_amount',
