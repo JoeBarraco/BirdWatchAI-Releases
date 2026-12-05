@@ -13,7 +13,8 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="BirdWatchAI">
-    <link rel="stylesheet" href="css/community.css?v=0e157854">
+    <link rel="stylesheet" href="css/community.css?v=5f4c120a">
+    <link rel="stylesheet" href="css/admin-activations.css?v=507b5626">
 </head>
 <body>
 <!-- Top navbar with auth controls -->
@@ -693,7 +694,13 @@
 
 <!-- Admin: manage moderators modal -->
 <div id="mod-admin-modal" role="dialog" aria-modal="true">
-    <div class="mod-admin-box mod-sticky-box">
+    <!-- Site admin is a full page: header across the top, sections down the
+         left, the chosen section on the right (css: "Site admin as a full
+         page"). It was a 480px dialog, and the owner preferred the room the
+         separate activations page had. Still the same element and the same
+         open/close functions, so every loader that finds its list by id is
+         untouched. -->
+    <div class="mod-admin-box admin-page">
         <!-- Sticky header with Close, as on the Communities dialog: the
              moderator list plus the community roster and remote-support
              sections run well past the window, and Close was only at the
@@ -701,7 +708,7 @@
              the way down"). Escape and clicking outside also close it. -->
         <div class="mod-panel-head admin-head">
             <h3>Site admin</h3>
-            <button type="button" class="mod-head-close-text" onclick="closeAdminPanel()">✕ Close</button>
+            <button type="button" class="mod-head-close-text" onclick="closeAdminPanel()">← Back to community</button>
             <!-- One job at a time. This dialog stacked moderators, communities,
                  users and remote support one under another, and two of those
                  lists grow with every school that signs up ("when users and
@@ -710,15 +717,17 @@
                  lives in the page and still loads on open, so the loaders in
                  community-auth / -communities / -admin-users / -remote, which
                  find their lists by id, did not have to change. -->
-            <div class="admin-tabs" role="tablist" aria-label="Site admin sections">
-                <button type="button" role="tab" data-admin-tab="mods">👥 Moderators</button>
-                <button type="button" role="tab" data-admin-tab="communities">🏫 Communities</button>
-                <button type="button" role="tab" data-admin-tab="users">👤 Users</button>
-                <button type="button" role="tab" data-admin-tab="remote">🛰 Remote support</button>
-                <button type="button" role="tab" data-admin-tab="plans">💳 Plans</button>
-                <button type="button" role="tab" data-admin-tab="activations">🔑 Activations</button>
-            </div>
+
         </div>
+        <nav class="admin-tabs" role="tablist" aria-label="Site admin sections">
+            <button type="button" role="tab" data-admin-tab="mods">👥 Moderators</button>
+            <button type="button" role="tab" data-admin-tab="communities">🏫 Communities</button>
+            <button type="button" role="tab" data-admin-tab="users">👤 Users</button>
+            <button type="button" role="tab" data-admin-tab="remote">🛰 Remote support</button>
+            <button type="button" role="tab" data-admin-tab="plans">💳 Plans</button>
+            <button type="button" role="tab" data-admin-tab="activations">🔑 Activations</button>
+        </nav>
+        <main class="admin-content">
         <section class="admin-tab-panel" role="tabpanel" data-admin-panel="mods">
         <ul id="mod-user-list" class="mod-user-list">
             <li style="color:var(--color-gray-500)">Loading...</li>
@@ -816,17 +825,58 @@
         </section>
 
         <section class="admin-tab-panel" role="tabpanel" data-admin-panel="activations">
-        <p style="font-size:0.8rem;color:var(--color-gray-500);margin-bottom:0.75rem;">
-            Which machines each license key is activated on, as reported by the feeder app.
-        </p>
-        <div id="admin-activations-head" style="margin-bottom:0.75rem;"></div>
-        <a href="admin-activations.html"
-           style="display:inline-block;text-decoration:none;padding:8px 14px;border-radius:6px;font-weight:600;font-size:0.875rem;background:var(--color-primary);color:#fff;">Open activations page &rarr;</a>
-        </section>
-
-        <div class="mod-btn-row" style="margin-top:1.25rem;">
-            <button class="mod-btn-cancel" onclick="closeAdminPanel()">Close</button>
+        <!-- Same table as admin-activations.html, run by js/admin-activations.js
+             in its embedded mode (it loads when this tab or Site admin opens). -->
+        <div class="aa-panel-head">
+            <p style="font-size:0.85rem;color:var(--color-gray-500);margin:0;">
+                Which machines each license key is activated on, as reported by the feeder app.
+                Click a row for the key's details, its comment, and Revoke / Restore.
+            </p>
+            <button type="button" class="aa-btn" id="aa-refresh">Refresh</button>
         </div>
+        <div id="aa-signin" class="aa-note" hidden>Sign in with an admin account to see license activations.</div>
+        <div id="aa-app" hidden>
+            <div class="aa-stats" id="aa-stats"></div>
+            <div class="aa-tools">
+                <input type="search" id="aa-q" placeholder="Filter by name, email, license or machine" aria-label="Filter">
+                <div class="aa-chips" role="group" aria-label="Status">
+                    <button type="button" data-status="all" class="on">All</button>
+                    <button type="button" data-status="active">Active</button>
+                    <button type="button" data-status="refused">Refused</button>
+                    <button type="button" data-status="released">Released</button>
+                    <button type="button" data-status="none">Not reported</button>
+                </div>
+                <label class="aa-check"><input type="checkbox" id="aa-hide-test"> Hide test keys</label>
+                <label class="aa-check"><input type="checkbox" id="aa-hide-revoked"> Hide revoked keys</label>
+            </div>
+            <div class="aa-tablewrap">
+                <table class="aa-table">
+                    <thead>
+                        <tr>
+                            <th data-sort="customer">Customer</th>
+                            <th data-sort="license">License</th>
+                            <th data-sort="use" title="Machines active on this key / its limit">Key use</th>
+                            <th data-sort="machine">Machine</th>
+                            <th data-sort="status">Status</th>
+                            <th data-sort="platform">Platform</th>
+                            <th data-sort="version">Version</th>
+                            <th data-sort="first">First seen</th>
+                            <th data-sort="last" class="sorted desc">Last seen</th>
+                        </tr>
+                    </thead>
+                    <tbody id="aa-rows"><tr><td colspan="9" class="aa-empty">Loading…</td></tr></tbody>
+                </table>
+            </div>
+            <p class="aa-foot">
+                One row per machine a key has reported from. A key may be active on 2 machines unless its
+                limit is changed (click the <em>Key use</em> value); a 3rd activation is refused. Revoked keys
+                stop working on feeders at their next daily check. Machines are shown by the start of a salted
+                hash: the raw machine id never leaves the feeder.
+            </p>
+        </div>
+        <div id="aa-toast" role="status" aria-live="polite"></div>
+        </section>
+        </main>
     </div>
 </div>
 
@@ -1487,11 +1537,11 @@
 <script src="js/community-overlay.js?v=81687514"></script>
 <script src="js/community-auth.js?v=0a340879"></script>
 <script src="js/community-navbar.js?v=c6f0216c"></script>
-<script src="js/community-admin-tabs.js?v=d0b53c5f"></script>
+<script src="js/community-admin-tabs.js?v=e717871e"></script>
 <script src="js/community-my-feeders.js?v=1b00e314"></script>
 <script src="js/community-plans.js?v=0d41bd15"></script>
 <script src="js/community-remote.js?v=748a95c8"></script>
-<script src="js/community-activations.js?v=e3ec6d01"></script>
+<script src="js/admin-activations.js?v=83a2a9d7"></script>
 <script src="js/community-admin-users.js?v=12db5ee3"></script>
 <script src="js/community-admin-plans.js?v=974bb4e5"></script>
 <!-- ?v=5: the panel gained the tier picker, the redeem form and the bulk

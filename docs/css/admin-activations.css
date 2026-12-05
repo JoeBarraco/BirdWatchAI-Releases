@@ -1,4 +1,7 @@
-/* License activations admin page (admin-activations.html). Colours mirror css/community.css. */
+/* License activations table: the Activations section of Site admin (community.html) and the
+   standalone admin-activations.html. Components only, all .aa-*; the standalone page keeps its
+   own page shell (body, header) inline so nothing here touches the community page.
+   Colours mirror css/community.css. */
 :root {
     --color-primary: #2d5a3d;
     --color-gray-100: #f5f3f0;
@@ -50,27 +53,6 @@
     }
 }
 
-* { box-sizing: border-box; margin: 0; padding: 0; }
-body {
-    font-family: 'Source Sans 3', system-ui, sans-serif;
-    font-size: 14px;
-    color: var(--color-gray-900);
-    background: var(--bg-page);
-}
-a { color: var(--color-primary); }
-
-.aa-head {
-    display: flex; align-items: center; gap: 1rem;
-    padding: 0.75rem 1.25rem;
-    border-bottom: 1px solid var(--border);
-    background: var(--bg-card);
-    position: sticky; top: 0; z-index: 2;
-}
-.aa-head h1 { font-family: 'Fraunces', serif; font-size: 1.25rem; font-weight: 600; flex: 1; }
-.aa-back { text-decoration: none; font-weight: 500; white-space: nowrap; }
-
-main { padding: 1rem 1.25rem 2rem; max-width: 1400px; margin: 0 auto; }
-
 .aa-btn {
     font: inherit; font-weight: 500;
     padding: 0.3rem 0.8rem;
@@ -112,7 +94,7 @@ main { padding: 1rem 1.25rem 2rem; max-width: 1400px; margin: 0 auto; }
 
 .aa-tablewrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-card); }
 .aa-table { width: 100%; border-collapse: collapse; }
-.aa-table th, .aa-table td { padding: 0.4rem 0.6rem; text-align: left; white-space: nowrap; vertical-align: middle; }
+.aa-table th, .aa-table td { padding: 0.4rem 0.5rem; text-align: left; white-space: nowrap; vertical-align: middle; }
 .aa-table th {
     font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em;
     color: var(--color-gray-500); background: var(--color-gray-100);
@@ -152,7 +134,7 @@ main { padding: 1rem 1.25rem 2rem; max-width: 1400px; margin: 0 auto; }
 .aa-foot { margin-top: 0.75rem; font-size: 0.8rem; color: var(--color-gray-500); max-width: 900px; }
 
 #aa-toast {
-    position: fixed; bottom: 1rem; left: 50%; transform: translateX(-50%);
+    position: fixed; z-index: 9800; bottom: 1rem; left: 50%; transform: translateX(-50%);
     background: var(--color-gray-900); color: var(--bg-page);
     padding: 0.5rem 1rem; border-radius: 6px; font-size: 0.85rem;
     opacity: 0; pointer-events: none; transition: opacity 0.2s;
@@ -181,3 +163,9 @@ main { padding: 1rem 1.25rem 2rem; max-width: 1400px; margin: 0 auto; }
 .aa-btn.danger { color: var(--bad); border-color: var(--bad); }
 .aa-btn.danger:hover { background: var(--bad-bg); }
 .aa-revoked-line { font-size: 0.8rem; color: var(--bad); }
+
+.aa-panel-head { display: flex; align-items: center; gap: 1rem; margin-bottom: 0.75rem; }
+.aa-panel-head .aa-btn { font-size: 0.85rem; }
+.aa-tools input, .aa-chips button, .aa-check { font-size: 0.85rem; }
+.aa-panel-head p { flex: 1; }
+.aa-table { font-size: 14px; }

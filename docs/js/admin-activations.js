@@ -5,7 +5,9 @@
 // an admin moderator session. The session token is the one the community page keeps in
 // sessionStorage, so the page works when opened from Site admin in the same tab.
 //
-// Self-contained on purpose: it does not load the community scripts.
+// Self-contained on purpose: it does not load the community scripts. Two homes: the standalone
+// admin-activations.html, and embedded as the Activations section of Site admin in community.html
+// (detected by #mod-admin-modal), where it loads when Site admin or the section is opened.
 
 (function () {
     'use strict';
@@ -45,7 +47,7 @@
         const d = new Date(iso);
         const sameYear = d.getFullYear() === new Date().getFullYear();
         return d.toLocaleString([], { month: 'short', day: 'numeric', ...(sameYear ? {} : { year: 'numeric' }),
-                                      hour: 'numeric', minute: '2-digit' });
+                                      hour: 'numeric', minute: '2-digit' }).replace(/:00 /, ' ');
     };
     const ago = iso => {
         if (!iso) return '';
@@ -58,8 +60,8 @@
         if (!p) return '';
         const docker = p.endsWith('-docker');
         const base = p.replace(/-docker$/, '');
-        const name = { 'win-x64': 'Windows', 'win-arm64': 'Windows ARM', 'linux-arm64': 'Linux ARM64 (Pi)',
-                       'linux-arm': 'Linux ARM32 (Pi)', 'linux-x64': 'Linux x64', 'osx-arm64': 'macOS',
+        const name = { 'win-x64': 'Windows', 'win-arm64': 'Windows ARM', 'linux-arm64': 'Pi / ARM64',
+                       'linux-arm': 'Pi / ARM32', 'linux-x64': 'Linux x64', 'osx-arm64': 'macOS',
                        'osx-x64': 'macOS' }[base] || base;
         return name + (docker ? ' · Docker' : '');
     };
@@ -129,7 +131,7 @@
 
         const body = $('aa-rows');
         if (!view.length) {
-            body.innerHTML = `<tr><td colspan="10" class="aa-empty">${rows.length ? 'Nothing matches.' : 'No licenses yet.'}</td></tr>`;
+            body.innerHTML = `<tr><td colspan="9" class="aa-empty">${rows.length ? 'Nothing matches.' : 'No licenses yet.'}</td></tr>`;
             return;
         }
         body.innerHTML = view.map(r => rowHtml(r) + (rowKey(r) === expanded ? detailHtml(r) : '')).join('');
@@ -147,7 +149,7 @@
         const revokedLine = r.revoked
             ? `<p class="aa-revoked-line">Revoked ${esc(fmt(r.revokedAt))}${r.revokedReason ? ' — ' + esc(r.revokedReason) : ''}.
                  Feeders using it switch to the free tier at their next daily check.</p>` : '';
-        return `<tr class="aa-detail"><td colspan="10">
+        return `<tr class="aa-detail"><td colspan="9">
             <div class="aa-detail-grid">
               <dl class="aa-fields">
                 ${field('License', r.licenseId)}
@@ -168,6 +170,11 @@
                 ${r.commentAt && r.comment ? `<span class="aa-sub">Last edited ${esc(fmt(r.commentAt))}${r.commentBy ? ' by ' + esc(r.commentBy) : ''}</span>` : ''}
                 <div class="aa-admin-buttons">
                   <button type="button" class="aa-btn small" data-save-comment="${lid}">Save comment</button>
+                  ${r.status === 'active'
+                    ? `<button type="button" class="aa-btn small" data-release="${esc(r.id)}"
+                         data-who="${esc(r.customer || r.licenseId)}"
+                         title="Free this machine's slot, e.g. when the customer replaced their computer or Pi">Release machine ${esc(r.machine || '')}</button>`
+                    : ''}
                   ${r.revoked
                     ? `<button type="button" class="aa-btn small" data-unrevoke="${lid}">Restore key</button>`
                     : `<button type="button" class="aa-btn small danger" data-revoke="${lid}">Revoke key…</button>`}
@@ -212,10 +219,6 @@
                 pill = `<span class="aa-dim">not reported</span>`;
         }
 
-        const action = r.status === 'active'
-            ? `<button type="button" class="aa-btn small" data-release="${esc(r.id)}"
-                 data-who="${esc(r.customer || r.licenseId)}">Release</button>`
-            : '';
 
         const open = rowKey(r) === expanded;
         const note = r.comment ? ` <span class="aa-note-icon" title="${esc(r.comment)}">💬</span>` : '';
@@ -230,7 +233,6 @@
             <td>${r.first ? `<span title="${esc(fmt(r.first))}">${esc(fmt(r.first))}</span>`
                           : (r.issued ? `<span class="aa-dim" title="Issued">issued ${esc(fmt(r.issued))}</span>` : '')}</td>
             <td>${r.last ? `<span title="${esc(fmt(r.last))}">${esc(ago(r.last))}</span>` : ''}</td>
-            <td>${action}</td>
         </tr>`;
     }
 
@@ -259,7 +261,7 @@
             render();
         } catch (e) {
             if (/admin moderator session required/i.test(e.message)) { showSignIn(); return; }
-            $('aa-rows').innerHTML = `<tr><td colspan="10" class="aa-empty">Error: ${esc(e.message)}</td></tr>`;
+            $('aa-rows').innerHTML = `<tr><td colspan="9" class="aa-empty">Error: ${esc(e.message)}</td></tr>`;
         } finally {
             $('aa-refresh').disabled = false;
         }
@@ -341,7 +343,6 @@
             } catch (err) { toast('Could not restore: ' + err.message); }
             return;
         }
-        if (e.target.closest('.aa-detail')) return;   // clicks inside the details panel
         const rel = e.target.closest('[data-release]');
         if (rel) {
             if (!confirm(`Release this machine for ${rel.dataset.who}?\nThe key can then be activated on another computer.`)) return;
@@ -352,6 +353,7 @@
             } catch (err) { toast('Release failed: ' + err.message); }
             return;
         }
+        if (e.target.closest('.aa-detail')) return;   // clicks inside the details panel
         const lim = e.target.closest('[data-limit]');
         if (lim) {
             const answer = prompt(`Machine limit for ${lim.dataset.limit}\n(blank = default of 2)`, lim.dataset.current);
@@ -376,7 +378,21 @@
     // ── Start ──────────────────────────────────────────────
     try { $('aa-hide-test').checked = localStorage.getItem('bwai-aa-hide-test') === '1'; } catch {}
     try { $('aa-hide-revoked').checked = localStorage.getItem('bwai-aa-hide-revoked') === '1'; } catch {}
-    if (!token() || !isAdmin()) { showSignIn(); return; }
-    $('aa-app').hidden = false;
-    load();
+
+    function start() {
+        if (!token() || !isAdmin()) { showSignIn(); return; }
+        $('aa-signin').hidden = true;
+        $('aa-refresh').hidden = false;
+        $('aa-app').hidden = false;
+        load();
+    }
+
+    if (document.getElementById('mod-admin-modal')) {
+        // Embedded in Site admin: the visitor may not be signed in yet, so wait to be opened.
+        document.getElementById('navbar-admin-btn')?.addEventListener('click', start);
+        document.querySelector('[data-admin-tab="activations"]')?.addEventListener('click', start);
+        window.refreshActivations = start;
+        return;
+    }
+    start();
 })();

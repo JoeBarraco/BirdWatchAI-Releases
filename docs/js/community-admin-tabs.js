@@ -1,4 +1,4 @@
-// BirdWatchAI Community — tabs and filters in the Site admin dialog.
+// BirdWatchAI Community — sections and filters in Site admin (a full page; sections down the left).
 //
 // The dialog used to stack four jobs one under another: moderators, communities, users and
 // remote support. Two of those lists grow with every school that signs up, and the complaint was
@@ -44,7 +44,7 @@
         for (const p of panels) p.hidden = p.dataset.adminPanel !== name;
         // Each tab starts at its own top. Without this, switching from a long Users list to
         // Remote support landed part-way down a short panel, or past its end.
-        const box = modal.querySelector('.mod-admin-box');
+        const box = modal.querySelector('.admin-content') || modal.querySelector('.mod-admin-box');
         if (box) box.scrollTop = 0;
         remember(name);
     }
@@ -53,9 +53,10 @@
 
     // Arrow keys between tabs, as a tablist is expected to behave.
     modal.querySelector('.admin-tabs')?.addEventListener('keydown', e => {
-        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        const fwd = e.key === 'ArrowRight' || e.key === 'ArrowDown';
+        if (!fwd && e.key !== 'ArrowLeft' && e.key !== 'ArrowUp') return;
         const i = tabs.findIndex(t => t.classList.contains('active'));
-        const next = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+        const next = tabs[(i + (fwd ? 1 : tabs.length - 1)) % tabs.length];
         show(next.dataset.adminTab);
         next.focus();
         e.preventDefault();
