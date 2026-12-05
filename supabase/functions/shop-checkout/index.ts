@@ -26,7 +26,7 @@
 // Secrets: STRIPE_SECRET_KEY (live, shared with storage plans), STRIPE_SHOP_TEST_SECRET_KEY
 // (sandbox; remove after testing), STRIPE_SHOP_WEBHOOK_SECRET (only checked for presence: live
 // checkout refuses until it is set, so no one can pay before keys can be delivered).
-// Optional SITE_URL (default https://www.birdwatchai.com).
+// Optional SHOP_SITE_URL (default https://www.birdwatchai.com).
 //
 //   npx supabase@latest functions deploy shop-checkout --no-verify-jwt --project-ref lsamggztfizmkyljdgwq
 
@@ -36,7 +36,9 @@ const LIVE_KEY     = Deno.env.get('STRIPE_SECRET_KEY') ?? '';
 const TEST_KEY     = Deno.env.get('STRIPE_SHOP_TEST_SECRET_KEY') ?? '';
 // Live sales stay closed until stripe-shop-webhook can verify live events (its secret is set).
 const LIVE_WEBHOOK_READY = !!Deno.env.get('STRIPE_SHOP_WEBHOOK_SECRET');
-const SITE_URL     = (Deno.env.get('SITE_URL') || 'https://www.birdwatchai.com').replace(/\/+$/, '');
+// Not the project-wide SITE_URL secret: that one is shared with older functions and still holds
+// the old GitHub Pages address, which sent buyers to a 404 after paying (2026-12-04).
+const SITE_URL     = (Deno.env.get('SHOP_SITE_URL') || 'https://www.birdwatchai.com').replace(/\/+$/, '');
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
