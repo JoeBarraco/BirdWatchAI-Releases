@@ -76,7 +76,7 @@
                 <div class="navbar-menu-sep"></div>
                 <div class="navbar-menu-label">Moderator</div>
                 <button id="navbar-login-btn" class="navbar-menu-item" role="menuitem" onclick="toggleModLogin()" title="Turn on moderator tools" style="display:none;">🛡 Enter moderator mode</button>
-                <button id="navbar-changepw-btn" class="navbar-menu-item" role="menuitem" onclick="showChangePassword()" title="Change moderator password" style="display:none;">🔑 Moderator password</button>
+                <button id="navbar-changepw-btn" class="navbar-menu-item" role="menuitem" onclick="copyTunnelToken()" title="Copy a sign-in token for the remote-support Tunnel tool (lasts 8 hours)" style="display:none;">🔑 Copy Tunnel sign-in token</button>
                 <button id="navbar-logout-btn" class="navbar-menu-item" role="menuitem" onclick="toggleModLogin()" title="Leave moderator mode" style="display:none;">↩ Exit moderator mode</button>
                 <div class="navbar-menu-sep" data-signed-in-only></div>
                 <button id="navbar-community-logout" class="navbar-menu-item navbar-menu-danger" role="menuitem" onclick="doUserLogout()" title="Sign out" aria-label="Sign out" style="display:none;">Sign Out</button>
@@ -535,12 +535,8 @@
             <button class="btn-cancel" onclick="closeUserLogin()">Cancel</button>
             <button class="btn-primary" onclick="doUserLogin()">Send Magic Link</button>
         </div>
-        <!-- Moderators sign in here too; this is only the fallback if the
-             magic-link email doesn't arrive. See setup-moderator-auth-link.sql. -->
-        <div style="text-align:center;margin-top:0.75rem;">
-            <a href="#" onclick="closeUserLogin();openModPasswordLogin();return false;"
-               style="font-size:0.75rem;color:var(--color-gray-500);">Moderator? Use password instead</a>
-        </div>
+        <!-- Moderators sign in here too; the old password login was retired on
+             2026-12-05. See setup-moderator-auth-link.sql. -->
     </div>
 </div>
 

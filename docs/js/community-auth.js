@@ -612,11 +612,27 @@ async function maybeAutoEnterMod() {
     updateModUI();
 }
 
-// The old password login, kept as a fallback for when the magic-link email
-// isn't arriving. Reached from a small link in the Sign In dialog.
+// The moderator password login was retired on 2026-12-05 (moderator_login is
+// no longer callable). Moderators sign in with the same email link as everyone
+// else; this name is kept so older callers land on that sign-in instead.
 function openModPasswordLogin() {
-    document.getElementById('mod-login-modal').classList.add('open');
-    document.getElementById('mod-username').focus();
+    if (authAccessToken && authEmail()) { enterModFromAuth(); return; }
+    openUserLogin();
+}
+
+// The remote-support Tunnel tool (tools/BirdWatch.Tunnel) has no password to
+// sign in with any more. It takes this moderator session token instead: the
+// same one this page uses, good for 8 hours. Admins only, since only admins can
+// open remote-support sessions.
+async function copyTunnelToken() {
+    const token = getModToken();
+    if (!token || !isAdmin()) { showToast('Enter moderator mode as an admin first'); return; }
+    try {
+        await navigator.clipboard.writeText(token);
+        showToast('Tunnel sign-in token copied. It works for 8 hours; treat it like a password.');
+    } catch (e) {
+        window.prompt('Copy this Tunnel sign-in token (works for 8 hours; treat it like a password):', token);
+    }
 }
 
 // Bridge moderator/admin session into a community user so they
@@ -640,8 +656,8 @@ function updateModUI() {
     // moderator; everyone else never sees moderator controls at all.
     document.getElementById('navbar-login-btn').style.display = (!loggedIn && canEnterModFromAuth()) ? '' : 'none';
     document.getElementById('navbar-logout-btn').style.display = loggedIn ? '' : 'none';
-    // No password involved when moderator mode came from the normal sign-in.
-    document.getElementById('navbar-changepw-btn').style.display = (loggedIn && !viaAuth) ? '' : 'none';
+    // Reused slot: now "Copy Tunnel sign-in token", for admins only.
+    document.getElementById('navbar-changepw-btn').style.display = (loggedIn && admin) ? '' : 'none';
     document.getElementById('navbar-admin-btn').style.display = (loggedIn && admin) ? '' : 'none';
     document.getElementById('navbar-flags-btn').style.display = loggedIn ? '' : 'none';
     document.getElementById('navbar-comments-history-btn').style.display = loggedIn ? '' : 'none';
