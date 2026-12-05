@@ -1,7 +1,7 @@
 // shop-checkout — starts a Stripe Checkout for the shop (licence, bundles, hardware,
 // community / school / home codes). The Stripe replacement for the Gumroad buy links.
 //
-//   POST { items: [{ key, quantity }], promo_code?, return_path?, test? }  →  { url }
+//   POST { items: [{ key, quantity }], promo_code?, return_path?, source?, test? }  →  { url }
 //
 // Everything that decides money is worked out HERE, from our tables, never from the browser:
 //   * prices come from shop_stripe_prices (Stripe price ids made by shop-admin's catalogue
@@ -223,6 +223,11 @@ async function checkout(req: Request, body: any): Promise<Response> {
   const itemsMeta = lines.map(l => `${l.key}:${l.quantity}`).join(',').slice(0, 490);
   const meta: Record<string, string> = { shop: '1', items: itemsMeta };
   if (adminTest) meta.admin_test = adminTest;
+  // Where the buyer came from (js/source-tag.js), for "which places bring customers".
+  // Same cleaning as source-tag.js; informational only, nothing depends on it.
+  const source = typeof body?.source === 'string'
+    ? body.source.trim().toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 40) : '';
+  if (source) meta.source = source;
 
   const params: Record<string, unknown> = {
     mode: 'payment',

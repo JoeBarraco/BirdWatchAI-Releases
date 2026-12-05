@@ -20,7 +20,8 @@
 (function () {
     'use strict';
 
-    var SHOP_STRIPE = 'preview';
+    // 'on' since 2026-12-04 (the flip). Roll back by setting 'preview' and pushing.
+    var SHOP_STRIPE = 'on';
 
     var FUNCTIONS_URL = 'https://lsamggztfizmkyljdgwq.supabase.co/functions/v1';
     var ANON_KEY = 'sb_publishable_-80LQjkx2s82XnURj2DfQQ_d7ARz3js'; // public, same as community-core.js
@@ -64,6 +65,17 @@
         }
     } catch (e) { /* storage blocked: no carried code */ }
 
+    /* Where the visitor came from (tiktok, printables.com, ...), as noted by source-tag.js
+       in localStorage "bwa_src". Sent with the order so Stripe records it, the way the
+       utm_source on a Gumroad link did. Empty when unknown or expired. */
+    function visitSource() {
+        try {
+            var v = JSON.parse(localStorage.getItem('bwa_src') || 'null');
+            if (v && v.source && Date.now() - v.at < 30 * 24 * 60 * 60 * 1000) return String(v.source).slice(0, 40);
+        } catch (e) { /* storage blocked or bad JSON */ }
+        return '';
+    }
+
     function authToken() {
         try { return localStorage.getItem('bwai-auth-token') || ''; } catch (e) { return ''; }
     }
@@ -83,6 +95,7 @@
                 items: items,
                 promo_code: opts.promo || undefined,
                 return_path: opts.returnPath || location.pathname,
+                source: visitSource() || undefined,
                 test: test || undefined
             })
         }).then(function (res) {

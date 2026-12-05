@@ -49,7 +49,7 @@
     <a class="backlink" href="index.html">&larr; Back to BirdWatchAI</a>
 
     <h1>Privacy Policy</h1>
-    <p class="stamp">Bird Brain Solutions LLC &middot; Version 1.1 &middot; 30 November 2026</p>
+    <p class="stamp">Bird Brain Solutions LLC &middot; Version 1.2 &middot; 4 December 2026</p>
 
     <p class="lede">
         This describes what BirdWatchAI collects, what it doesn't, and who else can see it. It is
@@ -73,8 +73,8 @@
         <li><strong>We count visits, but we don't track you.</strong> This website uses GoatCounter,
             a privacy-friendly visit counter that sets no cookies and keeps no personal data. There
             is no Google Analytics, no advertising pixel, no session recording.</li>
-        <li><strong>We never see your payment details.</strong> Purchases go through Gumroad, who
-            are the merchant of record.</li>
+        <li><strong>We never see your payment details.</strong> Payments are processed by Stripe;
+            your card details go to them, not to us.</li>
         <li><strong>We don't sell personal information</strong> to anyone, and never have.</li>
     </ul>
 
@@ -244,16 +244,20 @@
     <h3>Purchases</h3>
 
     <p>
-        Purchases are handled by <strong>Gumroad</strong>, who are the merchant of record. They
-        collect and hold your payment details; <strong>we never see your card number</strong>. Their
-        privacy policy governs what they do with it.
+        Payments are processed by <strong>Stripe</strong>. You enter your card details on Stripe's
+        checkout page and they go to Stripe, not to us; <strong>we never see your card number</strong>.
+        Stripe's privacy policy governs what they do with it. Purchases made before December 2026
+        went through <strong>Gumroad</strong>, who were the merchant of record for those sales.
     </p>
 
     <p>
-        What we receive from Gumroad and keep is your <strong>email address</strong>, your
-        <strong>name</strong> if you gave one, and a record of the licence key we issued you. We keep
-        this so we can reissue a key you have lost and prove a licence is genuine. Where hardware is
-        being shipped, Gumroad collects a delivery address and we use it to send the package.
+        What we receive and keep is your <strong>email address</strong>, your <strong>name</strong>
+        if you gave one, what you bought, and a record of any licence key or code we issued you. We
+        keep this so we can reissue a key you have lost and prove a licence is genuine. Stripe also
+        keeps a customer record in our account (email, name and billing details) so we can send
+        receipts and give refunds. Where hardware is being shipped, Stripe's checkout collects a
+        delivery address and we use it to send the package. Where sales tax applies, Stripe may use
+        your address to work it out.
     </p>
 
     <h3>The weekly digest</h3>
@@ -279,8 +283,8 @@
         We store three things in your browser: your light/dark theme preference; your session token,
         if you sign in, so you stay signed in; and, if you arrived from another site (for example
         TikTok or Printables), that site's name, kept for 30 days. When you click
-        through to buy, we add that site name to the Gumroad link so we know which places bring
-        customers. It is never linked to your name or email by us.
+        through to buy, we record that site name with the order. We look at it only in totals, to
+        see which places bring customers; we don't use it to profile you.
     </p>
 
     <p>
@@ -317,7 +321,8 @@
             <tbody>
                 <tr><td><strong>Supabase</strong></td><td>Hosts the community database, shared photographs and clips, and account sign-in</td></tr>
                 <tr><td><strong>Resend</strong></td><td>Sends our email &mdash; licence keys, sign-in links, the weekly digest</td></tr>
-                <tr><td><strong>Gumroad</strong></td><td>Takes payment and, for hardware, collects a delivery address</td></tr>
+                <tr><td><strong>Stripe</strong></td><td>Takes payment and, for hardware, collects a delivery address</td></tr>
+                <tr><td><strong>Gumroad</strong></td><td>Handled purchases made before December 2026</td></tr>
                 <tr><td><strong>GitHub</strong></td><td>Hosts this website and our release downloads</td></tr>
                 <tr><td><strong>GoatCounter</strong></td><td>Counts visits to this website, without cookies or personal data</td></tr>
             </tbody>
