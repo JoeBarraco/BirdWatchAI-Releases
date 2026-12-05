@@ -13,10 +13,11 @@
 //     checkout tells the buyer it's the continental US only (Stripe can't filter by state);
 //   * a discount code is checked with Stripe here and applied to the session, so the
 //     threshold uses the discounted total. Stripe's own code box stays off.
-//   * every order collects name, email, phone and a full billing (mailing) address, digital
-//     ones too (owner's decision, 2026-12-04): stripe-shop-webhook writes them into each licence
-//     key, and the app shows them on activation, which discourages sharing keys. The buyer is
-//     told so on the checkout page whenever the order includes a licence.
+//   * buyer details (owner's decisions, 2026-12-04): name and email are required on every order.
+//     Anything that ships also requires a phone number and the delivery address. A digital-only
+//     order asks for phone and mailing address as OPTIONAL fields (custom_fields phone /
+//     mailing_address). stripe-shop-webhook signs whatever was given into each licence key and
+//     the app shows it on activation, which discourages sharing keys.
 //
 // Quantity: the page sends it per item (a whole build × N). On a digital-only order Stripe's
 // page also lets the buyer change quantity, since nothing there depends on the total.
@@ -215,7 +216,6 @@ async function checkout(req: Request, body: any): Promise<Response> {
   }
 
   const ships = lines.some(l => l.ships);
-  const hasLicence = lines.some(l => l.licences > 0);
   const subtotal = lines.reduce((s, l) => s + l.unit * l.quantity, 0);
 
   const code = typeof body?.promo_code === 'string' ? body.promo_code.trim() : '';
@@ -244,21 +244,26 @@ async function checkout(req: Request, body: any): Promise<Response> {
       ...(ships ? {} : { adjustable_quantity: { enabled: true, minimum: 1, maximum: maxQ } }),
     })),
     customer_creation: 'always',
-    // Name comes with the billing address; email is always collected by Checkout.
-    billing_address_collection: 'required',
-    phone_number_collection: { enabled: true },
+    // Email is always collected by Checkout; the full name is a required top-level field.
+    name_collection: { individual: { enabled: true, optional: false } },
+    ...(ships ? { phone_number_collection: { enabled: true } } : {
+      custom_fields: [
+        { key: 'phone', type: 'text', optional: true,
+          label: { type: 'custom', custom: 'Phone number (optional)' },
+          text: { maximum_length: 40 } },
+        { key: 'mailing_address', type: 'text', optional: true,
+          label: { type: 'custom', custom: 'Mailing address (optional)' },
+          text: { maximum_length: 255 } },
+      ],
+    }),
     automatic_tax: { enabled: !!cfg.automatic_tax },
     success_url: returnUrl(path, 'success'),
     cancel_url: returnUrl(path, 'cancel'),
     metadata: meta,
     payment_intent_data: { metadata: meta, description: 'BirdWatchAI shop order' },
     ...(discount ? { discounts: [{ promotion_code: discount.id }] } : {}),
-    ...((ships || hasLicence) ? { custom_text: {
-      ...(ships ? { shipping_address: { message:
-        'We ship within the continental US only (the lower 48 states and DC). For Alaska, Hawaii, a US territory or an APO/FPO address, please email support@birdwatchai.com before ordering.' } } : {}),
-      ...(hasLicence ? { submit: { message:
-        'Your licence key is registered to you: the name, email, phone number and mailing address you enter here are stored in the key and shown in BirdWatchAI when it is activated.' } } : {}),
-    } } : {}),
+    ...(ships ? { custom_text: { shipping_address: { message:
+      'We ship within the continental US only (the lower 48 states and DC). For Alaska, Hawaii, a US territory or an APO/FPO address, please email support@birdwatchai.com before ordering.' } } } : {}),
     ...(ships ? {
       shipping_address_collection: { allowed_countries: ['US'] },
       // Stripe can only limit by country, so the lower-48 rule is stated here and checked in

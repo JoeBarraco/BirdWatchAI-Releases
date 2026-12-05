@@ -194,12 +194,19 @@ async function fulfil(sessionId: string, livemode: boolean, trigger: string): Pr
 
   const email = (sess.customer_details?.email ?? sess.customer_email ?? '').trim();
   const shipping = sess.collected_information?.shipping_details ?? sess.shipping_details ?? null;
-  const name = (sess.customer_details?.name ?? shipping?.name ?? '').trim();
-  // Shop checkout requires phone + billing address on every order (2026-12-04). They go into the
-  // licence payload's phone/address fields, which the app shows on activation. The mailing
-  // address is the shipping address when there is one, else the billing address.
-  const phone = (sess.customer_details?.phone ?? '').trim();
-  const mailing = oneLineAddress(shipping?.address ?? sess.customer_details?.address);
+  const custom = (k: string): string =>
+    String((sess.custom_fields ?? []).find((f: any) => f?.key === k)?.text?.value ?? '').trim();
+  // shop-checkout asks for a required full name (name_collection); older sessions fall back to
+  // the card/billing name.
+  const name = (sess.customer_details?.individual_name ?? sess.collected_information?.individual_name
+    ?? sess.customer_details?.name ?? shipping?.name ?? '').trim();
+  // Phone + mailing address go into the licence payload, which the app shows on activation.
+  // Shipped orders: Stripe's phone field and the delivery address (both required). Digital-only
+  // orders: the optional custom fields, else a full billing address if Stripe happened to take one.
+  const phone = (sess.customer_details?.phone ?? '').trim() || custom('phone');
+  const billing = sess.customer_details?.address;
+  const mailing = shipping?.address ? oneLineAddress(shipping.address)
+    : custom('mailing_address') || (billing?.line1 ? oneLineAddress(billing) : '');
 
   // Map every line to a shop item. An unknown line means a price we can't fulfil — stop and
   // shout rather than send a partial order.
