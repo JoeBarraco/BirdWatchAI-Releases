@@ -77,6 +77,12 @@
         let shown = 0, rows = 0;
         for (const li of list.children) {
             if (li.classList.contains('admin-filter-empty')) continue;
+            // A sub-row (a form or a connect box under its row) follows its row's visibility.
+            if (li.classList.contains('admin-subrow')) {
+                const owner = li.previousElementSibling;
+                li.style.display = owner && owner.hidden ? 'none' : '';
+                continue;
+            }
             rows++;
             const hit = !q || li.textContent.toLowerCase().includes(q);
             li.hidden = !hit;
@@ -85,15 +91,62 @@
         let empty = list.querySelector(':scope > .admin-filter-empty');
         if (q && rows && !shown) {
             if (!empty) {
-                empty = document.createElement('li');
-                empty.className = 'admin-filter-empty';
+                if (list.tagName === 'TBODY') {
+                    empty = document.createElement('tr');
+                    empty.className = 'admin-filter-empty';
+                    const td = document.createElement('td');
+                    td.className = 'aa-empty';
+                    td.colSpan = list.closest('table')?.tHead?.rows[0]?.cells.length || 1;
+                    empty.appendChild(td);
+                } else {
+                    empty = document.createElement('li');
+                    empty.className = 'admin-filter-empty';
+                }
                 list.appendChild(empty);
             }
-            empty.textContent = `Nothing matches "${input.value.trim()}".`;
+            (empty.firstElementChild || empty).textContent = `Nothing matches "${input.value.trim()}".`;
         } else if (empty) {
             empty.remove();
         }
     }
+
+    // ── Sorting ─────────────────────────────────────────────
+    // Every table.admin-table sorts by clicking a header with data-sort. A cell's data-v (numbers or
+    // text) is the value to sort on, its text otherwise. A tr.admin-subrow (a form or connect box)
+    // stays under the row before it. Loaders only emit rows; they know nothing about this.
+    modal.addEventListener('click', e => {
+        const th = e.target.closest('table.admin-table th[data-sort]');
+        if (!th) return;
+        const table = th.closest('table');
+        const body = table.tBodies[0];
+        if (!body) return;
+        const col = th.cellIndex;
+        const desc = th.classList.contains('sorted') ? !th.classList.contains('desc') : false;
+        for (const h of table.tHead.rows[0].cells) h.classList.remove('sorted', 'desc');
+        th.classList.add('sorted');
+        if (desc) th.classList.add('desc');
+
+        const groups = [];
+        for (const tr of [...body.rows]) {
+            if (tr.classList.contains('admin-filter-empty')) continue;
+            if (tr.classList.contains('admin-subrow') && groups.length) groups[groups.length - 1].push(tr);
+            else groups.push([tr]);
+        }
+        if (groups.length < 2 || groups.some(g => g[0].cells.length <= col)) return; // "Loading…" etc.
+        const val = g => {
+            const cell = g[0].cells[col];
+            const v = cell.dataset.v ?? cell.textContent.trim().toLowerCase();
+            return v !== '' && !isNaN(v) ? Number(v) : v;
+        };
+        groups.sort((a, b) => {
+            const x = val(a), y = val(b);
+            const c = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y));
+            return desc ? -c : c;
+        });
+        const tail = body.querySelector(':scope > .admin-filter-empty');
+        for (const g of groups) for (const tr of g) body.appendChild(tr);
+        if (tail) body.appendChild(tail);
+    });
 
     for (const input of modal.querySelectorAll('[data-admin-filter]')) {
         input.addEventListener('input', () => applyFilter(input));

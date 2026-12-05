@@ -53,7 +53,7 @@
         const token = typeof getModToken === 'function' && getModToken();
         if (!token || !(typeof isAdmin === 'function' && isAdmin())) { list.innerHTML = ''; return; }
 
-        list.innerHTML = '<li style="color:var(--color-gray-500)">Loading…</li>';
+        list.innerHTML = '<tr><td colspan="9" class="aa-empty">Loading…</td></tr>';
 
         // Wrapped for the same reason as the community roster: an exception
         // must not leave the section on "Loading…", which looks like a hang.
@@ -61,52 +61,34 @@
         try {
             ({ data, error } = await sbRpc('admin_list_user_activity', { p_token: token }, false));
         } catch (err) {
-            list.innerHTML = `<li style="color:#e74c3c">${auEsc(err.message || 'Request failed')}</li>`;
+            list.innerHTML = `<tr><td colspan="9" class="aa-empty aa-error">${auEsc(err.message || 'Request failed')}</td></tr>`;
             return;
         }
         if (error) {
             // Before the SQL is applied the RPC simply does not exist; say
             // that rather than showing PostgREST's schema-cache wording.
             const missing = /could not find the function|does not exist/i.test(error.message || '');
-            list.innerHTML = `<li style="color:#e74c3c">${auEsc(missing
+            list.innerHTML = `<tr><td colspan="9" class="aa-empty aa-error">${auEsc(missing
                 ? 'Not set up yet: apply supabase/setup-admin-user-activity.sql.'
-                : (error.message || 'Failed to load'))}</li>`;
+                : (error.message || 'Failed to load'))}</td></tr>`;
             return;
         }
 
         const users = Array.isArray(data) ? data : [];
         if (!users.length) {
-            list.innerHTML = '<li style="color:var(--color-gray-500)">No accounts yet.</li>';
+            list.innerHTML = '<tr><td colspan="9" class="aa-empty">No accounts yet.</td></tr>';
             return;
         }
 
+        // One row per account (a table since Site admin became a full page). data-v holds the
+        // sortable value for the column headers (community-admin-tabs.js sorts any admin table).
+        const ts = iso => iso ? new Date(iso).getTime() : 0;
         list.innerHTML = users.map(u => {
-            const name = u.display_name ? `${auEsc(u.display_name)} · ${auEsc(u.email)}` : auEsc(u.email);
-
-            // Moderators sign in through their own login, which never moves
-            // last_sign_in_at, so their mod login is shown when it is the
-            // more recent of the two.
-            const signedIn = (u.last_mod_login_at && (!u.last_sign_in_at || u.last_mod_login_at > u.last_sign_in_at))
-                ? `mod login ${auRel(u.last_mod_login_at)}`
-                : `signed in ${auRel(u.last_sign_in_at)}`;
-
-            const when = [
-                `active ${auRel(u.last_activity_at)}`,
-                signedIn,
-                `joined ${new Date(u.joined_at).toLocaleDateString()}`,
-            ].join(' · ');
-
-            const belongs = [
-                u.mod_role ? `${u.mod_role}` : null,
-                (u.communities || []).length
-                    ? (u.communities || []).map(c => `${c.name} (${c.role})`).join(', ')
-                    : 'no community',
-                (u.classrooms || []).length ? `teaches ${(u.classrooms || []).join(', ')}` : null,
-                u.feeder_count
-                    ? `${auCount(u.feeder_count, 'feeder')}, last check-in ${auRel(u.last_feeder_checkin_at)}`
-                    : null,
-            ].filter(Boolean).join(' · ');
-
+            const modNewer = u.last_mod_login_at && (!u.last_sign_in_at || u.last_mod_login_at > u.last_sign_in_at);
+            const signedAt = modNewer ? u.last_mod_login_at : u.last_sign_in_at;
+            const communities = (u.communities || []).map(c =>
+                `${auEsc(c.name)} <span class="aa-dim">(${auEsc(c.role)})</span>`).join('<br>');
+            const classes = (u.classrooms || []).map(auEsc).join(', ');
             const did = [
                 auCount(u.comment_count, 'comment'),
                 auCount(u.reaction_count, 'reaction'),
@@ -116,16 +98,23 @@
                 auCount(u.question_count, 'own question'),
                 auCount(u.life_list_count, 'life-list bird'),
             ].filter(Boolean).join(' · ');
-
+            const didTotal = (u.comment_count || 0) + (u.reaction_count || 0) + (u.flag_count || 0) +
+                (u.follow_count || 0) + (u.feedback_count || 0) + (u.question_count || 0) + (u.life_list_count || 0);
             return `
-                <li>
-                    <div class="mod-user-info">
-                        <strong>${name}</strong>
-                        <span class="admin-user-meta">${auEsc(when)}</span>
-                        <span class="admin-user-meta">${auEsc(belongs)}</span>
-                        ${did ? `<span class="admin-user-meta">${auEsc(did)}</span>` : ''}
-                    </div>
-                </li>`;
+                <tr>
+                    <td data-v="${auEsc((u.display_name || u.email || '').toLowerCase())}">
+                        <span class="aa-cust">${auEsc(u.display_name || '—')}</span>
+                        ${u.mod_role ? ` <span class="aa-pill">${auEsc(u.mod_role)}</span>` : ''}</td>
+                    <td>${auEsc(u.email)}</td>
+                    <td data-v="${ts(u.last_activity_at)}" title="${auEsc(u.last_activity_at ? new Date(u.last_activity_at).toLocaleString() : '')}">${auEsc(auRel(u.last_activity_at))}</td>
+                    <td data-v="${ts(signedAt)}">${auEsc(auRel(signedAt))}${modNewer ? ' <span class="aa-dim">(mod)</span>' : ''}</td>
+                    <td data-v="${ts(u.joined_at)}">${auEsc(new Date(u.joined_at).toLocaleDateString())}</td>
+                    <td class="wrap" data-v="${(u.communities || []).length}">${communities || '<span class="aa-dim">none</span>'}</td>
+                    <td class="wrap" data-v="${(u.classrooms || []).length}">${classes || '<span class="aa-dim">—</span>'}</td>
+                    <td data-v="${u.feeder_count || 0}">${u.feeder_count
+                        ? `${u.feeder_count} <span class="aa-dim">· ${auEsc(auRel(u.last_feeder_checkin_at))}</span>` : '<span class="aa-dim">—</span>'}</td>
+                    <td class="wrap" data-v="${didTotal}">${did ? auEsc(did) : '<span class="aa-dim">—</span>'}</td>
+                </tr>`;
         }).join('');
     }
 })();

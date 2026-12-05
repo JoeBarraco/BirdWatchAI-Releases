@@ -13,7 +13,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="BirdWatchAI">
-    <link rel="stylesheet" href="css/community.css?v=5f4c120a">
+    <link rel="stylesheet" href="css/community.css?v=0cc58f3a">
     <link rel="stylesheet" href="css/admin-activations.css?v=507b5626">
 </head>
 <body>
@@ -729,9 +729,8 @@
         </nav>
         <main class="admin-content">
         <section class="admin-tab-panel" role="tabpanel" data-admin-panel="mods">
-        <ul id="mod-user-list" class="mod-user-list">
-            <li style="color:var(--color-gray-500)">Loading...</li>
-        </ul>
+        <div class="aa-tablewrap"><table class="aa-table admin-table"><thead><tr><th data-sort="email">Email</th><th data-sort="role">Role</th><th data-sort="added">Added</th><th></th></tr></thead>
+            <tbody id="mod-user-list"><tr><td colspan="4" class="aa-empty">Loading…</td></tr></tbody></table></div>
         <h4 style="font-size:0.9rem;margin-bottom:0.5rem;color:var(--color-gray-900);">Add New User</h4>
         <p style="font-size:0.8rem;color:var(--color-gray-500);margin-bottom:0.5rem;">They just sign in with this email like any other user and get moderator tools automatically. (A backup password is also emailed to them.)</p>
         <div class="mod-add-form">
@@ -777,9 +776,8 @@
         </p>
         <input type="search" class="admin-filter" data-admin-filter="community-admin-list"
                placeholder="Filter by name, code or owner" aria-label="Filter communities">
-        <ul id="community-admin-list" class="mod-user-list">
-            <li style="color:var(--color-gray-500)">Loading…</li>
-        </ul>
+        <div class="aa-tablewrap"><table class="aa-table admin-table"><thead><tr><th data-sort="name">Community</th><th data-sort="vis">Visibility</th><th data-sort="plan">Plan</th><th data-sort="feeders">Feeders</th><th data-sort="members">Members</th><th data-sort="code">Code</th><th data-sort="owner">Owner</th><th></th></tr></thead>
+            <tbody id="community-admin-list"><tr><td colspan="8" class="aa-empty">Loading…</td></tr></tbody></table></div>
 
         </section>
 
@@ -792,9 +790,8 @@
         </p>
         <input type="search" class="admin-filter" data-admin-filter="admin-user-activity-list"
                placeholder="Filter by name or email" aria-label="Filter users">
-        <ul id="admin-user-activity-list" class="mod-user-list">
-            <li style="color:var(--color-gray-500)">Loading…</li>
-        </ul>
+        <div class="aa-tablewrap"><table class="aa-table admin-table"><thead><tr><th data-sort="name">Name</th><th data-sort="email">Email</th><th data-sort="active">Active</th><th data-sort="signin">Signed in</th><th data-sort="joined">Joined</th><th data-sort="belongs">Communities</th><th data-sort="classes">Classrooms</th><th data-sort="feeders">Feeders</th><th data-sort="did">Activity</th></tr></thead>
+            <tbody id="admin-user-activity-list"><tr><td colspan="9" class="aa-empty">Loading…</td></tr></tbody></table></div>
 
         </section>
 
@@ -807,9 +804,8 @@
         <div id="admin-plans-head" style="margin-bottom:0.5rem;"></div>
         <input type="search" class="admin-filter" data-admin-filter="admin-plans-list"
                placeholder="Filter by feeder or owner" aria-label="Filter feeders">
-        <ul id="admin-plans-list" class="mod-user-list">
-            <li style="color:var(--color-gray-500)">Loading…</li>
-        </ul>
+        <div class="aa-tablewrap"><table class="aa-table admin-table"><thead><tr><th data-sort="feeder">Feeder</th><th data-sort="plan">Plan</th><th data-sort="ends">Ends</th><th data-sort="source">Source</th><th data-sort="vis">Visibility</th><th data-sort="owner">Owner</th><th data-sort="kept">Kept</th><th data-sort="last">Last sighting</th><th data-sort="note">Note</th><th></th></tr></thead>
+            <tbody id="admin-plans-list"><tr><td colspan="10" class="aa-empty">Loading…</td></tr></tbody></table></div>
         </section>
 
         <section class="admin-tab-panel" role="tabpanel" data-admin-panel="remote">
@@ -819,9 +815,8 @@
             shows on the feeder's dashboard while it's open, and every session is logged. Close it here
             when you're done (it also expires on its own).
         </p>
-        <ul id="remote-support-list" class="mod-user-list">
-            <li style="color:var(--color-gray-500)">Loading…</li>
-        </ul>
+        <div class="aa-tablewrap"><table class="aa-table admin-table"><thead><tr><th data-sort="feeder">Feeder</th><th data-sort="status">Status</th><th data-sort="id">Feeder id</th><th data-sort="version">Version</th><th data-sort="seen">Last seen</th><th></th></tr></thead>
+            <tbody id="remote-support-list"><tr><td colspan="6" class="aa-empty">Loading…</td></tr></tbody></table></div>
         </section>
 
         <section class="admin-tab-panel" role="tabpanel" data-admin-panel="activations">
@@ -1535,22 +1530,22 @@
 <!-- Canvas re-burn of the photo's caption strip, used by the moderator edit
      modal. Must load before community-auth.js, which calls into window.bwOverlay. -->
 <script src="js/community-overlay.js?v=81687514"></script>
-<script src="js/community-auth.js?v=0a340879"></script>
+<script src="js/community-auth.js?v=69e38d16"></script>
 <script src="js/community-navbar.js?v=c6f0216c"></script>
-<script src="js/community-admin-tabs.js?v=e717871e"></script>
+<script src="js/community-admin-tabs.js?v=23a574b0"></script>
 <script src="js/community-my-feeders.js?v=1b00e314"></script>
 <script src="js/community-plans.js?v=0d41bd15"></script>
-<script src="js/community-remote.js?v=748a95c8"></script>
+<script src="js/community-remote.js?v=fd43a4c1"></script>
 <script src="js/admin-activations.js?v=83a2a9d7"></script>
-<script src="js/community-admin-users.js?v=12db5ee3"></script>
-<script src="js/community-admin-plans.js?v=974bb4e5"></script>
+<script src="js/community-admin-users.js?v=ea35b57d"></script>
+<script src="js/community-admin-plans.js?v=e75e77e1"></script>
 <!-- ?v=5: the panel gained the tier picker, the redeem form and the bulk
      roster paste. Markup,
      script and stylesheet all have to land together — new HTML against a cached
      script renders buttons wired to functions that don't exist, and against a
      cached stylesheet renders the tier rows as bare links. css/community.css is
      pinned to v=7 for the same reason. -->
-<script src="js/community-communities.js?v=6a2a64d3"></script>
+<script src="js/community-communities.js?v=e29222f3"></script>
 <!-- QR for the classroom lobby's join code. Same-origin on purpose: the
      lobby is the screen that must work when a lesson starts, and a CDN
      blocked by school wifi at that moment ends the lesson.

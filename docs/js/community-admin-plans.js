@@ -29,13 +29,13 @@
         if (!list) return;
         const token = typeof getModToken === 'function' && getModToken();
         if (!token || !(typeof isAdmin === 'function' && isAdmin())) { list.innerHTML = ''; return; }
-        list.innerHTML = '<li style="color:var(--color-gray-500)">Loading…</li>';
+        list.innerHTML = '<tr><td colspan="10" class="aa-empty">Loading…</td></tr>';
         let data, error;
         try {
             ({ data, error } = await sbRpc('admin_list_feeder_plans', { p_token: token }, false));
         } catch (err) { error = err; }
         if (error) {
-            list.innerHTML = `<li style="color:#e74c3c">${e(error.message || 'Failed to load')}</li>`;
+            list.innerHTML = `<tr><td colspan="10" class="aa-empty aa-error">${e(error.message || 'Failed to load')}</td></tr>`;
             return;
         }
         state = data || { feeders: [] };
@@ -61,46 +61,47 @@
             }).catch(() => {});
         }
         const rows = state.feeders || [];
-        if (!rows.length) { list.innerHTML = '<li style="color:var(--color-gray-500)">No feeders.</li>'; return; }
+        if (!rows.length) { list.innerHTML = '<tr><td colspan="10" class="aa-empty">No feeders.</td></tr>'; return; }
+        // One row per feeder; the Set plan form opens in a row underneath (tr.admin-subrow, kept with
+        // its feeder when the table is sorted).
+        const ts = iso => iso ? new Date(iso).getTime() : 0;
+        const rank = { free: 0, plus: 1, pro: 2 };
         list.innerHTML = rows.map(f => {
             const isPinned = !!pinned && f.feeder_id === pinned.feeder_id;
             const eff = f.effective_tier || 'free';
-            const source = f.subscription_id ? 'paid (Stripe)'
+            const source = f.subscription_id ? 'Stripe (paid)'
                 : f.granted_by && f.granted_by !== 'stripe' ? `set by ${f.granted_by}` : '';
-            const until = f.storage_renews_at
-                ? (new Date(f.storage_renews_at) > new Date() ? `until ${day(f.storage_renews_at)}` : `ended ${day(f.storage_renews_at)}`)
+            const future = f.storage_renews_at && new Date(f.storage_renews_at) > new Date();
+            const ends = f.storage_renews_at
+                ? (future ? day(f.storage_renews_at) : `ended ${day(f.storage_renews_at)}`)
                 : (eff !== 'free' ? 'no end date' : '');
-            const meta = [
-                f.is_public ? 'public' : 'private',
-                f.owners ? `owner ${f.owners}` : 'unclaimed',
-                f.kept ? `${f.kept} kept` : null,
-                f.last_detection_at ? `last sighting ${day(f.last_detection_at)}` : null,
-            ].filter(Boolean).join(' · ');
+            const feature = isPinned
+                ? `<button type="button" class="aa-btn small aa-on" onclick="adminPlansUnpin()" title="Featured${pin.until ? ` until ${day(pin.until)}` : ' until you unpin it'}. Click to unpin.">🌟 Featured · Unpin</button>`
+                : f.is_public ? `<button type="button" class="aa-btn small" onclick="adminPlansPin('${e(f.feeder_id)}')">🌟 Feature</button>` : '';
             return `
-            <li class="ap-row" data-feeder="${e(f.feeder_id)}"${isPinned ? ' style="border-left:4px solid #2e7d32;padding-left:0.5rem;"' : ''}>
-                <div class="ap-head">
-                    <span><strong>${e(f.display_name || 'Feeder')}</strong>
-                        <span class="mf-plan mf-plan-${e(eff)}"> ${e(NAMES[eff] || eff)}</span>
-                        <span class="ap-meta">${e([until, source].filter(Boolean).join(' · '))}</span></span>
-                    <span>
-                        ${isPinned
-                            ? `<button type="button" class="classroom-btn" style="background:#2e7d32;color:#fff;border-color:#2e7d32;" onclick="adminPlansUnpin()" title="Featured${pin.until ? ` until ${day(pin.until)}` : ' until you unpin it'}. Click to unpin.">🌟 Featured · Unpin</button>`
-                            : f.is_public ? `<button type="button" class="classroom-btn" onclick="adminPlansPin('${e(f.feeder_id)}')">🌟 Feature</button>` : ''}
-                        <button type="button" class="classroom-btn" onclick="adminPlansEdit('${e(f.feeder_id)}')">Set plan</button>
-                    </span>
-                </div>
-                <div class="ap-meta">${e(meta)}${f.note ? ` · note: ${e(f.note)}` : ''}</div>
-                <div class="ap-form" hidden></div>
-            </li>`;
+            <tr class="plan-row${isPinned ? ' aa-pinned' : ''}" data-feeder="${e(f.feeder_id)}">
+                <td data-v="${e((f.display_name || '').toLowerCase())}" class="wrap"><span class="aa-cust">${e(f.display_name || 'Feeder')}</span></td>
+                <td data-v="${rank[eff] ?? 0}"><span class="mf-plan mf-plan-${e(eff)}">${e(NAMES[eff] || eff)}</span></td>
+                <td data-v="${f.storage_renews_at ? ts(f.storage_renews_at) : (eff !== 'free' ? 9e15 : 0)}">${e(ends) || '<span class="aa-dim">—</span>'}</td>
+                <td class="wrap">${e(source) || '<span class="aa-dim">—</span>'}</td>
+                <td>${f.is_public ? 'public' : '<span class="aa-dim">private</span>'}</td>
+                <td class="wrap">${f.owners ? e(f.owners) : '<span class="aa-dim">unclaimed</span>'}</td>
+                <td data-v="${f.kept || 0}">${f.kept || '<span class="aa-dim">—</span>'}</td>
+                <td data-v="${ts(f.last_detection_at)}">${f.last_detection_at ? day(f.last_detection_at) : '<span class="aa-dim">—</span>'}</td>
+                <td class="wrap aa-note-cell">${f.note ? e(f.note) : ''}</td>
+                <td class="aa-actions">${feature}
+                    <button type="button" class="aa-btn small" onclick="adminPlansEdit('${e(f.feeder_id)}')">Set plan</button></td>
+            </tr>
+            <tr class="admin-subrow" data-form-for="${e(f.feeder_id)}" hidden><td colspan="10"><div class="ap-form"></div></td></tr>`;
         }).join('');
     }
 
     window.adminPlansEdit = function (feederId) {
         const f = state?.feeders?.find(x => x.feeder_id === feederId);
-        const li = document.querySelector(`#admin-plans-list li[data-feeder="${feederId}"]`);
-        if (!f || !li) return;
-        const form = li.querySelector('.ap-form');
-        if (!form.hidden) { form.hidden = true; return; }
+        const sub = document.querySelector(`#admin-plans-list tr[data-form-for="${CSS.escape(feederId)}"]`);
+        if (!f || !sub) return;
+        const form = sub.querySelector('.ap-form');
+        if (!sub.hidden) { sub.hidden = true; return; }
         const date = f.storage_renews_at ? f.storage_renews_at.slice(0, 10) : '';
         form.innerHTML = `
             <select aria-label="Plan">
@@ -110,7 +111,7 @@
             <input type="text" placeholder="Note (why)" value="${e(f.granted_by === 'stripe' ? '' : f.note || '')}" aria-label="Note">
             <button type="button" class="classroom-btn-primary">Save</button>
             ${f.subscription_id ? '<span class="ap-meta">⚠ Paid via Stripe: the next Stripe update will overwrite this.</span>' : ''}`;
-        form.hidden = false;
+        sub.hidden = false;
         form.querySelector('button').onclick = async (ev) => {
             const btn = ev.currentTarget;
             const tier = form.querySelector('select').value;

@@ -1640,7 +1640,7 @@ async function refreshCommunityAdminList() {
     const token = getModToken();
     if (!token) { list.innerHTML = ''; return; }
 
-    list.innerHTML = '<li style="color:var(--color-gray-500)">Loading…</li>';
+    list.innerHTML = '<tr><td colspan="8" class="aa-empty">Loading…</td></tr>';
 
     // Everything below is wrapped: an exception here used to leave the section
     // sitting on "Loading…" forever, which is indistinguishable from a hung
@@ -1650,57 +1650,46 @@ async function refreshCommunityAdminList() {
         ({ data, error } = await sbRpc('community_admin_list',
             { p_token: token }, false));
     } catch (err) {
-        list.innerHTML = `<li style="color:#e74c3c">${esc(err.message || 'Request failed')}</li>`;
+        list.innerHTML = `<tr><td colspan="8" class="aa-empty aa-error">${esc(err.message || 'Request failed')}</td></tr>`;
         return;
     }
 
     if (error) {
-        list.innerHTML = `<li style="color:#e74c3c">${esc(error.message || 'Failed to load')}</li>`;
+        list.innerHTML = `<tr><td colspan="8" class="aa-empty aa-error">${esc(error.message || 'Failed to load')}</td></tr>`;
         return;
     }
     if (!Array.isArray(data) || !data.length) {
-        list.innerHTML = '<li style="color:var(--color-gray-500)">No communities yet.</li>';
+        list.innerHTML = '<tr><td colspan="8" class="aa-empty">No communities yet.</td></tr>';
         return;
     }
 
+    // One row per community (Site admin is a full page with tables now).
     list.innerHTML = data.map(c => {
         // Approved out of the tier's allowance, not the raw row count — the raw
         // count includes pending and rejected and so disagreed with the cap.
         // Falls back to the old field when the DB predates the extended RPC.
         const used  = c.approved_count ?? c.feeder_count ?? 0;
         const limit = c.feeder_limit;
-        const feeders = limit
-            ? `${used}/${limit} feeders`
-            : `${used} feeder${used === 1 ? '' : 's'}`;
-        const pending = c.pending_count ? ` (+${c.pending_count} pending)` : '';
-
-        const bits = [
-            c.visibility === 'private' ? '🔒 private' : '🌐 public',
-            c.tier ? `${c.tier} plan` : null,
-            feeders + pending,
-            `${c.member_count} member${c.member_count === 1 ? '' : 's'}`,
-            `code ${c.slug}`,
-            // The thing support requests actually need: who to reply to.
-            c.owner_email ? `owner ${c.owner_email}` : 'no owner',
-        ].filter(Boolean);
-        const meta = bits.join(' · ');
+        const pending = c.pending_count ? ` <span class="aa-dim">(+${c.pending_count} pending)</span>` : '';
 
         // Delete is offered ONLY for an empty community, and never for the
         // built-in public feed. The server enforces both; this keeps a button
         // that is guaranteed to fail off the screen.
         const action = (c.slug !== 'public' && (c.feeder_count ?? 0) === 0)
-            ? `<button class="mod-remove-btn" onclick="deleteCommunityAsAdmin('${esc(c.id)}','${escJs(c.name)}')">Delete</button>`
-            : `<span style="font-size:0.75rem;color:var(--color-gray-500);">${
-                   c.slug === 'public' ? 'built-in' : 'has feeders'}</span>`;
+            ? `<button class="aa-btn small danger" onclick="deleteCommunityAsAdmin('${esc(c.id)}','${escJs(c.name)}')">Delete</button>`
+            : `<span class="aa-dim">${c.slug === 'public' ? 'built-in' : 'has feeders'}</span>`;
 
         return `
-            <li>
-                <div class="mod-user-info">
-                    <strong>${esc(c.name)}</strong>
-                    <span style="font-size:0.75rem;color:var(--color-gray-500);">${esc(meta)}</span>
-                </div>
-                <span>${action}</span>
-            </li>`;
+            <tr>
+                <td class="wrap" data-v="${esc(String(c.name || '').toLowerCase())}"><span class="aa-cust">${esc(c.name)}</span></td>
+                <td>${c.visibility === 'private' ? '🔒 private' : '🌐 public'}</td>
+                <td>${c.tier ? esc(c.tier) : '<span class="aa-dim">—</span>'}</td>
+                <td data-v="${used}">${limit ? `${used} / ${limit}` : used}${pending}</td>
+                <td data-v="${c.member_count || 0}">${c.member_count || 0}</td>
+                <td><span class="aa-mono">${esc(c.slug)}</span></td>
+                <td class="wrap">${c.owner_email ? esc(c.owner_email) : '<span class="aa-dim">no owner</span>'}</td>
+                <td class="aa-actions">${action}</td>
+            </tr>`;
     }).join('');
 }
 

@@ -790,23 +790,23 @@ async function refreshModUserList() {
         }
         const users = await res.json();
         if (!users || !users.length) {
-            list.innerHTML = '<li style="color:var(--color-gray-500)">No moderators found.</li>';
+            list.innerHTML = '<tr><td colspan="4" class="aa-empty">No moderators found.</td></tr>';
             return;
         }
+        // One row per moderator (Site admin is a full page with tables now).
         list.innerHTML = users.map(u => `
-            <li>
-                <div class="mod-user-info">
-                    <strong>${esc(u.email)}</strong>
-                    <span class="mod-role-tag ${u.role}">${u.role}</span>
-                </div>
-                ${u.email !== selfEmail
-                    ? `<button class="mod-remove-btn" onclick="doAdminRemoveUser('${u.id}', '${esc(u.email)}')">Remove</button>`
-                    : '<span style="font-size:0.75rem;color:var(--color-gray-500);">you</span>'}
-            </li>
+            <tr>
+                <td data-v="${esc(String(u.email).toLowerCase())}"><span class="aa-cust">${esc(u.email)}</span></td>
+                <td data-v="${u.role === 'admin' ? 0 : 1}"><span class="mod-role-tag ${esc(u.role)}">${esc(u.role)}</span></td>
+                <td data-v="${u.created_at ? new Date(u.created_at).getTime() : 0}">${u.created_at ? new Date(u.created_at).toLocaleDateString() : ''}</td>
+                <td class="aa-actions">${u.email !== selfEmail
+                    ? `<button class="aa-btn small danger" onclick="doAdminRemoveUser('${u.id}', '${esc(u.email)}')">Remove</button>`
+                    : '<span class="aa-dim">you</span>'}</td>
+            </tr>
         `).join('');
     } catch (err) {
         if (handleModSessionError(err)) return;
-        list.innerHTML = `<li style="color:#e74c3c">Error: ${esc(err.message)}</li>`;
+        list.innerHTML = `<tr><td colspan="4" class="aa-empty aa-error">Error: ${esc(err.message)}</td></tr>`;
     }
 }
 

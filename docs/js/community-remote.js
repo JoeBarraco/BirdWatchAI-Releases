@@ -47,15 +47,15 @@
         const token = getModToken && getModToken();
         if (!token || !(typeof isAdmin === 'function' && isAdmin())) { list.innerHTML = ''; return; }
 
-        list.innerHTML = '<li style="color:var(--color-gray-500)">Loading…</li>';
+        list.innerHTML = '<tr><td colspan="6" class="aa-empty">Loading…</td></tr>';
         const { data, error } = await sbRpc('remote_support_list', { p_token: token }, false);
         if (error) {
-            list.innerHTML = `<li style="color:#e74c3c">Error: ${rsEsc(error.message || error.hint || 'failed to load')}</li>`;
+            list.innerHTML = `<tr><td colspan="6" class="aa-empty aa-error">Error: ${rsEsc(error.message || error.hint || 'failed to load')}</td></tr>`;
             return;
         }
         const feeders = Array.isArray(data) ? data : [];
         if (!feeders.length) {
-            list.innerHTML = '<li style="color:var(--color-gray-500)">No feeders are accepting remote support right now. A feeder must be online with remote support on (it checks in every 20 s).</li>';
+            list.innerHTML = '<tr><td colspan="6" class="aa-empty">No feeders are accepting remote support right now. A feeder must be online with remote support on (it checks in every 20 s).</td></tr>';
             return;
         }
 
@@ -69,26 +69,28 @@
                 ? `<span class="mod-role-tag admin">session open → ${rsTime(f.session_until)}</span>`
                 : reachable
                     ? `<span class="mod-role-tag moderator">reachable</span>`
-                    : `<span class="mod-role-tag" style="opacity:.6">last seen ${rsRel(f.last_poll_at)}</span>`;
+                    : `<span class="mod-role-tag" style="opacity:.6">offline</span>`;
 
             const actions = open
-                ? `<button class="mod-remove-btn" style="background:#2eaa4f;color:#fff" onclick="rsGetScript('${fid}','${name}')">Connect</button>
-                   <button class="mod-remove-btn" onclick="rsCloseSession('${rsEsc(f.session_id)}','${name}')">Close</button>`
+                ? `<button class="aa-btn small aa-on" onclick="rsGetScript('${fid}','${name}')">Connect</button>
+                   <button class="aa-btn small" onclick="rsCloseSession('${rsEsc(f.session_id)}','${name}')">Close</button>`
                 : reachable
-                    ? `<button class="mod-remove-btn" style="background:#2eaa4f;color:#fff" onclick="rsOpenSession('${fid}','${name}')">Open &amp; connect</button>`
+                    ? `<button class="aa-btn small aa-on" onclick="rsOpenSession('${fid}','${name}')">Open &amp; connect</button>`
                     : '';
 
+            const seen = f.last_poll_at ? new Date(f.last_poll_at).getTime() : 0;
             return `
-                <li data-rs-feeder="${fid}" style="display:grid;grid-template-columns:1fr auto;align-items:center;gap:.35rem .75rem">
-                    <div style="min-width:0">
-                        <div style="font-weight:600">${name}</div>
-                        <div style="font-size:.72rem;color:var(--color-gray-500);display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;margin-top:.15rem">
-                            ${status}<span>id ${rsEsc(String(f.feeder_id).slice(0,8))} · v${ver} · seen ${rsRel(f.last_poll_at)}</span>
-                        </div>
-                    </div>
-                    <div style="display:flex;gap:.4rem;justify-self:end">${actions}</div>
-                    <div class="rs-connect" data-rs-connect="${fid}" style="grid-column:1 / -1;display:none;margin-top:.5rem"></div>
-                </li>`;
+                <tr data-rs-feeder="${fid}">
+                    <td data-v="${name.toLowerCase()}"><span class="aa-cust">${name}</span></td>
+                    <td data-v="${open ? 0 : reachable ? 1 : 2}">${status}</td>
+                    <td><span class="aa-mono">${rsEsc(String(f.feeder_id).slice(0, 8))}</span></td>
+                    <td>v${ver}</td>
+                    <td data-v="${seen}">${rsRel(f.last_poll_at)}</td>
+                    <td class="aa-actions">${actions}</td>
+                </tr>
+                <tr class="admin-subrow"><td colspan="6" style="padding:0">
+                    <div class="rs-connect" data-rs-connect="${fid}" style="display:none;margin:.25rem .5rem .75rem"></div>
+                </td></tr>`;
         }).join('');
     }
 

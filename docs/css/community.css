@@ -7407,7 +7407,7 @@ body.ch-home #classroom-panel-brand .classroom-stage-school { display: none; }
 .ap-meta { font-size: 0.78rem; color: var(--color-gray-500); }
 .ap-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; }
 .ap-form select, .ap-form input { font: inherit; font-size: 0.8rem; padding: 4px 6px; }
-.ap-form input[type="text"] { flex: 1 1 160px; }
+.ap-form input[type="text"] { flex: 1 1 160px; max-width: 420px; }
 
 
 /* ── Site admin as a full page ────────────────────────────────────────────
@@ -7449,8 +7449,24 @@ body:has(#mod-admin-modal.open) { overflow: hidden; }
 #mod-admin-modal .admin-tabs [role="tab"]:hover { background: var(--color-gray-100); border-color: transparent; }
 #mod-admin-modal .admin-tabs [role="tab"].active { background: var(--color-primary); color: #fff; }
 #mod-admin-modal .admin-content { overflow-y: auto; padding: 1.25rem 1.5rem 3rem; background: var(--bg-page); }
-#mod-admin-modal .admin-content > .admin-tab-panel { max-width: 860px; }
-#mod-admin-modal .admin-content > .admin-tab-panel[data-admin-panel="activations"] { max-width: none; }
+/* Panels use the full width for their tables; text and forms stay a readable width. */
+#mod-admin-modal .admin-tab-panel > p,
+#mod-admin-modal .admin-tab-panel > h4,
+#mod-admin-modal .mod-add-form,
+#mod-admin-modal .admin-filter,
+#mod-admin-modal #admin-plans-head { max-width: 900px; }
+#mod-admin-modal .admin-tab-panel > .aa-tablewrap { margin-bottom: 1.25rem; }
+#mod-admin-modal .admin-table th { white-space: nowrap; }
+#mod-admin-modal .admin-table td.wrap { white-space: normal; min-width: 8rem; max-width: 22rem; }
+#mod-admin-modal .admin-table td.aa-note-cell { font-size: 0.8rem; color: var(--color-gray-500); min-width: 12rem; }
+#mod-admin-modal .admin-table td.aa-actions { text-align: right; }
+#mod-admin-modal .admin-table td.aa-actions .aa-btn + .aa-btn { margin-left: 0.3rem; }
+#mod-admin-modal .admin-table td.aa-error { color: #e74c3c; }
+#mod-admin-modal .admin-table tr.aa-pinned td:first-child { box-shadow: inset 4px 0 0 #2e7d32; }
+#mod-admin-modal .admin-table tr.admin-subrow td { border-top: 0; background: var(--color-gray-100); }
+#mod-admin-modal .admin-table tr.admin-subrow:not([hidden]) td:empty { padding: 0; }
+#mod-admin-modal .admin-table .ap-form { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.4rem 0; }
+#mod-admin-modal .aa-btn.aa-on { background: #2e7d32; border-color: #2e7d32; color: #fff; }
 @media (max-width: 760px) {
     #mod-admin-modal .admin-page { grid-template-columns: 1fr; grid-template-rows: auto auto minmax(0, 1fr); }
     #mod-admin-modal .admin-tabs {
