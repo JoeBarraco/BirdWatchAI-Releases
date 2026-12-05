@@ -104,7 +104,9 @@ for (const rel of HTML_FILES) {
     const htmlDir = path.dirname(htmlPath);
 
     const updated = original.replace(ASSET_REF, (full, pre, assetPath, query, post) => {
-        const assetFile = path.join(htmlDir, assetPath);
+        // A root-absolute reference ("/js/x.js") is relative to the site root, not to
+        // the page's own folder: docs/*.html load /js/source-tag.js that way.
+        const assetFile = path.join(assetPath.startsWith('/') ? repoRoot : htmlDir, assetPath);
         if (!fs.existsSync(assetFile)) {
             console.warn(`  MISSING ${rel} -> ${assetPath}`);
             missing++;
