@@ -8,6 +8,7 @@
 //              'checkin'  — report an activation that already happened (legacy = true for
 //                           installs activated before reporting existed; never refused)
 //              'release'  — the key was deactivated on this machine; frees its slot
+//              'refresh'  — an already-registered install reporting a new app version; never refused
 //   → 200 { ok, status: 'active'|'released'|'refused', reason?: 'limit'|'revoked' }
 //     400 bad request, 401 key signature invalid, 500 database error
 //
@@ -27,7 +28,7 @@ const PUBLIC_MODULUS_B64 =
 const PUBLIC_EXPONENT_B64 = "AQAB";
 
 const MACHINE_RE = /^[0-9A-Fa-f]{64}$/;
-const MODES = new Set(["activate", "checkin", "release"]);
+const MODES = new Set(["activate", "checkin", "release", "refresh"]);
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -62,7 +63,9 @@ async function getPublicKey(): Promise<CryptoKey> {
 }
 
 /** Verify the key and return its licenseId, or null when the signature or payload is bad. */
-async function licenseIdFromKey(key: string): Promise<{ id: string; expired: boolean } | null> {
+async function licenseIdFromKey(
+  key: string,
+): Promise<{ id: string; expired: boolean; name: string | null; email: string | null } | null> {
   const parts = key.trim().split("|");
   if (parts.length !== 2) return null;
   let payload: Uint8Array, sig: Uint8Array;
@@ -80,7 +83,10 @@ async function licenseIdFromKey(key: string): Promise<{ id: string; expired: boo
     if (!id) return null;
     const exp = info.expirationDate ?? info.ExpirationDate;
     const expired = !!exp && Date.parse(exp) < Date.now();
-    return { id, expired };
+    // The buyer named in the signed key, so keys minted outside the shop still show who owns them.
+    const name = clip(info.customerName ?? info.CustomerName, 200);
+    const email = clip(info.email ?? info.Email, 200);
+    return { id, expired, name, email };
   } catch {
     return null;
   }
@@ -104,7 +110,7 @@ Deno.serve(async (req) => {
   const mode = typeof body.mode === "string" ? body.mode : "";
   if (!key || key.length > 4096) return json({ error: "key required" }, 400);
   if (!MACHINE_RE.test(machine)) return json({ error: "machine must be 64 hex characters" }, 400);
-  if (!MODES.has(mode)) return json({ error: "mode must be activate, checkin or release" }, 400);
+  if (!MODES.has(mode)) return json({ error: "mode must be activate, checkin, release or refresh" }, 400);
 
   const lic = await licenseIdFromKey(key);
   if (!lic) return json({ error: "invalid license key" }, 401);
@@ -123,6 +129,8 @@ Deno.serve(async (req) => {
       p_legacy: body.legacy === true,
       p_app_version: clip(body.version, 40),
       p_platform: clip(body.platform, 40),
+      p_customer_name: lic.name,
+      p_customer_email: lic.email,
     }),
   });
   if (!res.ok) {

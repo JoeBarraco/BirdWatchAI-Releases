@@ -131,10 +131,11 @@
     function rowHtml(r) {
         const who = r.customer
             ? `<span class="aa-cust">${esc(r.customer)}</span>`
-            : `<span class="aa-cust aa-dim">${r.inTable ? '(no name)' : '(offline key)'}</span>`;
+            : `<span class="aa-cust aa-dim" title="${r.inTable ? '' : 'Key made outside the shop; its name arrives when the feeder next updates'}">${r.inTable ? '(no name)' : '(name pending)'}</span>`;
         const email = r.email ? `<span class="aa-sub">${esc(r.email)}</span>` : '';
 
         const tags = [
+            !r.inTable ? '<span class="aa-pill" title="Made with LicenseKeyTool, not sold through the shop">beta</span>' : '',
             r.isTest ? '<span class="aa-pill">test</span>' : '',
             r.revoked ? '<span class="aa-pill revoked">revoked</span>' : '',
         ].join('');
