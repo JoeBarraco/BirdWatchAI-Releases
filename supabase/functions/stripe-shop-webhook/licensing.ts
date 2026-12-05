@@ -10,6 +10,8 @@
 //   * emailLicenses() sends several keys in one email when an order has more than one licence.
 //     With exactly one key the email is word for word the Gumroad one.
 //   * Every email function returns whether Resend accepted it, so the webhook can retry.
+//   * emailLicenses() takes the shop's order number ("BW-1001") and prints it under the
+//     thank-you line. Gumroad's email has no such line.
 //   * Config (PEM, Resend key, senders) is read here from the same secret names.
 
 const LICENSE_PRIVATE_KEY_PEM = Deno.env.get('LICENSE_PRIVATE_KEY_PEM') ?? '';
@@ -160,6 +162,7 @@ export async function sendAdminEmail(to: string, subject: string, text: string):
  */
 export async function emailLicenses(
   to: string, customerName: string, keys: { licenseId: string; licenseKey: string }[],
+  orderNumber = '',
 ): Promise<boolean> {
   if (keys.length === 0) return true;
   const one = keys.length === 1;
@@ -183,7 +186,9 @@ ${k.licenseKey}`).join('\n\n----------------------------------------\n\n');
 `Hi ${customerName || 'there'},
 
 Thank you for purchasing BirdWatch AI!
-
+${orderNumber ? `
+Order number: ${orderNumber}
+` : ''}
 ${keyBlock}
 
 To activate the Windows app: open BirdWatch AI, go to Help -> Enter License

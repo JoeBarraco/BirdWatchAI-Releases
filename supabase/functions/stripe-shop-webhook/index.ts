@@ -16,6 +16,11 @@
 //    (for up to 3 days), and emails the admin. Retries are safe because of the point above.
 //  * Licence keys are minted exactly as Gumroad's are (licensing.ts is a verbatim copy):
 //    same RSA key, same BASE64(JSON)|BASE64(sig) format, same payload fields. Ids are BWP-.
+//  * Every paid order gets a short running order number, "BW-1001" (shop_sessions.order_number,
+//    setup-shop-order-numbers.sql). That is the orderReference signed into its licence keys and
+//    stored on its keys and codes, and what the buyer's licence email and the admin's emails
+//    quote. The Stripe session id stays in stripe_session_id for looking the order up. Orders
+//    before 2026-12-05 carry "stripe:<session id>" in their keys instead.
 //  * Refunds and disputes revoke nothing (owner's decision, 2026-12-03); they email the admin
 //    with the order's keys and codes so it can be done by hand if wanted.
 //
@@ -275,6 +280,12 @@ will mint and email everything. Or resend the event from the Stripe dashboard.
   const { data: ledger } = await supabase.from('shop_sessions')
     .select('fulfilled_at, buyer_emailed_at, admin_notified_at').eq('session_id', sessionId).maybeSingle();
 
+  // The order number: assigned once, the first time the ledger row exists, and returned
+  // unchanged on every retry. Without one nothing is minted (500, Stripe retries).
+  const { data: orderNo, error: orderErr } = await supabase.rpc('shop_assign_order_number', { p_session_id: sessionId });
+  if (orderErr || orderNo == null) throw new Error(`order number: ${orderErr?.message ?? 'none returned'}`);
+  const orderNumber = `BW-${orderNo}`;
+
   if (!email && (licenceUnits.length || codeUnits.length)) {
     await alertAdmin(`[BirdWatchAI] Stripe order without an email: ${sessionId}`,
       `Paid order ${sessionId} has no buyer email, so keys/codes can't be delivered. Look it up in Stripe.\n`);
@@ -283,7 +294,8 @@ will mint and email everything. Or resend the event from the Stripe dashboard.
 
   // ── Licence keys ──
   const keys: { licenseId: string; licenseKey: string }[] = [];
-  const orderReference = `stripe:${sessionId}`;
+  // Rows minted by an earlier delivery keep the reference they were minted with.
+  const orderReference = orderNumber;
   for (let unit = 0; unit < licenceUnits.length; unit++) {
     const existing = await supabase.from('licenses').select('license_id, license_key')
       .eq('stripe_session_id', sessionId).eq('stripe_unit', unit).maybeSingle();
@@ -361,13 +373,13 @@ will mint and email everything. Or resend the event from the Stripe dashboard.
 
   // ── Buyer emails (once; a failure retries the whole event, which re-uses the rows above) ──
   if (!ledger?.buyer_emailed_at) {
-    let ok = await emailLicenses(email, name, keys);
+    let ok = await emailLicenses(email, name, keys, orderNumber);
     for (const c of codes) ok = (await emailCode(email, name, c.code, c.grant)) && ok;
     if (!ok) {
       const msg = 'a buyer email was not accepted by Resend';
       await supabase.from('shop_sessions').update({ last_error: msg }).eq('session_id', sessionId);
-      await alertAdmin(`[BirdWatchAI] Stripe order email failed: ${sessionId}`,
-`Keys/codes for paid order ${sessionId} are minted but an email to the buyer failed.
+      await alertAdmin(`[BirdWatchAI] Stripe order email failed: ${orderNumber}`,
+`Keys/codes for paid order ${orderNumber} (${sessionId}) are minted but an email to the buyer failed.
 Stripe will retry the event and the retry re-sends the same keys/codes.
 
 Buyer:    ${email}
@@ -398,6 +410,7 @@ Total:     ${money(sess.amount_total, sess.currency)}
 Ship to:
 ${addressLines(shipping)}
 
+Order:       ${orderNumber}
 Buyer email: ${email}
 Buyer phone: ${phone || '-'}
 Licences:    ${keys.map(k => k.licenseId).join(', ') || 'none'}
@@ -408,8 +421,8 @@ Session:     ${sessionId}
       .eq('session_id', sessionId);
   }
 
-  log(`fulfilled (${trigger}): ${keys.length} licence(s), ${codes.length} code(s)${ships ? ', ships' : ''}`);
-  return reply({ ok: true, licences: keys.length, codes: codes.length });
+  log(`fulfilled ${orderNumber} (${trigger}): ${keys.length} licence(s), ${codes.length} code(s)${ships ? ', ships' : ''}`);
+  return reply({ ok: true, order: orderNumber, licences: keys.length, codes: codes.length });
 }
 
 // ── Refunds / disputes / failed bank payments: tell the admin, revoke nothing ────
@@ -422,11 +435,13 @@ async function sessionForPaymentIntent(livemode: boolean, pi: string | null): Pr
 }
 
 async function orderSummary(sessionId: string): Promise<string> {
-  const [{ data: lic }, { data: codes }] = await Promise.all([
+  const [{ data: lic }, { data: codes }, { data: order }] = await Promise.all([
     supabase.from('licenses').select('license_id').eq('stripe_session_id', sessionId),
     supabase.from('community_unlock_codes').select('code, redeemed_at, community_id').eq('stripe_session_id', sessionId),
+    supabase.from('shop_sessions').select('order_number').eq('session_id', sessionId).maybeSingle(),
   ]);
-  return `Licences: ${(lic ?? []).map((l: any) => l.license_id).join(', ') || 'none'}
+  return `Order:    ${order?.order_number ? `BW-${order.order_number}` : '(no order number)'}
+Licences: ${(lic ?? []).map((l: any) => l.license_id).join(', ') || 'none'}
 Codes:    ${(codes ?? []).map((c: any) => `${c.code}${c.redeemed_at ? ' (redeemed)' : ''}`).join(', ') || 'none'}`;
 }
 
