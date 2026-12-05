@@ -13,6 +13,10 @@
 //     checkout tells the buyer it's the continental US only (Stripe can't filter by state);
 //   * a discount code is checked with Stripe here and applied to the session, so the
 //     threshold uses the discounted total. Stripe's own code box stays off.
+//   * every order collects name, email, phone and a full billing (mailing) address, digital
+//     ones too (owner's decision, 2026-12-04): stripe-shop-webhook writes them into each licence
+//     key, and the app shows them on activation, which discourages sharing keys. The buyer is
+//     told so on the checkout page whenever the order includes a licence.
 //
 // Quantity: the page sends it per item (a whole build × N). On a digital-only order Stripe's
 // page also lets the buyer change quantity, since nothing there depends on the total.
@@ -117,7 +121,7 @@ async function adminUserId(req: Request): Promise<string | null> {
 
 // ── Discount codes ───────────────────────────────────────────────────────────────
 
-interface Line { key: string; quantity: number; unit: number; price_id: string; product_id: string; ships: boolean }
+interface Line { key: string; quantity: number; unit: number; price_id: string; product_id: string; ships: boolean; licences: number }
 
 /** Finds an active promotion code and works out what it takes off these lines (cents). */
 async function promo(key: string, code: string, lines: Line[], subtotal: number)
@@ -191,7 +195,7 @@ async function checkout(req: Request, body: any): Promise<Response> {
   const keys = [...qty.keys()];
   const inList = `(${keys.map(k => `"${k}"`).join(',')})`;
 
-  const items = await rest(`shop_items?active=eq.true&key=in.${encodeURIComponent(inList)}&select=key,unit_amount,ships`);
+  const items = await rest(`shop_items?active=eq.true&key=in.${encodeURIComponent(inList)}&select=key,unit_amount,ships,licences`);
   const prices = await rest(`shop_stripe_prices?livemode=eq.${livemode}&item_key=in.${encodeURIComponent(inList)}&select=item_key,price_id,product_id,unit_amount`);
   const itemBy = new Map(items.map((i: any) => [i.key, i]));
   const priceBy = new Map(prices.map((p: any) => [p.item_key, p]));
@@ -207,10 +211,11 @@ async function checkout(req: Request, body: any): Promise<Response> {
       throw new UserError('That item isn’t on sale here yet.', 503);
     }
     lines.push({ key: k, quantity: qty.get(k)!, unit: it.unit_amount, price_id: pr.price_id,
-                 product_id: pr.product_id, ships: !!it.ships });
+                 product_id: pr.product_id, ships: !!it.ships, licences: Number(it.licences ?? 0) });
   }
 
   const ships = lines.some(l => l.ships);
+  const hasLicence = lines.some(l => l.licences > 0);
   const subtotal = lines.reduce((s, l) => s + l.unit * l.quantity, 0);
 
   const code = typeof body?.promo_code === 'string' ? body.promo_code.trim() : '';
@@ -239,18 +244,25 @@ async function checkout(req: Request, body: any): Promise<Response> {
       ...(ships ? {} : { adjustable_quantity: { enabled: true, minimum: 1, maximum: maxQ } }),
     })),
     customer_creation: 'always',
+    // Name comes with the billing address; email is always collected by Checkout.
+    billing_address_collection: 'required',
+    phone_number_collection: { enabled: true },
     automatic_tax: { enabled: !!cfg.automatic_tax },
     success_url: returnUrl(path, 'success'),
     cancel_url: returnUrl(path, 'cancel'),
     metadata: meta,
     payment_intent_data: { metadata: meta, description: 'BirdWatchAI shop order' },
     ...(discount ? { discounts: [{ promotion_code: discount.id }] } : {}),
+    ...((ships || hasLicence) ? { custom_text: {
+      ...(ships ? { shipping_address: { message:
+        'We ship within the continental US only (the lower 48 states and DC). For Alaska, Hawaii, a US territory or an APO/FPO address, please email support@birdwatchai.com before ordering.' } } : {}),
+      ...(hasLicence ? { submit: { message:
+        'Your licence key is registered to you: the name, email, phone number and mailing address you enter here are stored in the key and shown in BirdWatchAI when it is activated.' } } : {}),
+    } } : {}),
     ...(ships ? {
       shipping_address_collection: { allowed_countries: ['US'] },
       // Stripe can only limit by country, so the lower-48 rule is stated here and checked in
       // stripe-shop-webhook (an AK/HI/territory/military address gets a warning in the order email).
-      custom_text: { shipping_address: { message:
-        'We ship within the continental US only (the lower 48 states and DC). For Alaska, Hawaii, a US territory or an APO/FPO address, please email support@birdwatchai.com before ordering.' } },
       shipping_options: [{
         shipping_rate_data: {
           type: 'fixed_amount',

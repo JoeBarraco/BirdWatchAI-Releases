@@ -145,6 +145,21 @@ async function alertAdmin(subject: string, text: string): Promise<boolean> {
 const money = (cents: number | null | undefined, cur = 'usd') =>
   cents == null ? '?' : `${cur.toUpperCase() === 'USD' ? '$' : cur.toUpperCase() + ' '}${(cents / 100).toFixed(2)}`;
 
+// Stripe Checkout can only restrict by country, so the continental-US rule is checked here.
+const NOT_CONTINENTAL = new Set(['AK', 'HI', 'PR', 'GU', 'VI', 'AS', 'MP', 'UM', 'AA', 'AE', 'AP']);
+function outsideContinental(ship: any): boolean {
+  const a = ship?.address ?? {};
+  if (!a.country) return false;
+  return a.country !== 'US' || NOT_CONTINENTAL.has(String(a.state ?? '').toUpperCase());
+}
+
+/** One-line postal address for the licence payload ("1 Main St, Apt 2, Lutz, FL 33548, US"). */
+function oneLineAddress(a: any): string {
+  if (!a) return '';
+  const cityLine = [a.city, [a.state, a.postal_code].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+  return [a.line1, a.line2, cityLine, a.country].filter(Boolean).join(', ');
+}
+
 function addressLines(ship: any): string {
   if (!ship) return '(no shipping address collected)';
   const a = ship.address ?? {};
@@ -180,6 +195,11 @@ async function fulfil(sessionId: string, livemode: boolean, trigger: string): Pr
   const email = (sess.customer_details?.email ?? sess.customer_email ?? '').trim();
   const shipping = sess.collected_information?.shipping_details ?? sess.shipping_details ?? null;
   const name = (sess.customer_details?.name ?? shipping?.name ?? '').trim();
+  // Shop checkout requires phone + billing address on every order (2026-12-04). They go into the
+  // licence payload's phone/address fields, which the app shows on activation. The mailing
+  // address is the shipping address when there is one, else the billing address.
+  const phone = (sess.customer_details?.phone ?? '').trim();
+  const mailing = oneLineAddress(shipping?.address ?? sess.customer_details?.address);
 
   // Map every line to a shop item. An unknown line means a price we can't fulfil — stop and
   // shout rather than send a partial order.
@@ -268,8 +288,8 @@ will mint and email everything. Or resend the event from the Stripe dashboard.
     const licenseKey = await mintLicense({   // throws on a bad PEM → 500 → Stripe retries
       licenseId,
       customerName:   name,
-      phone:          '',
-      address:        '',
+      phone,
+      address:        mailing,
       email,
       issueDate:      issuedAt.toISOString(),
       expirationDate: expiresAt ? expiresAt.toISOString() : null,
@@ -356,9 +376,13 @@ Codes:    ${codes.map(c => c.code).join(', ') || 'none'}
   // ── Hardware: tell the admin there's something to ship ──
   if (ships && !ledger?.admin_notified_at) {
     const lineText = resolved.map(r => `  ${r.quantity} x ${items.get(r.key)!.name}   ${money(r.amount, sess.currency)}`).join('\n');
-    const sent = await alertAdmin(`[BirdWatchAI] ${livemode ? '' : 'TEST '}Order to ship: ${name || email}`,
+    const far = outsideContinental(shipping);
+    const sent = await alertAdmin(`[BirdWatchAI] ${livemode ? '' : 'TEST '}${far ? 'CHECK ADDRESS - outside continental US - ' : ''}Order to ship: ${name || email}`,
 `A paid order includes hardware to ship.
-
+${far ? `
+*** This address is OUTSIDE THE CONTINENTAL US (${shipping?.address?.state ?? ''} ${shipping?.address?.country ?? ''}).
+*** The shop only ships to the lower 48 + DC. Contact the buyer before shipping, or refund.
+` : ''}
 ${lineText}
 Shipping:  ${money(sess.shipping_cost?.amount_total ?? 0, sess.currency)}
 Tax:       ${money(sess.total_details?.amount_tax ?? 0, sess.currency)}
@@ -368,6 +392,7 @@ Ship to:
 ${addressLines(shipping)}
 
 Buyer email: ${email}
+Buyer phone: ${phone || '-'}
 Licences:    ${keys.map(k => k.licenseId).join(', ') || 'none'}
 Stripe:      https://dashboard.stripe.com/${livemode ? '' : 'test/'}payments/${typeof sess.payment_intent === 'string' ? sess.payment_intent : sess.payment_intent?.id ?? ''}
 Session:     ${sessionId}
