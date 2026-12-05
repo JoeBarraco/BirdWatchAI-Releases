@@ -716,6 +716,7 @@
                 <button type="button" role="tab" data-admin-tab="users">👤 Users</button>
                 <button type="button" role="tab" data-admin-tab="remote">🛰 Remote support</button>
                 <button type="button" role="tab" data-admin-tab="plans">💳 Plans</button>
+                <button type="button" role="tab" data-admin-tab="activations">🔑 Activations</button>
             </div>
         </div>
         <section class="admin-tab-panel" role="tabpanel" data-admin-panel="mods">
@@ -810,6 +811,20 @@
             when you're done (it also expires on its own).
         </p>
         <ul id="remote-support-list" class="mod-user-list">
+            <li style="color:var(--color-gray-500)">Loading…</li>
+        </ul>
+        </section>
+
+        <section class="admin-tab-panel" role="tabpanel" data-admin-panel="activations">
+        <p style="font-size:0.8rem;color:var(--color-gray-500);margin-bottom:0.5rem;">
+            Which machines each license key is activated on, as reported by the feeder app. A key may be
+            active on 2 machines (not advertised); a 3rd activation is refused and listed here. Release a
+            machine when a customer replaces their computer or Pi.
+        </p>
+        <div id="admin-activations-head" style="margin-bottom:0.5rem;"></div>
+        <input type="search" class="admin-filter" data-admin-filter="admin-activations-list"
+               placeholder="Filter by name, email or license id" aria-label="Filter licenses">
+        <ul id="admin-activations-list" class="mod-user-list">
             <li style="color:var(--color-gray-500)">Loading…</li>
         </ul>
         </section>
@@ -1481,6 +1496,7 @@
 <script src="js/community-my-feeders.js?v=1b00e314"></script>
 <script src="js/community-plans.js?v=0d41bd15"></script>
 <script src="js/community-remote.js?v=748a95c8"></script>
+<script src="js/community-activations.js?v=f6e803c9"></script>
 <script src="js/community-admin-users.js?v=12db5ee3"></script>
 <script src="js/community-admin-plans.js?v=974bb4e5"></script>
 <!-- ?v=5: the panel gained the tier picker, the redeem form and the bulk
