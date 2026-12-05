@@ -92,11 +92,14 @@ async function stripeList(path: string, max = 2000): Promise<any[]> {
 
 // ── The report ─────────────────────────────────────────────────────────────────
 type Order = {
-  session_id: string; amount_total: number; items: { key: string; amount: number; quantity: number }[];
+  session_id: string; order_number: number | null; amount_total: number; items: { key: string; amount: number; quantity: number }[];
   ships: boolean; created_at: string; fulfilled_at: string | null; buyer_emailed_at: string | null;
   admin_notified_at: string | null; last_error: string | null; customer_email: string | null;
   licence_count: number | null; code_count: number | null; is_test: boolean;
 };
+
+/** "BW-1001", or the Stripe session id for an order that never got a number. */
+const orderName = (o: Order) => o.order_number ? `BW-${o.order_number}` : o.session_id;
 
 async function buildReport(day: string, includeTests = false) {
   const dayStart = easternMidnight(day), dayEnd = easternMidnight(addDays(day, 1));
@@ -105,7 +108,7 @@ async function buildReport(day: string, includeTests = false) {
   const openedStart = easternMidnight(SHOP_OPENED);
 
   const { data: rows, error } = await supabase.from('shop_sessions')
-    .select('session_id, amount_total, items, ships, created_at, fulfilled_at, buyer_emailed_at, admin_notified_at, last_error, customer_email, licence_count, code_count, is_test')
+    .select('session_id, order_number, amount_total, items, ships, created_at, fulfilled_at, buyer_emailed_at, admin_notified_at, last_error, customer_email, licence_count, code_count, is_test')
     .eq('livemode', true).gte('created_at', openedStart.toISOString()).lt('created_at', dayEnd.toISOString())
     .order('created_at');
   if (error) throw new Error(`shop_sessions: ${error.message}`);
@@ -130,7 +133,7 @@ async function buildReport(day: string, includeTests = false) {
   // Where the day's buyers came from (Stripe session metadata.source), and the day's refunds.
   const warnings: string[] = [];
   const bySource = new Map<string, number>();
-  let refunds: { session: string; cents: number }[] = [];
+  let refunds: { session: string; order: string; cents: number }[] = [];
   const gte = Math.floor(dayStart.getTime() / 1000), lt = Math.floor(dayEnd.getTime() / 1000);
   try {
     if (today.length) {
@@ -148,8 +151,8 @@ async function buildReport(day: string, includeTests = false) {
       const s = await stripeGet(`checkout/sessions?payment_intent=${encodeURIComponent(r.payment_intent)}&limit=1`);
       const sid = s.data?.[0]?.id;
       if (!sid) continue;
-      const { data: shop } = await supabase.from('shop_sessions').select('is_test').eq('session_id', sid).maybeSingle();
-      if (shop && (includeTests || !shop.is_test)) refunds.push({ session: sid, cents: r.amount ?? 0 });   // storage-plan refunds are not shop sales
+      const { data: shop } = await supabase.from('shop_sessions').select('is_test, order_number').eq('session_id', sid).maybeSingle();
+      if (shop && (includeTests || !shop.is_test)) refunds.push({ session: sid, order: shop.order_number ? `BW-${shop.order_number}` : sid, cents: r.amount ?? 0 });   // storage-plan refunds are not shop sales
     }
   } catch (e) {
     warnings.push(`Could not read Stripe for sources/refunds: ${(e as Error).message}`);
@@ -160,7 +163,7 @@ async function buildReport(day: string, includeTests = false) {
   const problems: string[] = [];
   const hourAgo = Date.now() - 3600_000;
   for (const o of week) {
-    const who = o.customer_email ?? o.session_id;
+    const who = `${orderName(o)} ${o.customer_email ?? ''}`.trim();
     if (o.last_error) problems.push(`${shortDay(easternDay(new Date(o.created_at)))}: ${who}: ${o.last_error}`);
     else if (!o.fulfilled_at) problems.push(`${shortDay(easternDay(new Date(o.created_at)))}: ${who}: not fulfilled`);
     else if (!o.buyer_emailed_at && new Date(o.created_at).getTime() < hourAgo && ((o.licence_count ?? 0) + (o.code_count ?? 0)) > 0)
@@ -170,6 +173,7 @@ async function buildReport(day: string, includeTests = false) {
   return {
     day, dayLabel: longDay(day),
     today: { orders: today.length, cents: sum(today), ships: today.filter((o) => o.ships).length },
+    orderLines: today.map((o) => ({ order: orderName(o), cents: o.amount_total ?? 0, ships: o.ships })),
     week: { orders: week.length, cents: sum(week) },
     month: { orders: month.length, cents: sum(month) },
     sinceOpen: { orders: orders.length, cents: sum(orders) },
@@ -187,8 +191,12 @@ function render(r: Awaited<ReturnType<typeof buildReport>>): { subject: string; 
   L.push(`${r.dayLabel} (Eastern time)`, '');
   L.push(`Orders:   ${r.today.orders}`);
   L.push(`Revenue:  ${money(r.today.cents)}   (what buyers paid: items, shipping and tax, before Stripe fees)`);
-  if (r.refunds.length) L.push(`Refunds:  ${r.refunds.length}, ${money(refundCents)}`);
+  if (r.refunds.length) L.push(`Refunds:  ${r.refunds.length}, ${money(refundCents)}   (${r.refunds.map((x) => x.order).join(', ')})`);
   if (r.today.ships) L.push(`To ship:  ${plural(r.today.ships, 'order', 'orders')} with hardware (each one had its own "Order to ship" email)`);
+  if (r.orderLines.length) {
+    L.push('', 'Orders today:');
+    for (const o of r.orderLines) L.push(`  ${o.order}   ${money(o.cents)}${o.ships ? '   (ships)' : ''}`);
+  }
   if (r.items.length) {
     L.push('', 'By item:');
     for (const i of r.items) L.push(`  ${i.name} x${i.qty}   ${money(i.cents)}`);

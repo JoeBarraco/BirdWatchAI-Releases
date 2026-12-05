@@ -205,20 +205,29 @@ support@birdwatchai.com from this address and we will send it again.
 }
 
 /** Dispatches to the right code email, exactly as handleCodeSale does. */
-export async function emailCode(email: string, name: string, code: string, g: CodeGrant): Promise<boolean> {
+export async function emailCode(
+  email: string, name: string, code: string, g: CodeGrant, orderNumber = '',
+): Promise<boolean> {
   if (g.product === 'school' && g.home) {
-    return await sendHomeCodeEmail(email, name, code, g.months, g.classrooms ?? 4);
+    return await sendHomeCodeEmail(email, name, code, g.months, g.classrooms ?? 4, orderNumber);
   } else if (g.product === 'school') {
-    return await sendSchoolRenewalEmail(email, name, code, g.months, g.classrooms);
+    return await sendSchoolRenewalEmail(email, name, code, g.months, g.classrooms, orderNumber);
   }
-  return await sendCommunityCodeEmail(email, name, code, g.tier, g.schoolMonths, g.classrooms);
+  return await sendCommunityCodeEmail(email, name, code, g.tier, g.schoolMonths, g.classrooms, orderNumber);
+}
+
+/** The "Order number: BW-1001" paragraph for a code email, or nothing without a number. */
+function orderPara(orderNumber: string): string {
+  return orderNumber ? `
+Order number: ${orderNumber}
+` : '';
 }
 
 // `classrooms`: a number is that allowance, null is unlimited, undefined means the product
 // says nothing about classes (a plain community).
 async function sendCommunityCodeEmail(
   email: string, name: string, code: string, tier: string,
-  schoolMonths?: number, classrooms?: number | null,
+  schoolMonths?: number, classrooms?: number | null, orderNumber = '',
 ): Promise<boolean> {
   const feeders = TIER_FEEDERS[tier] ?? 5;
   const isSchool = !!schoolMonths;
@@ -241,7 +250,7 @@ throwing it away.
       ? 'Your BirdWatchAI school community unlock code'
       : 'Your BirdWatchAI community unlock code',
 `${name ? name + ',\n\n' : ''}Thanks for buying a BirdWatchAI ${isSchool ? 'school ' : ''}community.
-
+${orderPara(orderNumber)}
 Your unlock code is:
 
     ${code}
@@ -274,12 +283,12 @@ If anything goes wrong, write to support@birdwatchai.com from this address.
 
 async function sendSchoolRenewalEmail(
   email: string, name: string, code: string, months: number,
-  classrooms?: number | null,
+  classrooms?: number | null, orderNumber = '',
 ): Promise<boolean> {
   return await send(COMMUNITY_FROM_EMAIL, email,
     'Your BirdWatchAI Classroom renewal code',
 `${name ? name + ',\n\n' : ''}Thanks for renewing BirdWatchAI Classroom.
-
+${orderPara(orderNumber)}
 Your renewal code is:
 
     ${code}
@@ -317,12 +326,12 @@ If anything goes wrong, write to support@birdwatchai.com from this address.
 }
 
 async function sendHomeCodeEmail(
-  email: string, name: string, code: string, months: number, children: number,
+  email: string, name: string, code: string, months: number, children: number, orderNumber = '',
 ): Promise<boolean> {
   return await send(COMMUNITY_FROM_EMAIL, email,
     'Your BirdWatchAI Home Classroom code',
 `${name ? name + ',\n\n' : ''}Thanks for getting BirdWatchAI Home Classroom.
-
+${orderPara(orderNumber)}
 Your code is:
 
     ${code}

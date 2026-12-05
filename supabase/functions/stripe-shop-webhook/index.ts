@@ -374,7 +374,7 @@ will mint and email everything. Or resend the event from the Stripe dashboard.
   // ── Buyer emails (once; a failure retries the whole event, which re-uses the rows above) ──
   if (!ledger?.buyer_emailed_at) {
     let ok = await emailLicenses(email, name, keys, orderNumber);
-    for (const c of codes) ok = (await emailCode(email, name, c.code, c.grant)) && ok;
+    for (const c of codes) ok = (await emailCode(email, name, c.code, c.grant, orderNumber)) && ok;
     if (!ok) {
       const msg = 'a buyer email was not accepted by Resend';
       await supabase.from('shop_sessions').update({ last_error: msg }).eq('session_id', sessionId);
@@ -396,7 +396,7 @@ Codes:    ${codes.map(c => c.code).join(', ') || 'none'}
   if (ships && !ledger?.admin_notified_at) {
     const lineText = resolved.map(r => `  ${r.quantity} x ${items.get(r.key)!.name}   ${money(r.amount, sess.currency)}`).join('\n');
     const far = outsideContinental(shipping);
-    const sent = await alertAdmin(`[BirdWatchAI] ${livemode ? '' : 'TEST '}${far ? 'CHECK ADDRESS - outside continental US - ' : ''}Order to ship: ${name || email}`,
+    const sent = await alertAdmin(`[BirdWatchAI] ${livemode ? '' : 'TEST '}${far ? 'CHECK ADDRESS - outside continental US - ' : ''}Order to ship: ${orderNumber}, ${name || email}`,
 `A paid order includes hardware to ship.
 ${far ? `
 *** This address is OUTSIDE THE CONTINENTAL US (${shipping?.address?.state ?? ''} ${shipping?.address?.country ?? ''}).
