@@ -353,6 +353,24 @@ document.addEventListener('DOMContentLoaded', function () {
 
     /* Quantity and discount-code boxes, only when this visitor pays through Stripe (Gumroad
        has its own code box and no multi-build cart). Built once, just above the Buy button. */
+    /* GoatCounter "buy-<product>" event for a Stripe build checkout. source-tag.js counts a
+       click on a Gumroad link, but in Stripe mode the Buy button's href is "#", so it would
+       never be counted. Use the same name the Gumroad link would have had (its permalink, or
+       "checkout" for a multi-item cart), so the downloads dashboard reads the same before and
+       after the switch to Stripe. Counting must never get in the way of buying. */
+    function countBuyClick(gumroadHref) {
+        try {
+            const gc = window.goatcounter;
+            if (!gc || typeof gc.count !== 'function') return;
+            const url = new URL(gumroadHref, location.href);
+            const m = url.pathname.match(/^\/l\/([^/]+)/);
+            const raw = /(^|\.)gumroad\.com$/i.test(url.hostname)
+                ? (m ? m[1] : url.searchParams.get('product')) : '';
+            const product = String(raw || '').toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 40) || 'checkout';
+            gc.count({ path: 'buy-' + product, title: 'Buy: ' + product, event: true });
+        } catch (e) { /* ignore */ }
+    }
+
     let stripeUiCache = null;
     function ensureStripeUi() {
         if (stripeUiCache) return stripeUiCache;
@@ -606,6 +624,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     e.preventDefault();
                     if (els.buy.dataset.busy) return;
                     els.buy.dataset.busy = '1';
+                    countBuyClick(gumroadUrl);
                     els.buy.textContent = 'Opening secure checkout…';
                     window.BWShop.checkout(stripeItems, {
                         promo: stripeUi.promo(), returnPath: location.pathname, fallbackUrl: gumroadUrl
