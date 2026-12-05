@@ -48,6 +48,22 @@
 
     var mode = SHOP_STRIPE === 'off' ? 'gumroad' : readMode();
 
+    /* ?promo=CODE carries a discount code to buy buttons that have no code box of their own
+       (community, school, Home Classroom). Kept for the tab, like the mode. shop-checkout
+       validates every code with Stripe, so this grants nothing by itself. */
+    var PROMO_KEY = 'bwai-shop-promo';
+    var urlPromo = '';
+    try {
+        var p = new URLSearchParams(location.search).get('promo');
+        if (p !== null) {
+            urlPromo = p.trim().slice(0, 64);
+            if (urlPromo) sessionStorage.setItem(PROMO_KEY, urlPromo);
+            else sessionStorage.removeItem(PROMO_KEY);
+        } else {
+            urlPromo = sessionStorage.getItem(PROMO_KEY) || '';
+        }
+    } catch (e) { /* storage blocked: no carried code */ }
+
     function authToken() {
         try { return localStorage.getItem('bwai-auth-token') || ''; } catch (e) { return ''; }
     }
@@ -120,7 +136,7 @@
         a.dataset.shopBusy = '1';
         a.setAttribute('aria-busy', 'true');
         var fallback = a.getAttribute('href');
-        checkout([{ key: a.dataset.shopItem, quantity: 1 }], { fallbackUrl: fallback })
+        checkout([{ key: a.dataset.shopItem, quantity: 1 }], { fallbackUrl: fallback, promo: urlPromo })
             .catch(function (err) { showProblem(a, err.message, fallback); })
             .then(function () { delete a.dataset.shopBusy; a.removeAttribute('aria-busy'); });
     });
@@ -161,6 +177,7 @@
     window.BWShop = {
         active: active,
         test: function () { return mode === 'test'; },
+        promo: function () { return urlPromo; },
         checkout: checkout,
         showProblem: showProblem
     };

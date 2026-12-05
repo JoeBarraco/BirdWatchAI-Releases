@@ -367,6 +367,7 @@ document.addEventListener('DOMContentLoaded', function () {
         els.buy.parentNode.insertBefore(box, els.buy);
         const qtyEl = box.querySelector('#cfg-qty');
         const promoEl = box.querySelector('#cfg-promo');
+        if (window.BWShop && BWShop.promo) promoEl.value = BWShop.promo();   // from ?promo=
         qtyEl.addEventListener('input', () => safeRender());
         qtyEl.addEventListener('change', () => safeRender());
         stripeUiCache = {
