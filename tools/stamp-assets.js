@@ -60,6 +60,7 @@ const checkOnly = process.argv.includes('--check');
 // versioned as a set, and sweeping them in here silently would be a much
 // larger change than the one this script is for.
 const HTML_FILES = [
+    'docs/admin-activations.html',
     'docs/community.html',
     'docs/live.html',
     'faq.html',

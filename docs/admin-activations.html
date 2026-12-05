@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>License activations · BirdWatchAI admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Source+Sans+3:wght@400;500;600&display=swap" rel="stylesheet">
+<script>
+    // Same theme switch as the community page (localStorage 'bwai-theme'), applied before paint.
+    try { const t = localStorage.getItem('bwai-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch {}
+</script>
+<link rel="stylesheet" href="css/admin-activations.css?v=1c77e598">
+</head>
+<body>
+<header class="aa-head">
+    <a class="aa-back" href="community.html">&larr; Community</a>
+    <h1>License activations</h1>
+    <button type="button" class="aa-btn" id="aa-refresh">Refresh</button>
+</header>
+
+<main>
+    <div id="aa-signin" class="aa-note" hidden>
+        This page is for site admins. <a href="community.html">Sign in on the community page</a> with an
+        admin account, then come back here from <strong>Site admin → Activations</strong>
+        in the same browser tab.
+    </div>
+
+    <section id="aa-app" hidden>
+        <div class="aa-stats" id="aa-stats"></div>
+
+        <div class="aa-tools">
+            <input type="search" id="aa-q" placeholder="Filter by name, email, license or machine" aria-label="Filter">
+            <div class="aa-chips" role="group" aria-label="Status">
+                <button type="button" data-status="all" class="on">All</button>
+                <button type="button" data-status="active">Active</button>
+                <button type="button" data-status="refused">Refused</button>
+                <button type="button" data-status="released">Released</button>
+                <button type="button" data-status="none">Not reported</button>
+            </div>
+            <label class="aa-check"><input type="checkbox" id="aa-hide-test"> Hide test keys</label>
+        </div>
+
+        <div class="aa-tablewrap">
+            <table class="aa-table">
+                <thead>
+                    <tr>
+                        <th data-sort="customer">Customer</th>
+                        <th data-sort="license">License</th>
+                        <th data-sort="use" title="Machines active on this key / its limit">Key use</th>
+                        <th data-sort="machine">Machine</th>
+                        <th data-sort="status">Status</th>
+                        <th data-sort="platform">Platform</th>
+                        <th data-sort="version">Version</th>
+                        <th data-sort="first">First seen</th>
+                        <th data-sort="last" class="sorted desc">Last seen</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="aa-rows"><tr><td colspan="10" class="aa-empty">Loading…</td></tr></tbody>
+            </table>
+        </div>
+        <p class="aa-foot">
+            One row per machine a key has reported from. A key may be active on 2 machines unless its
+            limit is changed (click the <em>Key use</em> value); a 3rd activation is refused. Machines
+            are shown by the start of a salted hash: the raw machine id never leaves the feeder.
+            Keys activated before reporting existed appear once their feeder runs v0.5.532 or later.
+        </p>
+    </section>
+</main>
+
+<div id="aa-toast" role="status" aria-live="polite"></div>
+
+<script src="js/admin-activations.js?v=e0d46be7"></script>
+</body>
+</html>
