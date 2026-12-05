@@ -7,7 +7,8 @@
    1. On arrival, notes the source: the link's ?utm_source= / ?ref= if it has one
       (tag your outside links, e.g. https://www.birdwatchai.com/?utm_source=tiktok),
       otherwise the referring website's host (printables.com, google.com, ...).
-      Internal navigation and direct visits leave the stored source alone.
+      Internal navigation, direct visits and the return from a checkout page
+      (Stripe, Gumroad) leave the stored source alone.
    2. Keeps it for 30 days in localStorage under "bwa_src" (no cookie, nothing personal).
    3. When a Gumroad link is clicked, rewrites its utm_source to that source, so the
       sale in Gumroad shows "tiktok", "printables.com", etc. utm_medium / utm_campaign
@@ -21,6 +22,9 @@
     var KEY = 'bwa_src';
     var TTL_MS = 30 * 24 * 60 * 60 * 1000;
     var OWN_HOSTS = /(^|\.)birdwatchai\.com$|(^|\.)github\.io$|^localhost$|^127\.0\.0\.1$/i;
+    // Coming back from paying is not a new arrival: without this, the return from Stripe
+    // Checkout replaced the stored source with "checkout.stripe.com".
+    var PAY_HOSTS = /(^|\.)stripe\.com$|(^|\.)gumroad\.com$/i;
 
     function clean(s) {
         return String(s || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 40);
@@ -48,7 +52,7 @@
             save(tagged, clean(params.get('utm_medium')));
         } else if (document.referrer) {
             var host = new URL(document.referrer).hostname.replace(/^www\./i, '');
-            if (host && !OWN_HOSTS.test(host)) save(clean(host), 'referral');
+            if (host && !OWN_HOSTS.test(host) && !PAY_HOSTS.test(host)) save(clean(host), 'referral');
         }
     } catch (e) { /* old browser: skip */ }
 
