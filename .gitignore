@@ -28,3 +28,6 @@ Thumbs.db
 # Office owner files. Opening a .md in Word leaves one of these behind and
 # holds an exclusive lock on the original until Word is closed.
 ~$*
+
+# Server code lives in the private BirdWatchAI repo. Never commit it here.
+supabase/
