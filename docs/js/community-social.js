@@ -1455,9 +1455,9 @@ function launchConfetti(count = 80) {
 const SHARE_SITE = 'https://www.birdwatchai.com/docs/community.html';
 // Link previews: the live relay's /s/{id} gives Facebook, iMessage, X etc. the sighting's photo
 // and sends people on to SHARE_SITE with the same utm tags (birdwatchai-server
-// tools/BirdWatch.LiveRelay/SharePreview.cs). Leave false until the droplet runs that build:
-// an old relay answers /s/ with 404.
-const SHARE_PREVIEW_READY = false;
+// tools/BirdWatch.LiveRelay/SharePreview.cs). Deployed to the droplet 2026-12-12;
+// set false to fall back to plain community.html links.
+const SHARE_PREVIEW_READY = true;
 const SHARE_PREVIEW_BASE  = 'https://live.birdwatchai.com/s/';
 
 function shareUrl(id, source) {
