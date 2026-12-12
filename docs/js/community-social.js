@@ -1453,8 +1453,16 @@ function launchConfetti(count = 80) {
 // Every outbound link carries utm_source/utm_medium so GoatCounter shows which
 // network a visit came from. GoatCounter reads utm_source as the referrer.
 const SHARE_SITE = 'https://www.birdwatchai.com/docs/community.html';
+// Link previews: the live relay's /s/{id} gives Facebook, iMessage, X etc. the sighting's photo
+// and sends people on to SHARE_SITE with the same utm tags (birdwatchai-server
+// tools/BirdWatch.LiveRelay/SharePreview.cs). Leave false until the droplet runs that build:
+// an old relay answers /s/ with 404.
+const SHARE_PREVIEW_READY = false;
+const SHARE_PREVIEW_BASE  = 'https://live.birdwatchai.com/s/';
 
 function shareUrl(id, source) {
+    if (SHARE_PREVIEW_READY)
+        return `${SHARE_PREVIEW_BASE}${encodeURIComponent(id)}?s=${encodeURIComponent(source)}`;
     return `${SHARE_SITE}?id=${encodeURIComponent(id)}&utm_source=${encodeURIComponent(source)}&utm_medium=share`;
 }
 
