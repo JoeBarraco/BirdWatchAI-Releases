@@ -1460,6 +1460,10 @@ async function signPrivateMedia(detections) {
     const now = Date.now();
     const wanted = new Set();
     for (const d of detections) {
+        // Remember the row came from a private feeder before its markers are
+        // swapped for signed URLs: sharing is offered only for public
+        // detections (shareDetection in community-social.js).
+        if (isPrivateMedia(d.image_url) || isPrivateMedia(d.video_url) || isPrivateMedia(d.audio_url)) d._private = true;
         if (isPrivateMedia(d.image_url)) wanted.add(d.image_url);
         if (isPrivateMedia(d.video_url)) wanted.add(d.video_url);
         if (isPrivateMedia(d.audio_url)) wanted.add(d.audio_url);   // a heard bird's song

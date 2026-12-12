@@ -236,7 +236,7 @@ function renderFeed() {
                 ${d.video_url ? `<a class="card-video" href="${d.video_url}" data-video-play="${d.video_url}" target="_blank" rel="noopener">🎬 Watch video</a>` : ''}
                 ${feederId && typeof liveSlotHtml === 'function' ? liveSlotHtml(feederId, d.feeders?.display_name) : ''}
                 <button class="card-ai" data-ai-species="${esc(d.species)}" title="Species info and links">🌐 Web</button>
-                <button class="card-share" data-share-id="${d.id}" title="Copy link to this detection">🔗 Share</button>
+                ${d._private ? '' : `<button class="card-share" data-share-id="${d.id}" title="Share this sighting">🔗 Share</button>`}
                 <button class="card-comment-btn" onclick="openComments('${d.id}')" title="Comments">${commentBtnLabel(cCount)}</button>
                 <button class="card-flag-btn" onclick="openFlag('${d.id}')" title="Report this detection">🚩 Report</button>
                 ${isModLoggedIn() ? `<div class="mod-actions">

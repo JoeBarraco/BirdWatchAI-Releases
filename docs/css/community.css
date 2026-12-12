@@ -2405,6 +2405,45 @@
         .card-share:hover { color: var(--color-primary); }
 
 
+        /* ── Share menu (shareDetection in community-social.js) ── */
+        .share-menu-overlay {
+            position: fixed; inset: 0; z-index: 10200;
+            background: rgba(0,0,0,0.45);
+            display: flex; align-items: center; justify-content: center;
+            padding: 16px;
+        }
+        .share-menu {
+            background: var(--bg-card); color: inherit;
+            border-radius: 14px; width: 100%; max-width: 360px;
+            padding: 14px; box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            display: flex; flex-direction: column; gap: 12px;
+        }
+        @media (max-width: 640px) {
+            .share-menu-overlay { align-items: flex-end; padding: 0; }
+            .share-menu { max-width: none; border-radius: 14px 14px 0 0; padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+        }
+        .share-menu-head { display: flex; align-items: center; gap: 10px; }
+        .share-menu-thumb { width: 48px; height: 48px; object-fit: cover; border-radius: 8px; flex: none; }
+        .share-menu-title { flex: 1; font-weight: 600; font-size: 15px; line-height: 1.25; min-width: 0; }
+        .share-menu-title span { display: block; font-weight: 400; font-size: 12px; color: var(--color-gray-500); }
+        .share-menu-close { background: none; border: none; font-size: 18px; cursor: pointer; color: var(--color-gray-500); padding: 4px 6px; }
+        .share-menu-native:empty { display: none; }
+        .share-menu-native { display: flex; flex-direction: column; gap: 8px; }
+        .share-menu-native button {
+            background: var(--color-primary); color: #fff; border: none; border-radius: 10px;
+            padding: 11px; font: inherit; font-weight: 600; cursor: pointer;
+        }
+        .share-menu-native button:disabled { opacity: 0.55; cursor: default; }
+        .share-menu-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        .share-menu-grid a, .share-menu-foot button {
+            display: block; text-align: center; padding: 9px 6px; border-radius: 10px;
+            border: 1px solid rgba(128,128,128,0.3); background: none; color: inherit;
+            text-decoration: none; font: inherit; font-size: 13px; cursor: pointer;
+        }
+        .share-menu-grid a:hover, .share-menu-foot button:hover { border-color: var(--color-primary); color: var(--color-primary); }
+        .share-menu-foot { display: flex; gap: 8px; }
+        .share-menu-foot button { flex: 1; }
+
         /* ── AI Research button on cards ──────────────────────── */
         .card-ai {
             display: inline-block;

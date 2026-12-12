@@ -391,10 +391,12 @@ function openDetailModal(id) {
     audioBtn.textContent = '🔊 Play call';
     audioBtn.onclick = () => playBirdCall(d.species, audioBtn);
     actions.appendChild(audioBtn);
-    const shareBtn = document.createElement('button');
-    shareBtn.textContent = '🔗 Share';
-    shareBtn.onclick = () => { closeDetailModal(); shareDetection(d.id, null); };
-    actions.appendChild(shareBtn);
+    if (!d._private) {
+        const shareBtn = document.createElement('button');
+        shareBtn.textContent = '🔗 Share';
+        shareBtn.onclick = () => { closeDetailModal(); shareDetection(d.id, null); };
+        actions.appendChild(shareBtn);
+    }
     const webBtn = document.createElement('button');
     webBtn.textContent = '🌐 Web';
     webBtn.onclick = () => { closeDetailModal(); openAIResearch(d.species); };

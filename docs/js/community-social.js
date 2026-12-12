@@ -1442,53 +1442,151 @@ function launchConfetti(count = 80) {
     }
 }
 
-// ── Shareable detection links ─────────────────────────────
+// ── Sharing a detection ──────────────────────────────────
+//
+// 🔗 Share opens a small menu: the phone's own share sheet (with the photo
+// itself where the browser can send files, so Instagram, Messages, etc. get
+// the picture and not just a link), the main social sites, email, copy link
+// and download. Only public detections can be shared: a private feeder's rows
+// carry d._private (set in signPrivateMedia) and get no Share button at all.
+//
+// Every outbound link carries utm_source/utm_medium so GoatCounter shows which
+// network a visit came from. GoatCounter reads utm_source as the referrer.
+const SHARE_SITE = 'https://www.birdwatchai.com/docs/community.html';
+
+function shareUrl(id, source) {
+    return `${SHARE_SITE}?id=${encodeURIComponent(id)}&utm_source=${encodeURIComponent(source)}&utm_medium=share`;
+}
+
+function shareDetectionInfo(id, cardEl) {
+    const d = (typeof allDetections !== 'undefined' ? allDetections : [])
+        .find(x => String(x.id) === String(id)) || null;
+    // Fall back to the card DOM: reliable even after auto-refresh has replaced allDetections.
+    const species = d?.species
+        || cardEl?.querySelector('.card-title')?.childNodes[0]?.textContent?.trim() || '';
+    const feeder = d?.feeders?.display_name
+        || cardEl?.querySelector('.card-feeder')?.textContent?.trim() || '';
+    let image = d?.image_url || cardEl?.querySelector('img.card-photo')?.getAttribute('src') || '';
+    // Only real public URLs leave the site (never a signed private link).
+    if (!/^https:\/\//.test(image) || /\/object\/sign\//.test(image)) image = '';
+    const heard = d ? (typeof isHeardDetection === 'function' && isHeardDetection(d)) : false;
+    return { d, species, feeder, image: heard ? '' : image, isPrivate: !!d?._private };
+}
+
+function shareText(info) {
+    if (!info.species) return 'A bird sighting on BirdWatchAI';
+    return `${info.species}${info.feeder ? ' at ' + info.feeder : ''}, spotted by BirdWatchAI`;
+}
+
+function shareCopy(text, okMsg) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text)
+            .then(() => showToast(okMsg || 'Link copied!'))
+            .catch(() => prompt('Copy this link:', text));
+    } else {
+        prompt('Copy this link:', text);
+    }
+}
+
+function shareFileName(info) {
+    const base = (info.species || 'birdwatchai-sighting').replace(/[^A-Za-z0-9 _-]+/g, '').trim().replace(/\s+/g, '-');
+    return `${base || 'bird'}-BirdWatchAI.jpg`;
+}
+
+function closeShareMenu() {
+    const m = document.getElementById('share-menu');
+    if (m) m.remove();
+    document.removeEventListener('keydown', shareMenuKey);
+}
+function shareMenuKey(e) { if (e.key === 'Escape') closeShareMenu(); }
+
 function shareDetection(id, cardEl) {
-    const url     = `${location.origin}${location.pathname}?id=${id}`;
-    // Read from the card DOM directly — reliable even after auto-refresh replaces allDetections
-    const species = cardEl?.querySelector('.card-title')?.childNodes[0]?.textContent?.trim() || '';
-    const feeder  = cardEl?.querySelector('.card-feeder')?.textContent?.trim() || '';
-    const title   = species ? `${species} — BirdWatchAI` : 'BirdWatchAI Detection';
-    const text    = species
-        ? `Check out this ${species}${feeder ? ' spotted at ' + feeder : ''}!`
-        : 'Check out this bird detection!';
+    const info = shareDetectionInfo(id, cardEl);
+    if (info.isPrivate) { showToast('Sightings from private feeders can’t be shared'); return; }
+    closeShareMenu();
 
-    function promptFallback() {
-        prompt('Copy this link:', url);
+    const text  = shareText(info);
+    const title = info.species ? `${info.species} — BirdWatchAI` : 'BirdWatchAI sighting';
+    const enc   = encodeURIComponent;
+
+    // Fetch the photo now, while the menu is open: iOS only lets navigator.share
+    // run straight from a tap, so the file has to be ready before the tap.
+    let photoFile = null;
+    const canShareFiles = !!(navigator.canShare && info.image && typeof File === 'function');
+    if (canShareFiles) {
+        fetch(info.image).then(r => (r.ok ? r.blob() : null)).then(blob => {
+            if (!blob) return;
+            const f = new File([blob], shareFileName(info), { type: blob.type || 'image/jpeg' });
+            try { if (navigator.canShare({ files: [f] })) photoFile = f; } catch (_) {}
+            const b = document.querySelector('#share-menu [data-share="photo"]');
+            if (b && photoFile) { b.disabled = false; b.textContent = '📷 Share photo'; }
+            else if (b) b.remove();
+        }).catch(() => document.querySelector('#share-menu [data-share="photo"]')?.remove());
     }
 
-    function clipboardFallback() {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(url)
-                .then(() => showToast('Link copied!'))
-                .catch(promptFallback);
-        } else {
-            promptFallback();
+    const links = [
+        { key: 'facebook',  label: 'Facebook',  href: `https://www.facebook.com/sharer/sharer.php?u=${enc(shareUrl(id, 'facebook'))}` },
+        { key: 'x',         label: 'X',         href: `https://x.com/intent/post?text=${enc(text)}&url=${enc(shareUrl(id, 'x'))}` },
+        { key: 'bluesky',   label: 'Bluesky',   href: `https://bsky.app/intent/compose?text=${enc(text + ' ' + shareUrl(id, 'bluesky'))}` },
+        { key: 'reddit',    label: 'Reddit',    href: `https://www.reddit.com/submit?url=${enc(shareUrl(id, 'reddit'))}&title=${enc(text)}` },
+        info.image ? { key: 'pinterest', label: 'Pinterest', href: `https://www.pinterest.com/pin/create/button/?url=${enc(shareUrl(id, 'pinterest'))}&media=${enc(info.image)}&description=${enc(text)}` } : null,
+        { key: 'email',     label: 'Email',     href: `mailto:?subject=${enc(title)}&body=${enc(text + '\n\n' + shareUrl(id, 'email'))}` },
+    ].filter(Boolean);
+
+    const menu = document.createElement('div');
+    menu.id = 'share-menu';
+    menu.className = 'share-menu-overlay';
+    menu.innerHTML = `
+        <div class="share-menu" role="dialog" aria-label="Share this sighting">
+            <div class="share-menu-head">
+                ${info.image ? `<img class="share-menu-thumb" src="${esc(info.image)}" alt="">` : ''}
+                <div class="share-menu-title">${esc(info.species || 'This sighting')}${info.feeder ? `<span>${esc(info.feeder)}</span>` : ''}</div>
+                <button class="share-menu-close" aria-label="Close">✕</button>
+            </div>
+            <div class="share-menu-native">
+                ${canShareFiles ? '<button data-share="photo" disabled>📷 Preparing photo…</button>' : ''}
+                ${navigator.share ? '<button data-share="native">📤 Share link…</button>' : ''}
+            </div>
+            <div class="share-menu-grid">
+                ${links.map(l => `<a href="${esc(l.href)}" target="_blank" rel="noopener" data-share-net="${l.key}">${l.label}</a>`).join('')}
+            </div>
+            <div class="share-menu-foot">
+                <button data-share="copy">📋 Copy link</button>
+                ${info.image ? '<button data-share="download">⬇ Download photo</button>' : ''}
+            </div>
+        </div>`;
+    document.body.appendChild(menu);
+    document.addEventListener('keydown', shareMenuKey);
+
+    menu.addEventListener('click', e => {
+        if (e.target === menu || e.target.closest('.share-menu-close')) { closeShareMenu(); return; }
+        if (e.target.closest('[data-share-net]')) { setTimeout(closeShareMenu, 50); return; }
+        const b = e.target.closest('[data-share]');
+        if (!b || b.disabled) return;
+        const what = b.dataset.share;
+        if (what === 'photo' && photoFile) {
+            navigator.share({ files: [photoFile], title, text: text + '\n' + shareUrl(id, 'share_photo') })
+                .then(closeShareMenu)
+                .catch(err => { if (err && err.name !== 'AbortError') showToast('Couldn’t share the photo'); });
+        } else if (what === 'native') {
+            navigator.share({ title, text, url: shareUrl(id, 'share') })
+                .then(closeShareMenu)
+                .catch(err => { if (err && err.name !== 'AbortError') { closeShareMenu(); shareCopy(shareUrl(id, 'link')); } });
+        } else if (what === 'copy') {
+            closeShareMenu();
+            shareCopy(shareUrl(id, 'link'));
+        } else if (what === 'download') {
+            b.disabled = true;
+            fetch(info.image).then(r => r.blob()).then(blob => {
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = shareFileName(info);
+                document.body.appendChild(a); a.click(); a.remove();
+                setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+                closeShareMenu();
+            }).catch(() => { window.open(info.image, '_blank', 'noopener'); closeShareMenu(); });
         }
-    }
-
-    // Web Share API — native share sheet on iOS / Android
-    if (navigator.share) {
-        try {
-            navigator.share({ title, text, url })
-                .then(() => {})
-                .catch(err => {
-                    if (!err || err.name !== 'AbortError') {
-                        showToast('Share error: ' + (err?.name || err));
-                        clipboardFallback();
-                    }
-                });
-        } catch (syncErr) {
-            // navigator.share threw synchronously
-            showToast('Share failed: ' + syncErr.message);
-            clipboardFallback();
-        }
-        return;
-    }
-
-    // navigator.share not available — show why and fall back
-    showToast('Share API unavailable — copying link');
-    clipboardFallback();
+    });
 }
 
 // ── AI Species Research panel ────────────────────────────
