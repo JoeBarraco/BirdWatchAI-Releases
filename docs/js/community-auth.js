@@ -10,14 +10,41 @@
         kindSel.value = normalizeKind(params.get('kind'));
         syncKindFilterToUrl();   // rewrites an old ?kind=seen as ?kind=camera
     }
-    const feeder = params.get('feeder');
+
+    // Remembered filters (saveFeedFilters in community-core.js), unless this link names its own:
+    // a shared detection or a ?kind= / ?feeder= link should open exactly what was shared.
+    const linked = params.has('kind') || params.has('feeder') || params.has('id');
+    const saved = linked ? null : readSavedFeedFilters();
+    if (saved) {
+        if (typeof saved.period === 'string') {
+            const btn = document.querySelector(`.filter-bar .period-btn[data-period="${CSS.escape(saved.period)}"]`);
+            if (btn) {
+                document.querySelectorAll('.filter-bar .period-btn').forEach(b => {
+                    b.classList.toggle('active', b === btn);
+                    b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+                });
+            }
+        }
+        if (setSelectIfOption('kind-filter', normalizeKind(saved.kind))) syncKindFilterToUrl();
+        setSelectIfOption('rarity-filter', saved.rarity);
+        setSelectIfOption('sort-filter', saved.sort);
+    }
+
+    const feeder = params.get('feeder') || saved?.feeder || '';
     if (feeder) {
         // Wait for feeder dropdown to be populated, then select
+        // A remembered feeder may have gone (renamed, deleted, made private): stop looking
+        // after ~10 s instead of polling forever.
+        let tries = 0;
         const trySelect = () => {
             const sel = document.getElementById('feeder-filter');
             const opt = [...sel.options].find(o => o.value === feeder);
-            if (opt) { sel.value = feeder; renderFeed(); }
-            else setTimeout(trySelect, 300);
+            if (opt) {
+                sel.value = feeder;
+                if (!params.get('feeder') && typeof syncFeederFilterToUrl === 'function') syncFeederFilterToUrl(feeder);
+                renderFeed();
+            }
+            else if (++tries < 33 || params.get('feeder')) setTimeout(trySelect, 300);
         };
         setTimeout(trySelect, 600);
     }

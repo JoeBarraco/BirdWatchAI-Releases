@@ -303,6 +303,47 @@ function updateKindFilterForView(view) {
     if (gallery && sel.value === 'heard')  sel.value = '';
 }
 
+// ── Remembered filters ───────────────────────────────────
+// The feed's Period, Type, Rarity, Feeder and Sort choices are kept in this browser between
+// visits (a teacher's suggestion, Dec 2026: re-picking "Birds on camera" every visit was a chore).
+// A link that names a filter (?kind=, ?feeder=, ?id=) wins over what's remembered; Clear forgets.
+// Species, search text and location are left out on purpose: they're one-off questions, and a
+// feed that silently opens on last week's search looks empty for no visible reason.
+const FEED_FILTERS_KEY = 'bwai-feed-filters';
+
+function saveFeedFilters() {
+    try {
+        const f = {
+            period: document.querySelector('.filter-bar .period-btn.active')?.dataset.period ?? '',
+            kind:   document.getElementById('kind-filter')?.value || '',
+            rarity: document.getElementById('rarity-filter')?.value || '',
+            feeder: document.getElementById('feeder-filter')?.value || '',
+            sort:   document.getElementById('sort-filter')?.value || 'recent',
+        };
+        const empty = !f.period && !f.kind && !f.rarity && !f.feeder && f.sort === 'recent';
+        if (empty) localStorage.removeItem(FEED_FILTERS_KEY);
+        else       localStorage.setItem(FEED_FILTERS_KEY, JSON.stringify(f));
+    } catch { /* private mode or storage off: just don't remember */ }
+}
+
+/** The remembered filters, or null. Values are checked against the controls before use. */
+function readSavedFeedFilters() {
+    try {
+        const raw = localStorage.getItem(FEED_FILTERS_KEY);
+        const f = raw ? JSON.parse(raw) : null;
+        return f && typeof f === 'object' ? f : null;
+    } catch { return null; }
+}
+
+/** Set a <select> to a remembered value only if it is still one of its options. */
+function setSelectIfOption(id, value) {
+    const sel = document.getElementById(id);
+    if (!sel || !value) return false;
+    if (![...sel.options].some(o => o.value === value && !o.disabled)) return false;
+    sel.value = value;
+    return true;
+}
+
 /** Mirror the Type filter into ?kind= without a new history entry, so the view can be bookmarked. */
 function syncKindFilterToUrl() {
     try {

@@ -4,15 +4,18 @@ document.querySelectorAll('.period-btn').forEach(btn => {
     btn.addEventListener('click', () => {
         document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
+        saveFeedFilters();
         loadFeed();
     });
 });
 
-document.getElementById('rarity-filter').addEventListener('change', () => refilter());
+document.getElementById('rarity-filter').addEventListener('change', () => { saveFeedFilters(); refilter(); });
 document.getElementById('kind-filter')?.addEventListener('change', () => {
     syncKindFilterToUrl();
+    saveFeedFilters();
     refilter();
 });
+document.getElementById('sort-filter')?.addEventListener('change', () => saveFeedFilters());
 document.getElementById('feeder-filter').addEventListener('change', () => {
     // Mirror the choice into the URL so the address bar stays a copy-pasteable
     // deep-link to "this feeder". history.replaceState avoids piling up history
@@ -20,6 +23,7 @@ document.getElementById('feeder-filter').addEventListener('change', () => {
     if (typeof syncFeederFilterToUrl === 'function') {
         syncFeederFilterToUrl(document.getElementById('feeder-filter').value);
     }
+    saveFeedFilters();
     refilter();
 });
 
@@ -49,6 +53,7 @@ function clearFilters() {
     document.getElementById('sort-filter').value   = 'recent';
     favoritesOnly = false;
     document.getElementById('fav-toggle').classList.remove('active');
+    saveFeedFilters();   // Clear also forgets the remembered filters
     loadFeed();
 }
 
