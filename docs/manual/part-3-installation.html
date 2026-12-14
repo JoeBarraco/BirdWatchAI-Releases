@@ -225,11 +225,13 @@
 
                 <p><strong>General tab:</strong></p>
                 <ul>
-                    <li><strong>Set hostname</strong>: <code>birdwatch</code> (or anything —
-                        this becomes how you reach the Pi: <code>birdwatch.local</code>).</li>
+                    <li><strong>Set hostname</strong>: <code>birdwatchai</code>. This becomes how
+                        you reach the Pi: <code>birdwatchai.local</code>. (Pre-configured
+                        BirdWatchAI units ship with this hostname already set, and the rest of
+                        this guide assumes it.)</li>
                     <li><strong>Set username and password</strong>: pick something memorable;
-                        you'll SSH in with these. Don't leave the default username —
-                        <code>pi</code> is well-known.</li>
+                        you'll SSH in with these. (Pre-configured units: use the login printed
+                        on the quick setup sheet that came in the box.)</li>
                     <li><strong>Configure wireless LAN</strong>: tick this if you're using
                         Wi-Fi. Enter your SSID + password. Pick your Wi-Fi country.</li>
                     <li><strong>Set locale settings</strong>: time zone + keyboard layout.
@@ -263,14 +265,16 @@
 
         <h3>3. SSH in from Windows</h3>
         <p>From PowerShell or Windows Terminal:</p>
-        <pre><code>ssh birdwatch@birdwatch.local</code></pre>
-        <p>(Replace <code>birdwatch</code> on both sides with your chosen username + hostname.)
+        <pre><code>ssh &lt;username&gt;@birdwatchai.local</code></pre>
+        <p>(Replace <code>&lt;username&gt;</code> with the username you set in step 1, or the one on
+            your quick setup sheet if your Pi came pre-configured. The hostname stays
+            <code>birdwatchai.local</code> unless you picked a different one.)
             Accept the fingerprint, enter your password.</p>
 
         <div class="box note">
             <span class="lbl">If <code>.local</code> doesn't resolve</span>
             Some Windows configs disable mDNS. Find the Pi's IP in your router's admin page
-            (look for the hostname you set), then <code>ssh birdwatch@&lt;that IP&gt;</code>.
+            (look for the hostname you set), then <code>ssh &lt;username&gt;@&lt;that IP&gt;</code>.
         </div>
 
         <div class="box warn">
@@ -300,8 +304,8 @@ sudo reboot</code></pre>
         <p>The reboot is what lets you run <code>docker</code> without <code>sudo</code>.
             Faster than logging out and back in.</p>
         <p>The SSH session will drop. Wait ~30 s and reconnect:</p>
-        <pre><code>ssh birdwatch@birdwatch.local</code></pre>
-        <p>(Replace <code>birdwatch</code> on both sides with the username + hostname you chose in step 1, the same ones you used in step 3.)</p>
+        <pre><code>ssh &lt;username&gt;@birdwatchai.local</code></pre>
+        <p>(Use the same username as in step 3.)</p>
 
         <h3>6. Install BirdWatchAI Server</h3>
         <pre><code>git clone https://github.com/JoeBarraco/birdwatchai-server-releases.git ~/birdwatch
@@ -316,7 +320,7 @@ docker compose up -d</code></pre>
 
         <h3>7. Open the dashboard</h3>
         <p>In your browser, on the same network:</p>
-        <pre><code>http://birdwatch.local:8080</code></pre>
+        <pre><code>http://birdwatchai.local:8080</code></pre>
         <p>(Or <code>http://&lt;pi-ip&gt;:8080</code> if <code>.local</code> doesn't resolve.)
             You'll land on the first-time setup wizard — see
             <a href="part-4-first-time-setup.html">Part 4</a>.</p>
