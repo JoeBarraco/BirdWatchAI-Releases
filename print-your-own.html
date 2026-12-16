@@ -98,7 +98,7 @@
                 <div>
                     <h1 id="pr-title">Print your own camera bird feeder</h1>
                     <p>The 3D files for both BirdWatchAI feeders are free: the outdoor pole-mounted feeder, the window feeder with its indoor camera mount, clip-on perches and 37 feeder signs. Download them, print them in PETG, and drop in a Tapo C113 or C120 camera.</p>
-                    <p>The files are free. The BirdWatchAI software that identifies the birds is a one-time purchase, with a free trial so you can see it work at your own feeder first.</p>
+                    <p>The files are free. The BirdWatchAI software that identifies the birds is a one-time purchase: $75, yours to keep, no subscription.<span data-deal-until="2027-01-05" hidden> <strong>Holiday price: $50 with code BIRDGIFT through Jan 4.</strong></span></p>
                     <div class="pr-badges">
                         <span>🧩 STL + PrusaSlicer 3MF</span>
                         <span>🖨️ No supports needed</span>
@@ -106,7 +106,7 @@
                     </div>
                     <div class="hero-cta">
                         <a href="#files" class="btn btn-primary btn-large">Get the files</a>
-                        <a href="install.html" class="btn btn-secondary btn-large">Start free trial</a>
+                        <a href="shop.html?feeder=print-indoor&amp;camera=none&amp;computer=none#build" class="btn btn-secondary btn-large" data-deal-promo="BIRDGIFT">Get the license</a>
                     </div>
                 </div>
                 <img src="images/print/outdoor-feeder-on-pole.jpg" alt="Render of the BirdWatchAI outdoor feeder with a Tapo camera in its camera bay, mounted on a pipe" width="640" height="1115">
@@ -244,14 +244,34 @@
         <section class="pr-section alt pr-cta" aria-labelledby="pr-next">
             <div class="container">
                 <h2 id="pr-next">Printed it? Now let it name the birds.</h2>
-                <p class="pr-lead" style="margin-left:auto;margin-right:auto">BirdWatchAI runs on a Raspberry Pi or a Windows PC next to the camera. It spots each bird, names the species, saves the photo, and can tell your phone or Home Assistant. Try it free, then buy it once if you like it.</p>
+                <p class="pr-lead" style="margin-left:auto;margin-right:auto">BirdWatchAI runs on a Raspberry Pi or a Windows PC next to the camera. It spots each bird, names the species, saves the photo, and can tell your phone or Home Assistant. Buy it once and it's yours: no subscription, free updates.<span data-deal-until="2027-01-05" hidden> <strong>Through Jan 4 it's $50 with code BIRDGIFT.</strong></span></p>
                 <div class="hero-cta">
-                    <a href="install.html" class="btn btn-primary btn-large">Start free trial</a>
-                    <a href="shop.html" class="btn btn-secondary btn-large">See pricing</a>
+                    <a href="shop.html?feeder=print-indoor&amp;camera=none&amp;computer=none#build" class="btn btn-primary btn-large" data-deal-promo="BIRDGIFT">Get the license</a>
+                    <a href="install.html" class="btn btn-secondary btn-large">Download BirdWatchAI</a>
                 </div>
             </div>
         </section>
     </main>
+    <!-- Holiday deal (BIRDGIFT, $25 off the license through Jan 4): shows the deal lines and
+         carries the code on the license buttons until the date passes, then the page goes back
+         to plain $75 with no edit needed. The code expires in Stripe on the same day. -->
+    <script>
+    (function () {
+        try {
+            var now = new Date();
+            document.querySelectorAll('[data-deal-until]').forEach(function (el) {
+                if (now < new Date(el.getAttribute('data-deal-until') + 'T00:00:00-05:00')) el.hidden = false;
+            });
+            if (now < new Date('2027-01-05T00:00:00-05:00')) {
+                document.querySelectorAll('a[data-deal-promo]').forEach(function (a) {
+                    var u = new URL(a.getAttribute('href'), location.href);
+                    u.searchParams.set('promo', a.getAttribute('data-deal-promo'));
+                    a.setAttribute('href', u.pathname.replace(/^\//, '') + u.search + u.hash);
+                });
+            }
+        } catch (e) { /* old browser: plain links, no deal line */ }
+    })();
+    </script>
 
     <footer class="footer" role="contentinfo">
         <div class="container">
