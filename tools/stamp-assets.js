@@ -64,6 +64,7 @@ const HTML_FILES = [
     'docs/community.html',
     'docs/live.html',
     'faq.html',
+    'gift.html',
     'home-assistant.html',
     'index.html',
     'install.html',

@@ -94,6 +94,7 @@
             body: JSON.stringify({
                 items: items,
                 promo_code: opts.promo || undefined,
+                gift: opts.gift || undefined,
                 return_path: opts.returnPath || location.pathname,
                 source: visitSource() || undefined,
                 test: test || undefined

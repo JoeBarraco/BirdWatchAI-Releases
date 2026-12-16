@@ -403,11 +403,44 @@ document.addEventListener('DOMContentLoaded', function () {
         };
         promoEl.addEventListener('input', showPromoNote);
         showPromoNote();
+
+        /* Gift option (shop-checkout gift, 2026-12-16). A licence key carries the name and
+           email of whoever paid, and the app shows them, so a gift order gets gift codes
+           instead: the recipient redeems one on gift.html with their own details. Shown only
+           when the build includes a licence. ?gift=1 on the link ticks it. */
+        const giftBox = document.createElement('div');
+        giftBox.className = 'cfg-gift';
+        giftBox.style.cssText = 'margin:0 0 .75rem;padding:.6rem .75rem;border:1px solid rgba(45,90,61,.35);border-radius:10px;font-size:.9rem;';
+        giftBox.innerHTML =
+            '<label style="display:flex;gap:.5rem;align-items:center;font-weight:600;cursor:pointer">' +
+            '<input type="checkbox" id="cfg-gift"> 🎁 This is a gift</label>' +
+            '<div id="cfg-gift-fields" hidden style="margin-top:.5rem;display:flex;flex-direction:column;gap:.45rem">' +
+            '<p style="margin:0;font-size:.85rem;opacity:.85">You get a gift code and a printable card by email. ' +
+            'They redeem it with their own name and email, so your details aren’t in their license.</p>' +
+            '<label style="display:flex;flex-direction:column;gap:.2rem">From (on the card, optional)' +
+            '<input type="text" id="cfg-gift-from" maxlength="60" autocomplete="name" style="padding:.4rem"></label>' +
+            '<label style="display:flex;flex-direction:column;gap:.2rem">Message (on the card, optional)' +
+            '<textarea id="cfg-gift-msg" maxlength="300" rows="2" style="padding:.4rem;resize:vertical"></textarea></label>' +
+            '</div>';
+        els.buy.parentNode.insertBefore(giftBox, promoNote);
+        const giftEl = giftBox.querySelector('#cfg-gift');
+        const giftFields = giftBox.querySelector('#cfg-gift-fields');
+        giftEl.addEventListener('change', () => { giftFields.hidden = !giftEl.checked; });
+        try { if (new URLSearchParams(location.search).get('gift') === '1') { giftEl.checked = true; giftFields.hidden = false; } } catch (e) { /* old browser */ }
         qtyEl.addEventListener('input', () => safeRender());
         qtyEl.addEventListener('change', () => safeRender());
         stripeUiCache = {
             box: box,
             note: promoNote,
+            giftBox: giftBox,
+            gift: function () {
+                if (!giftEl.checked) return null;
+                return {
+                    enabled: true,
+                    from: giftBox.querySelector('#cfg-gift-from').value.trim().slice(0, 60),
+                    message: giftBox.querySelector('#cfg-gift-msg').value.trim().slice(0, 300)
+                };
+            },
             quantity: function () {
                 const n = parseInt(qtyEl.value, 10);
                 return Number.isInteger(n) && n >= 1 ? Math.min(n, 50) : 1;
@@ -634,6 +667,8 @@ document.addEventListener('DOMContentLoaded', function () {
             const stripeBuyable = stripeItems.length > 0 && stripeItems.every(i => i.key);
             stripeUi.box.hidden = !stripeBuyable;
             stripeUi.note.hidden = !stripeBuyable;
+            const hasLicence = software !== 'none';
+            stripeUi.giftBox.hidden = !(stripeBuyable && hasLicence);
             if (stripeBuyable) {
                 els.buy.removeAttribute('target');
                 els.buy.href = '#';
@@ -646,7 +681,8 @@ document.addEventListener('DOMContentLoaded', function () {
                     countBuyClick(gumroadUrl);
                     els.buy.textContent = 'Opening secure checkout…';
                     window.BWShop.checkout(stripeItems, {
-                        promo: stripeUi.promo(), returnPath: location.pathname, fallbackUrl: gumroadUrl
+                        promo: stripeUi.promo(), returnPath: location.pathname, fallbackUrl: gumroadUrl,
+                        gift: hasLicence ? stripeUi.gift() : null
                     }).catch(function (err) {
                         window.BWShop.showProblem(els.buy, err.message, gumroadUrl);
                     }).then(function () {

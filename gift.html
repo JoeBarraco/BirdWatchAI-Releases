@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Redeem a BirdWatchAI gift | BirdWatchAI</title>
+    <meta name="description" content="Got a BirdWatchAI gift code? Redeem it here with your name and email, and your license key arrives by email.">
+    <link rel="canonical" href="https://www.birdwatchai.com/gift.html">
+    <meta name="robots" content="noindex">
+
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&family=Source+Sans+3:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="css/style.css?v=e18f0a5d">
+    <link rel="icon" type="image/png" href="images/favicon.png">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#2d5a3d">
+    <link rel="apple-touch-icon" href="images/icon-192.png">
+    <script>
+        (function() {
+            const t = localStorage.getItem('bwai-theme');
+            if (t) document.documentElement.setAttribute('data-theme', t);
+        })();
+    </script>
+
+
+    <style>
+        .gift-wrap { max-width: 640px; margin: 0 auto; padding: calc(102px + var(--space-xl)) var(--space-md) var(--space-2xl); }
+        .gift-wrap h1 { font-size: clamp(1.9rem, 4vw, 2.6rem); line-height: 1.15; margin-bottom: var(--space-sm); }
+        .gift-form { display: flex; flex-direction: column; gap: .9rem; margin-top: var(--space-lg); }
+        .gift-form label { display: flex; flex-direction: column; gap: .3rem; font-weight: 600; }
+        .gift-form input { padding: .7rem .8rem; font-size: 1.05rem; border-radius: 10px; border: 1px solid rgba(0,0,0,.25); }
+        #g-code { font-family: ui-monospace, Menlo, Consolas, monospace; letter-spacing: .06em; text-transform: uppercase; }
+        .gift-hint { font-weight: 400; font-size: .9rem; opacity: .8; }
+        .gift-msg { padding: .8rem 1rem; border-radius: 10px; margin-top: var(--space-md); }
+        .gift-msg.err { background: #fde8e6; color: #7a1d12; }
+        .gift-msg.ok { background: #e6f3ea; color: #1d4a2c; }
+        .gift-key { width: 100%; min-height: 9rem; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .75rem; padding: .6rem; border-radius: 8px; word-break: break-all; }
+        .gift-steps { margin-top: var(--space-lg); }
+        .gift-steps li { margin-bottom: .4rem; }
+
+        /* ── Printable card ── */
+        .gc-page { padding: calc(102px + var(--space-lg)) var(--space-md) var(--space-2xl); display: flex; flex-direction: column; align-items: center; gap: var(--space-md); }
+        .gc-actions { display: flex; gap: .6rem; flex-wrap: wrap; justify-content: center; }
+        .gc-card { width: 7in; max-width: 100%; min-height: 5in; background: #fffdf7; color: #1f2b22; border: 2px solid #2d5a3d; border-radius: 18px; padding: .45in .5in; box-shadow: 0 10px 30px rgba(0,0,0,.18); display: grid; grid-template-columns: 1fr auto; gap: .2in .35in; }
+        .gc-top { grid-column: 1 / -1; display: flex; align-items: center; gap: .18in; border-bottom: 1px dashed #b9c9bd; padding-bottom: .15in; }
+        .gc-top img { width: .7in; height: auto; }
+        .gc-top h2 { margin: 0; font-size: 26pt; color: #2d5a3d; line-height: 1.05; }
+        .gc-top p { margin: .04in 0 0; font-size: 11pt; color: #4b5a4f; }
+        .gc-from { font-size: 12pt; margin: 0 0 .08in; }
+        .gc-note { font-style: italic; font-size: 12pt; margin: 0 0 .15in; white-space: pre-wrap; }
+        .gc-code-label { font-size: 9pt; letter-spacing: .12em; text-transform: uppercase; color: #6a786d; margin: 0; }
+        .gc-code { white-space: nowrap; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 20pt; font-weight: 700; letter-spacing: .06em; margin: .02in 0 .15in; color: #1f2b22; }
+        .gc-steps { margin: 0; padding-left: 1.2em; font-size: 10.5pt; line-height: 1.45; }
+        .gc-qr { text-align: center; font-size: 9pt; color: #6a786d; align-self: start; }
+        .gc-qr svg { width: 1.55in; height: 1.55in; display: block; margin: 0 auto .05in; }
+        .gc-foot { grid-column: 1 / -1; font-size: 9pt; color: #6a786d; border-top: 1px dashed #b9c9bd; padding-top: .1in; }
+        @media (max-width: 560px) { .gc-card { grid-template-columns: 1fr; } .gc-top h2 { font-size: 20pt; } .gc-code { font-size: 12.5pt; } }
+        @media print {
+            @page { size: letter landscape; margin: .5in; }
+            body { background: #fff !important; }
+            .nav, .footer, .gc-actions, .gift-wrap, .no-print { display: none !important; }
+            .gc-page { padding: 0; }
+            .gc-card { box-shadow: none; }
+        }
+    </style>
+</head>
+<body>
+    <nav class="nav" aria-label="Main navigation">
+        <div class="nav-container">
+            <a href="./" class="nav-logo">
+                <img src="images/logo.png" alt="BirdWatchAI" class="nav-logo-img">
+                <span>BirdWatchAI</span>
+            </a>
+            <div class="nav-links" role="menubar">
+                <a href="./#features" role="menuitem">Features</a>
+                <a href="./#how-it-works" role="menuitem">How It Works</a>
+                <a href="shop.html" role="menuitem">Pricing</a>
+                <a href="home-assistant.html" role="menuitem">Home Assistant</a>
+                <a href="./#home-classroom" role="menuitem">Home Classroom</a>
+                <a href="shop.html#build" role="menuitem">Build Yours</a>
+                <a href="print-your-own.html" role="menuitem">Downloads</a>
+                <a href="docs/manual/" role="menuitem">Manual</a>
+                <a href="docs/community.html" class="nav-live" role="menuitem">🔴 Community Feed (LIVE!)</a>
+                <a href="install.html" class="btn btn-nav" role="menuitem">Start Free Trial</a>
+            </div>
+            <button id="theme-toggle-main" onclick="toggleMainTheme()" aria-label="Toggle dark mode" style="background:none;border:none;cursor:pointer;font-size:1rem;padding:4px 8px;line-height:1;margin-right:4px;color:inherit;" title="Toggle dark mode">🌙 Theme</button>
+            <button class="nav-mobile-toggle" aria-label="Toggle menu" aria-expanded="false">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </nav>
+
+    <main class="subpage">
+        <!-- Redeem (default). gift.html#c=GIFT-XXXX-XXXX-XXXX pre-fills the code. -->
+        <section class="gift-wrap" id="redeem" aria-labelledby="g-title">
+            <h1 id="g-title">🎁 Redeem your BirdWatchAI gift</h1>
+            <p>Enter the gift code from your card or email, and your own name and email. Your license key is made out to you and sent to that address.</p>
+            <form class="gift-form" id="g-form" novalidate>
+                <label for="g-code">Gift code
+                    <input id="g-code" name="code" autocomplete="off" spellcheck="false" placeholder="GIFT-XXXX-XXXX-XXXX" required>
+                </label>
+                <label for="g-name">Your name <span class="gift-hint">BirdWatchAI shows this as “Licensed to”.</span>
+                    <input id="g-name" name="name" autocomplete="name" maxlength="80" required>
+                </label>
+                <label for="g-email">Your email <span class="gift-hint">Your license key is sent here.</span>
+                    <input id="g-email" name="email" type="email" autocomplete="email" maxlength="254" required>
+                </label>
+                <button type="submit" class="btn btn-primary btn-large" id="g-submit">Redeem my gift</button>
+            </form>
+            <div id="g-result" aria-live="polite"></div>
+            <div class="gift-steps">
+                <h2 style="font-size:1.3rem">Then, set it up</h2>
+                <ol>
+                    <li><strong>Print the feeder:</strong> the <a href="print-your-own.html">3D files are free</a>, or use a feeder you already have.</li>
+                    <li><strong>Add a camera:</strong> a TP-Link Tapo C113 or C120.</li>
+                    <li><strong>Install BirdWatchAI</strong> on a Raspberry Pi, PC or Mac: <a href="install.html">install guide</a>. Paste your key under Settings → License.</li>
+                </ol>
+            </div>
+        </section>
+
+        <!-- Printable card. gift.html#card=1&c=…&from=…&msg=… (filled in by js/gift.js). -->
+        <section class="gc-page" id="card" hidden aria-label="Printable gift card">
+            <div class="gc-actions">
+                <button class="btn btn-primary" type="button" onclick="window.print()">🖨️ Print this card</button>
+                <a class="btn btn-secondary" href="gift.html" id="gc-redeem-link">Redeem page</a>
+            </div>
+            <article class="gc-card">
+                <div class="gc-top">
+                    <img src="images/logo.png" alt="">
+                    <div>
+                        <h2>A gift for you</h2>
+                        <p>BirdWatchAI: an AI that names every bird at your feeder</p>
+                    </div>
+                </div>
+                <div>
+                    <p class="gc-from" id="gc-from" hidden></p>
+                    <p class="gc-note" id="gc-msg" hidden></p>
+                    <p class="gc-code-label">Your gift code</p>
+                    <p class="gc-code" id="gc-code">GIFT-XXXX-XXXX-XXXX</p>
+                    <ol class="gc-steps">
+                        <li>Redeem it at <strong>birdwatchai.com/gift.html</strong> (or scan the code) with your name and email.</li>
+                        <li>Print the free feeder files, or use a feeder you have.</li>
+                        <li>Add a Tapo camera and install BirdWatchAI on a Pi, PC or Mac.</li>
+                    </ol>
+                </div>
+                <div class="gc-qr">
+                    <div id="gc-qr"></div>
+                    Scan to redeem
+                </div>
+                <p class="gc-foot">One-time license, no subscription. Works with 9,000+ bird species. Help: support@birdwatchai.com</p>
+            </article>
+        </section>
+    </main>
+
+    <footer class="footer" role="contentinfo">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-brand">
+                    <img src="images/logo.png" alt="BirdWatchAI" class="footer-logo">
+                    <p>Automatic bird detection and identification for backyard bird enthusiasts.</p>
+                </div>
+                <div class="footer-links">
+                    <div class="footer-column">
+                        <h4>Product</h4>
+                        <a href="./#features">Features</a>
+                        <a href="shop.html">Pricing</a>
+                        <a href="shop.html#build">Build Yours</a>
+                        <a href="print-your-own.html">Free 3D Print Files</a>
+                        <a href="install.html">Install It</a>
+                        <a href="install.html#requirements">Requirements</a>
+                    </div>
+                    <div class="footer-column">
+                        <h4>Resources</h4>
+                        <a href="docs/manual/">User Manual</a>
+                        <a href="docs/setup-guide.html">Setup Guide</a>
+                        <a href="docs/tapo-setup.html">TAPO C113 Guide</a>
+                        <a href="home-assistant.html">Home Assistant</a>
+                        <a href="faq.html">FAQ</a>
+                        <a href="docs/community.html">Community Feed</a>
+                        <a href="sightings.html">Community Sightings</a>
+                    </div>
+                    <div class="footer-column">
+                        <h4>Support</h4>
+                        <a href="mailto:support@birdwatchai.com">Contact Us</a>
+                        <a href="#">License Agreement</a>
+                        <a href="privacy.html">Privacy Policy</a>
+                    </div>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2024&ndash;2026 Bird Brain Solutions LLC. Made with ❤️ for bird lovers everywhere.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="docs/js/vendor-qrcode.js?v=82144c09"></script>
+    <script src="js/gift.js?v=8eb52ae6"></script>
+    <script src="js/main.js?v=80b3d952"></script>
+    <script src="js/site.js?v=48d6c103"></script>
+<script src="/js/source-tag.js?v=ea21e971" defer></script>
+<script>/* GoatCounter: count each page once — drop ?query and /index.html so /, /index.html and /docs/community.html?id=… are not split */ window.goatcounter = { path: function (p) { return p.replace(/[?#].*$/, "").replace(/\/index\.html$/, "/") || "/"; } };</script>
+<script data-goatcounter="https://birdwatchai.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
