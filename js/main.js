@@ -386,10 +386,28 @@ document.addEventListener('DOMContentLoaded', function () {
         const qtyEl = box.querySelector('#cfg-qty');
         const promoEl = box.querySelector('#cfg-promo');
         if (window.BWShop && BWShop.promo) promoEl.value = BWShop.promo();   // from ?promo=
+
+        /* The total on the Buy button is before any discount: Stripe validates the
+           code and takes it off on its own checkout page. Say so right above the
+           button, so a visitor who arrived from a "$50 with code" post doesn't see
+           $75 and think the deal is missing. */
+        const promoNote = document.createElement('p');
+        promoNote.className = 'cfg-promo-note';
+        promoNote.style.cssText = 'margin:-.25rem 0 .6rem;font-size:.85rem;opacity:.85;';
+        els.buy.parentNode.insertBefore(promoNote, els.buy);
+        const showPromoNote = () => {
+            const code = promoEl.value.trim().toUpperCase();
+            promoNote.textContent = code
+                ? '🏷️ Code ' + code + ' is applied at checkout. The price below is before the discount.'
+                : 'Discount codes are applied at checkout.';
+        };
+        promoEl.addEventListener('input', showPromoNote);
+        showPromoNote();
         qtyEl.addEventListener('input', () => safeRender());
         qtyEl.addEventListener('change', () => safeRender());
         stripeUiCache = {
             box: box,
+            note: promoNote,
             quantity: function () {
                 const n = parseInt(qtyEl.value, 10);
                 return Number.isInteger(n) && n >= 1 ? Math.min(n, 50) : 1;
@@ -615,6 +633,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 .map(k => ({ key: k, quantity: qty }));
             const stripeBuyable = stripeItems.length > 0 && stripeItems.every(i => i.key);
             stripeUi.box.hidden = !stripeBuyable;
+            stripeUi.note.hidden = !stripeBuyable;
             if (stripeBuyable) {
                 els.buy.removeAttribute('target');
                 els.buy.href = '#';
