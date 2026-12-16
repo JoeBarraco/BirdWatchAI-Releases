@@ -759,6 +759,28 @@ document.addEventListener('DOMContentLoaded', function () {
 
     restoreState();
 
+    /* A link can pre-set the builder, so a post about a deal can open on the build
+       the deal is for. Each query key is a select's name and each value one of its
+       option values; anything else is ignored, and a key left out keeps whatever
+       the builder already holds. The license-only holiday deal links here with:
+         shop.html?feeder=print-indoor&camera=none&computer=none&promo=BIRDGIFT#build
+       A link's preset wins over a build saved earlier in the session, since the
+       visitor just clicked that link. */
+    (function applyUrlPreset() {
+        let params;
+        try { params = new URLSearchParams(location.search); } catch (e) { return; }
+        let changed = false;
+        ['software', 'feeder', 'camera', 'computer', 'storage', 'macro'].forEach(k => {
+            const v = params.get(k);
+            const el = form.elements[k];
+            if (!v || !el || !Array.from(el.options).some(o => o.value === v)) return;
+            el.disabled = false;   // storage is disabled without a computer; see the Full Nest handler
+            el.value = v;
+            changed = true;
+        });
+        if (changed) saveState();
+    })();
+
     form.addEventListener('change', function () { safeRender(); saveState(); });
     form.addEventListener('input', function () { safeRender(); saveState(); });
 
