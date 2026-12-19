@@ -270,12 +270,17 @@ function birdPhotoUrl(d) {
 //   ""        everything            "birds"   every bird, seen and heard
 //   "camera"  birds the camera saw (no heard birds, no visitors)
 //   "heard"   birdsong              "animals" non-bird visitors
+//   "oncamera" everything the camera saw: birds and visitors, no heard birds. Asked for in Dec
+//             2026 so a feed can be "the photos" without having to choose birds OR visitors.
+//             This one is the site's own: the server's History page does not have it yet, so a
+//             ?kind=oncamera link opened there falls back to everything. Add it there to match.
 // Also pushed down to PostgREST (serverFilterParams); this keeps rows already in memory honest.
 function matchesKind(d, kind) {
     if (kind === 'birds')   return isBirdDetection(d);
     if (kind === 'camera')  return isBirdDetection(d) && !isHeardDetection(d);
     if (kind === 'heard')   return isHeardDetection(d);
     if (kind === 'animals') return !isBirdDetection(d);
+    if (kind === 'oncamera') return !isHeardDetection(d);
     return true;
 }
 
@@ -283,24 +288,26 @@ function matchesKind(d, kind) {
 // Nov 2026; anything unknown means everything.
 function normalizeKind(kind) {
     if (kind === 'seen') return 'camera';
-    return ['birds', 'camera', 'heard', 'animals'].includes(kind) ? kind : '';
+    return ['birds', 'camera', 'oncamera', 'heard', 'animals'].includes(kind) ? kind : '';
 }
 
 // The Gallery shows photos only, so it never has heard birds. There the Type filter offers just
 // All / Birds / Non-bird visitors, like the server's Gallery, and "Birds on camera" is the same
-// thing as "Birds". Called by switchView on every tab change.
+// thing as "Birds". "Everything on camera" is likewise the same as "All" there, so it hides too.
+// Called by switchView on every tab change.
 function updateKindFilterForView(view) {
     const sel = document.getElementById('kind-filter');
     if (!sel) return;
     const gallery = view === 'gallery';
     for (const opt of sel.options) {
-        if (opt.value === 'camera' || opt.value === 'heard') {
+        if (opt.value === 'camera' || opt.value === 'oncamera' || opt.value === 'heard') {
             opt.hidden = gallery;
             opt.disabled = gallery;
         }
     }
     if (gallery && sel.value === 'camera') sel.value = 'birds';
     if (gallery && sel.value === 'heard')  sel.value = '';
+    if (gallery && sel.value === 'oncamera') sel.value = '';
 }
 
 // ── Remembered filters ───────────────────────────────────
@@ -476,6 +483,7 @@ function serverFilterParams() {
     if (kind === 'camera')  params += '&is_bird=eq.true&is_heard=eq.false';
     if (kind === 'heard')   params += '&is_heard=eq.true';
     if (kind === 'animals') params += '&is_bird=eq.false';
+    if (kind === 'oncamera') params += '&is_heard=eq.false';
     if (feeder)          params += `&feeders.display_name=eq.${encodeURIComponent(feeder)}`;
     return { params, feederScoped: !!feeder };
 }

@@ -3501,9 +3501,15 @@
            One row: the main actions (Watch live when available, View detections)
            on the left, small icon buttons on the right (copy link, map, and a ⋯
            menu holding the moderator-only Merge / Delete). Keeps every card the
-           same height and stops seven equal-weight buttons wrapping into a heap. */
+           same height and stops seven equal-weight buttons wrapping into a heap.
+           It wraps as a last resort: with Live, Detections and all three icons
+           on a narrow card the row is wider than the card, and before Dec 2026
+           the main group shrank under its nowrap buttons, so the icons sat on
+           top of "Detections →". Now the icons drop to a second line instead,
+           which only happens on crowded (moderator, live) cards. */
         .feeder-actions {
             display: flex;
+            flex-wrap: wrap;
             align-items: center;
             justify-content: space-between;
             gap: 8px;
@@ -3511,8 +3517,10 @@
             padding-top: 10px;
             border-top: 1px solid var(--border);
         }
-        .feeder-actions-main { display: flex; gap: 6px; min-width: 0; }
-        .feeder-actions-icons { display: flex; gap: 4px; flex-shrink: 0; }
+        /* No min-width: 0 here — it let this group shrink below its buttons,
+           which is what made them overlap. Its content width is what wraps. */
+        .feeder-actions-main { display: flex; gap: 6px; }
+        .feeder-actions-icons { display: flex; gap: 4px; flex-shrink: 0; margin-left: auto; }
         .feeder-view-detections,
         .feeder-watch-live {
             font-family: inherit;
@@ -7381,6 +7389,25 @@ body.ch-home #classroom-panel-brand .classroom-stage-school { display: none; }
     display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
 }
 .life-list-header-actions { display: flex; gap: 6px; align-items: center; }
+
+/* While you were away (community-owner-activity.js): likes and comments on
+   the signed-in owner's feeders since their last visit. Same overlay as the
+   My feeders dialog, one layer below it so My feeders wins if both open. */
+#owner-activity-modal {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.5); z-index: 9470;
+    justify-content: center; align-items: center;
+}
+#owner-activity-modal.open { display: flex; }
+.oa-summary { font-size: 0.9rem; color: var(--color-gray-700); margin-bottom: 0.75rem; }
+.oa-list { list-style: none; margin: 0; padding: 0; }
+.oa-item { padding: 10px 0; border-bottom: 1px solid var(--border); }
+.oa-item:last-child { border-bottom: none; }
+.oa-det { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; color: var(--color-gray-900); text-decoration: none; }
+.oa-det:hover strong { color: var(--color-primary); text-decoration: underline; }
+.oa-likes, .oa-comment, .oa-more { font-size: 0.85rem; margin-top: 4px; color: var(--color-gray-700); }
+.oa-comment { overflow-wrap: anywhere; }
+.oa-who { font-weight: 600; color: var(--color-gray-900); }
 
 /* My feeders dialog (community-my-feeders.js) */
 #my-feeders-modal {
