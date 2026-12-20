@@ -82,6 +82,14 @@
                 revokedAt: k.revoked_at || null, revokedReason: k.revoked_reason || '',
                 comment: k.comment || '', commentBy: k.comment_by || '', commentAt: k.comment_at || null,
                 info: k.key_info || null, orderRef: k.order_reference || '',
+                // The community feeder this key is (license_activations_admin_list derives it from
+                // the license id, setup-license-activations-feeder.sql). Per key, not per machine:
+                // one license is one feeder wherever it runs. Null when the key's feeder has never
+                // shared to the community, or before that SQL is applied.
+                feeder: k.feeder_name || '',
+                // undefined (not null) while the old list function is live, so the column stays
+                // blank instead of calling every key "not sharing".
+                feederId: k.feeder_id === undefined ? undefined : k.feeder_id,
             };
             const machines = k.machines || [];
             if (!machines.length) {
@@ -103,6 +111,7 @@
         license:  r => r.licenseId,
         use:      r => (r.isTest ? -1 : r.active - r.limit),
         machine:  r => r.machine || '',
+        feeder:   r => (r.feeder || '~').toLowerCase(),
         status:   r => ({ refused: 0, active: 1, none: 2, released: 3 })[r.status],
         platform: r => r.platform,
         version:  r => (r.version || '').split('.').map(n => n.padStart(6, '0')).join('.'),
@@ -118,7 +127,7 @@
             (status === 'all' || r.status === status) &&
             (!hideTest || !r.isTest) &&
             (!hideRevoked || !r.revoked) &&
-            (!q || [r.customer, r.email, r.licenseId, r.machine, r.platform, r.version, r.comment,
+            (!q || [r.customer, r.email, r.licenseId, r.machine, r.feeder, r.platform, r.version, r.comment,
                     r.info?.phone, r.info?.address, r.info?.orderReference]
                     .some(v => (v || '').toLowerCase().includes(q))));
 
@@ -131,7 +140,7 @@
 
         const body = $('aa-rows');
         if (!view.length) {
-            body.innerHTML = `<tr><td colspan="9" class="aa-empty">${rows.length ? 'Nothing matches.' : 'No licenses yet.'}</td></tr>`;
+            body.innerHTML = `<tr><td colspan="10" class="aa-empty">${rows.length ? 'Nothing matches.' : 'No licenses yet.'}</td></tr>`;
             return;
         }
         body.innerHTML = view.map(r => rowHtml(r) + (rowKey(r) === expanded ? detailHtml(r) : '')).join('');
@@ -149,7 +158,7 @@
         const revokedLine = r.revoked
             ? `<p class="aa-revoked-line">Revoked ${esc(fmt(r.revokedAt))}${r.revokedReason ? ' — ' + esc(r.revokedReason) : ''}.
                  Feeders using it switch to the free tier at their next daily check.</p>` : '';
-        return `<tr class="aa-detail"><td colspan="9">
+        return `<tr class="aa-detail"><td colspan="10">
             <div class="aa-detail-grid">
               <dl class="aa-fields">
                 ${field('License', r.licenseId)}
@@ -227,6 +236,8 @@
             <td><span class="aa-mono">${esc(r.licenseId)}</span> ${tags}${note}</td>
             <td>${use}</td>
             <td>${r.machine ? `<span class="aa-mono" title="Start of the hashed machine id">${esc(r.machine)}</span>` : ''}</td>
+            <td>${r.feeder ? esc(r.feeder)
+                : (r.feederId === null && r.status !== 'none' ? '<span class="aa-dim" title="This key\'s feeder has not shared to the community">not sharing</span>' : '')}</td>
             <td>${pill}</td>
             <td>${esc(platformLabel(r.platform))}</td>
             <td>${r.version ? 'v' + esc(r.version) : ''}</td>
@@ -261,7 +272,7 @@
             render();
         } catch (e) {
             if (/admin moderator session required/i.test(e.message)) { showSignIn(); return; }
-            $('aa-rows').innerHTML = `<tr><td colspan="9" class="aa-empty">Error: ${esc(e.message)}</td></tr>`;
+            $('aa-rows').innerHTML = `<tr><td colspan="10" class="aa-empty">Error: ${esc(e.message)}</td></tr>`;
         } finally {
             $('aa-refresh').disabled = false;
         }

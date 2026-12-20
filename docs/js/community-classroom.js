@@ -124,8 +124,14 @@ function updateClassroomNavUI() {
     // something about the community feed is awkward. Same gate as the
     // classroom button because classroom_suggest_question is scoped to a
     // community and wants teacher, moderator or owner.
+    //
+    // Since 2026-12-20 it is shown to anyone signed in, not only teachers:
+    // "it should have an option for all/public community", and most of what
+    // arrives here is about the feeder or the site, not a classroom. A person
+    // with no school community files it as "BirdWatchAI in general"
+    // (site_suggest, setup-general-suggestions.sql).
     const idea = document.getElementById('navbar-idea-btn');
-    if (idea) idea.style.display = show ? '' : 'none';
+    if (idea) idea.style.display = signedIn ? '' : 'none';
 
     // This runs whenever memberships change, which is the first moment a
     // ?classroom= link can actually be resolved — before it, there is nothing
@@ -15795,28 +15801,29 @@ function openClassroomIdeaStandalone() {
     const body  = document.getElementById('classroom-idea-body');
     if (!modal || !body) return;
 
+    // Only school communities the sender teaches in: classroom_suggest_question
+    // refuses any other. Everyone also gets "BirdWatchAI in general", which
+    // files with no community and reaches the BirdWatchAI team only, not a
+    // school's Review list. With no school community that is the only choice,
+    // so there is nothing to pick and the picker is a hidden empty value.
     const mine = classroomCommunities();
-    if (!mine.length) {
-        showToast('You are not in a community yet.');
-        return;
-    }
     // Default to whichever community the classroom panel was last pointed
     // at, so a teacher who has been working in one does not have to say so
-    // again.
-    if (!classroomCommunityId || !mine.some(c => c.id === classroomCommunityId)) {
-        classroomCommunityId = mine[0].id;
-    }
+    // again. Otherwise general: from the navbar that is what most notes are.
+    const pick = classroomCommunityId && mine.some(c => c.id === classroomCommunityId)
+        ? classroomCommunityId : '';
 
     body.innerHTML = `
-        ${mine.length > 1 ? `
+        ${mine.length ? `
             <label class="classroom-field" style="display:block;margin-bottom:0.75rem;">
                 <span>Which community</span>
                 <select id="cc-idea-community" style="width:100%;"
-                        onchange="classroomCommunityId = this.value">
+                        onchange="if (this.value) classroomCommunityId = this.value">
+                    <option value=""${pick ? '' : ' selected'}>BirdWatchAI in general (not one community)</option>
                     ${mine.map(c => `<option value="${esc(c.id)}"${
-                        c.id === classroomCommunityId ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}
+                        c.id === pick ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}
                 </select>
-            </label>` : ''}
+            </label>` : '<input type="hidden" id="cc-idea-community" value="">'}
         ${cmIdeaFormHtml(null, 'closeClassroomIdeaStandalone()', { general: true })}`;
 
     modal.classList.add('open');
@@ -15947,13 +15954,23 @@ async function sendClassroomIdea() {
     const inPanel = !!document.getElementById('classroom-panel-modal').classList.contains('open');
     const room = inPanel ? classroomList.find(r => r.id === classroomPicked()) : null;
 
-    const { error } = await sbRpc('classroom_suggest_question', {
-        p_community_id: classroomCommunityId,
-        p_idea:         idea,
-        p_grade_band:   band,
-        p_category:     cat,
-        p_classroom_id: room ? room.id : null,
-    }, true);
+    // The navbar modal says where it goes; the panel's pane always files in
+    // the community the panel is showing. The modal's picker is looked up
+    // inside the modal because its body outlives a close, and a stale picker
+    // must not redirect a note written in the panel.
+    const modalPick = status && status.closest('#classroom-idea-modal')
+        ? document.querySelector('#classroom-idea-modal #cc-idea-community') : null;
+    const general = !!modalPick && !modalPick.value;
+
+    const { error } = general
+        ? await sbRpc('site_suggest', { p_idea: idea }, true)
+        : await sbRpc('classroom_suggest_question', {
+            p_community_id: modalPick ? modalPick.value : classroomCommunityId,
+            p_idea:         idea,
+            p_grade_band:   band,
+            p_category:     cat,
+            p_classroom_id: room ? room.id : null,
+        }, true);
 
     if (error) { say(error.message || 'Could not send it.', true); return; }
 

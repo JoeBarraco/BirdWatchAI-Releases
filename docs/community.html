@@ -745,8 +745,9 @@
             <button type="button" role="tab" data-admin-tab="communities">🏫 Communities</button>
             <button type="button" role="tab" data-admin-tab="users">👤 Users</button>
             <button type="button" role="tab" data-admin-tab="remote">🛰 Remote support</button>
-            <button type="button" role="tab" data-admin-tab="plans">💳 Plans</button>
+            <button type="button" role="tab" data-admin-tab="plans">🐦 Feeders</button>
             <button type="button" role="tab" data-admin-tab="activations">🔑 Activations</button>
+            <button type="button" role="tab" data-admin-tab="installs">📈 Installs</button>
         </nav>
         <main class="admin-content">
         <section class="admin-tab-panel" role="tabpanel" data-admin-panel="mods">
@@ -818,15 +819,17 @@
 
         <section class="admin-tab-panel" role="tabpanel" data-admin-panel="plans">
         <p style="font-size:0.8rem;color:var(--color-gray-500);margin-bottom:0.5rem;">
-            Every feeder's Community plan. "Set plan" with no end date gives a free plan from
+            Every feeder, with its owners and when it last checked in. "Owners" adds an owner by
+            email (they must have signed in once) or removes one.
+            "Set plan" with no end date gives a free plan from
             BirdWatchAI; with an end date it lapses like a paid one. Paid plans are kept in step
             by Stripe. "Feature" pins a public feeder above the feed.
         </p>
         <div id="admin-plans-head" style="margin-bottom:0.5rem;"></div>
         <input type="search" class="admin-filter" data-admin-filter="admin-plans-list"
                placeholder="Filter by feeder or owner" aria-label="Filter feeders">
-        <div class="aa-tablewrap"><table class="aa-table admin-table"><thead><tr><th data-sort="feeder">Feeder</th><th data-sort="plan">Plan</th><th data-sort="ends">Ends</th><th data-sort="source">Source</th><th data-sort="vis">Visibility</th><th data-sort="owner">Owner</th><th data-sort="kept">Kept</th><th data-sort="last">Last sighting</th><th data-sort="note">Note</th><th></th></tr></thead>
-            <tbody id="admin-plans-list"><tr><td colspan="10" class="aa-empty">Loading…</td></tr></tbody></table></div>
+        <div class="aa-tablewrap"><table class="aa-table admin-table"><thead><tr><th data-sort="feeder">Feeder</th><th data-sort="plan">Plan</th><th data-sort="ends">Ends</th><th data-sort="source">Source</th><th data-sort="vis">Visibility</th><th data-sort="owner">Owner</th><th data-sort="checkin" title="Last heartbeat from the feeder, and its app version">Checked in</th><th data-sort="kept">Kept</th><th data-sort="last">Last sighting</th><th data-sort="note">Note</th><th></th></tr></thead>
+            <tbody id="admin-plans-list"><tr><td colspan="11" class="aa-empty">Loading…</td></tr></tbody></table></div>
         </section>
 
         <section class="admin-tab-panel" role="tabpanel" data-admin-panel="remote">
@@ -838,6 +841,20 @@
         </p>
         <div class="aa-tablewrap"><table class="aa-table admin-table"><thead><tr><th data-sort="feeder">Feeder</th><th data-sort="status">Status</th><th data-sort="id">Feeder id</th><th data-sort="version">Version</th><th data-sort="seen">Last seen</th><th></th></tr></thead>
             <tbody id="remote-support-list"><tr><td colspan="6" class="aa-empty">Loading…</td></tr></tbody></table></div>
+        </section>
+
+        <section class="admin-tab-panel" role="tabpanel" data-admin-panel="installs">
+        <p style="font-size:0.8rem;color:var(--color-gray-500);margin-bottom:0.5rem;">
+            Feeders whose owner said yes to "Count my feeder" in the setup wizard. Opt-in, so this
+            is a floor, not a full count. Each row is a random id, not tied to the feeder's community
+            listing or license. Only email the owners tagged "updates"; the others gave an email
+            without asking for mail.
+        </p>
+        <div id="admin-installs-head" style="margin-bottom:0.5rem;"></div>
+        <input type="search" class="admin-filter" data-admin-filter="admin-installs-list"
+               placeholder="Filter by version, platform, ZIP or email" aria-label="Filter installs">
+        <div class="aa-tablewrap"><table class="aa-table admin-table"><thead><tr><th data-sort="last">Last seen</th><th data-sort="first">First seen</th><th data-sort="edition">Edition</th><th data-sort="hw">Hardware</th><th data-sort="version">Version</th><th data-sort="zip">ZIP</th><th data-sort="email">Email</th><th data-sort="id">Id</th></tr></thead>
+            <tbody id="admin-installs-list"><tr><td colspan="8" class="aa-empty">Loading…</td></tr></tbody></table></div>
         </section>
 
         <section class="admin-tab-panel" role="tabpanel" data-admin-panel="activations">
@@ -873,6 +890,7 @@
                             <th data-sort="license">License</th>
                             <th data-sort="use" title="Machines active on this key / its limit">Key use</th>
                             <th data-sort="machine">Machine</th>
+                            <th data-sort="feeder" title="The community feeder this key belongs to">Feeder</th>
                             <th data-sort="status">Status</th>
                             <th data-sort="platform">Platform</th>
                             <th data-sort="version">Version</th>
@@ -880,7 +898,7 @@
                             <th data-sort="last" class="sorted desc">Last seen</th>
                         </tr>
                     </thead>
-                    <tbody id="aa-rows"><tr><td colspan="9" class="aa-empty">Loading…</td></tr></tbody>
+                    <tbody id="aa-rows"><tr><td colspan="10" class="aa-empty">Loading…</td></tr></tbody>
                 </table>
             </div>
             <p class="aa-foot">
@@ -1558,9 +1576,10 @@
 <script src="js/community-owner-activity.js?v=969bccd0"></script>
 <script src="js/community-plans.js?v=0d41bd15"></script>
 <script src="js/community-remote.js?v=fd43a4c1"></script>
-<script src="js/admin-activations.js?v=83a2a9d7"></script>
+<script src="js/admin-activations.js?v=6f991e1b"></script>
 <script src="js/community-admin-users.js?v=ea35b57d"></script>
-<script src="js/community-admin-plans.js?v=e75e77e1"></script>
+<script src="js/community-admin-plans.js?v=cc17e79e"></script>
+<script src="js/community-admin-installs.js?v=75386354"></script>
 <!-- ?v=5: the panel gained the tier picker, the redeem form and the bulk
      roster paste. Markup,
      script and stylesheet all have to land together — new HTML against a cached
@@ -1591,7 +1610,7 @@
      longer exists. Swapping the two would make that half of the check silently
      do nothing. -->
 <script src="js/classroom-standards.js?v=f2e3de89"></script>
-<script src="js/community-classroom.js?v=afa52f18"></script>
+<script src="js/community-classroom.js?v=6fcdeea3"></script>
 <!-- English + Español on the board (K-2). -->
 <script src="js/classroom-spanish.js?v=7992c72f"></script>
 <!-- The stage read aloud, and the reveal pointing at its evidence. After the classroom file. -->

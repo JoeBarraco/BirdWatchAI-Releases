@@ -262,6 +262,40 @@
             mostly waiting for things to flash, boot, or download. ~15 minutes of which is
             actually hands-on.</p>
 
+        <div class="box note" id="older-pi-wifi-setup">
+            <span class="lbl">Set up your Pi before December 2026? Phone Wi-Fi setup needs the new image</span>
+            The BirdWatchAI Pi image can join Wi-Fi from your phone: with no network it opens a
+            <code>BirdWatchAI-Setup-</code>&hellip; network and a page where you pick your Wi-Fi.
+            That part runs on the Pi itself, not inside BirdWatchAI, so a Pi set up the older way
+            below does <strong>not</strong> get it from <span class="ui">Apply update</span>, from a
+            factory reset in the app, or by changing its Wi-Fi. If its Wi-Fi changes it just stays
+            offline until you reconnect it as before. To get phone setup, move it to the image and
+            bring your history with you:
+            <ol class="steps">
+                <li>On the old Pi, save the data folder:
+                    <pre><code>cd ~/birdwatch
+docker compose stop birdwatch
+tar -czf ~/birdwatch-data.tar.gz data/</code></pre>
+                    and copy <code>birdwatch-data.tar.gz</code> to your PC
+                    (<code>scp &lt;username&gt;@birdwatchai.local:birdwatch-data.tar.gz .</code>).</li>
+                <li>Flash the BirdWatchAI Pi image onto a <strong>new</strong> SD card and keep the
+                    old card as it is, so you can put it back if anything goes wrong. In Raspberry Pi
+                    Imager, set a username and password under OS customisation: you need to log in
+                    once for the next step.</li>
+                <li>Boot the Pi from the new card and join it to your Wi-Fi from your phone.</li>
+                <li>Copy the file over (<code>scp birdwatch-data.tar.gz &lt;username&gt;@birdwatchai.local:</code>),
+                    then on the Pi:
+                    <pre><code>sudo docker stop birdwatch
+cd /opt/birdwatchai
+sudo rm -rf data
+sudo tar -xzf ~/birdwatch-data.tar.gz
+sudo docker start birdwatch</code></pre></li>
+            </ol>
+            Your settings, history, snapshots, clips and license come back as they were. See
+            <a href="part-8-advanced.html#backups">Part 8 &rarr; Backups &amp; migration</a> for what
+            is in that folder.
+        </div>
+
         <h3>What you need</h3>
 
         <p><strong>Hardware</strong></p>

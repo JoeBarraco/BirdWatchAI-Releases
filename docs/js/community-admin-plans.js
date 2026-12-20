@@ -1,4 +1,11 @@
-// BirdWatchAI Community — Site admin → 💳 Plans.
+// BirdWatchAI Community — Site admin → 🐦 Feeders (was 💳 Plans).
+//
+// Renamed 2026-12-20 from the suggestion box: "In admin panel there should be a feeder list with
+// admin control for each feeder" and "As admin I should be able to tie a user to a feeder". This
+// tab already listed every feeder, so it became that list instead of a second one beside it. It
+// adds the owners form (admin_set_feeder_owner, setup-admin-feeders.sql: add by email or remove,
+// logged) and the last check-in / app version. The tab key stays "plans" so the remembered tab
+// and any links keep working.
 //
 // Every feeder's Community plan, with a "Set plan" form (admin_set_feeder_storage_tier,
 // setup-feeder-storage-grants.sql) and the Featured-feeder pin (admin_set_featured_feeder,
@@ -20,6 +27,21 @@
             ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
     const day = iso => iso ? new Date(iso).toLocaleDateString() : '';
+    // owner_list arrives once setup-admin-feeders.sql is applied; until then only the joined
+    // `owners` string exists, and the table should still read right.
+    const owners = f => Array.isArray(f.owner_list) ? f.owner_list
+        : (f.owners ? String(f.owners).split(', ').filter(Boolean) : []);
+
+    // The Set plan and Owners forms share the feeder's one sub-row. Clicking the button for the
+    // form already open closes it; clicking the other swaps it in.
+    function openSub(feederId, mode) {
+        const sub = document.querySelector(`#admin-plans-list tr[data-form-for="${CSS.escape(feederId)}"]`);
+        if (!sub) return null;
+        if (!sub.hidden && sub.dataset.mode === mode) { sub.hidden = true; return null; }
+        sub.dataset.mode = mode;
+        sub.hidden = false;
+        return sub.querySelector('.ap-form');
+    }
 
     document.getElementById('navbar-admin-btn')?.addEventListener('click', () => { refresh(); });
 
@@ -29,13 +51,13 @@
         if (!list) return;
         const token = typeof getModToken === 'function' && getModToken();
         if (!token || !(typeof isAdmin === 'function' && isAdmin())) { list.innerHTML = ''; return; }
-        list.innerHTML = '<tr><td colspan="10" class="aa-empty">Loading…</td></tr>';
+        list.innerHTML = '<tr><td colspan="11" class="aa-empty">Loading…</td></tr>';
         let data, error;
         try {
             ({ data, error } = await sbRpc('admin_list_feeder_plans', { p_token: token }, false));
         } catch (err) { error = err; }
         if (error) {
-            list.innerHTML = `<tr><td colspan="10" class="aa-empty aa-error">${e(error.message || 'Failed to load')}</td></tr>`;
+            list.innerHTML = `<tr><td colspan="11" class="aa-empty aa-error">${e(error.message || 'Failed to load')}</td></tr>`;
             return;
         }
         state = data || { feeders: [] };
@@ -61,7 +83,7 @@
             }).catch(() => {});
         }
         const rows = state.feeders || [];
-        if (!rows.length) { list.innerHTML = '<tr><td colspan="10" class="aa-empty">No feeders.</td></tr>'; return; }
+        if (!rows.length) { list.innerHTML = '<tr><td colspan="11" class="aa-empty">No feeders.</td></tr>'; return; }
         // One row per feeder; the Set plan form opens in a row underneath (tr.admin-subrow, kept with
         // its feeder when the table is sorted).
         const ts = iso => iso ? new Date(iso).getTime() : 0;
@@ -85,23 +107,26 @@
                 <td data-v="${f.storage_renews_at ? ts(f.storage_renews_at) : (eff !== 'free' ? 9e15 : 0)}">${e(ends) || '<span class="aa-dim">—</span>'}</td>
                 <td class="wrap">${e(source) || '<span class="aa-dim">—</span>'}</td>
                 <td>${f.is_public ? 'public' : '<span class="aa-dim">private</span>'}</td>
-                <td class="wrap">${f.owners ? e(f.owners) : '<span class="aa-dim">unclaimed</span>'}</td>
+                <td class="wrap">${owners(f).length ? e(owners(f).join(', ')) : '<span class="aa-dim">unclaimed</span>'}</td>
+                <td data-v="${ts(f.last_heartbeat_at)}" title="${e(f.last_heartbeat_at ? new Date(f.last_heartbeat_at).toLocaleString() : '')}">${f.last_heartbeat_at
+                    ? `${day(f.last_heartbeat_at)}${f.app_version ? ` <span class="aa-dim">· ${e(f.app_version)}</span>` : ''}`
+                    : '<span class="aa-dim">—</span>'}</td>
                 <td data-v="${f.kept || 0}">${f.kept || '<span class="aa-dim">—</span>'}</td>
                 <td data-v="${ts(f.last_detection_at)}">${f.last_detection_at ? day(f.last_detection_at) : '<span class="aa-dim">—</span>'}</td>
                 <td class="wrap aa-note-cell">${f.note ? e(f.note) : ''}</td>
                 <td class="aa-actions">${feature}
+                    <button type="button" class="aa-btn small" onclick="adminFeederOwners('${e(f.feeder_id)}')">Owners</button>
                     <button type="button" class="aa-btn small" onclick="adminPlansEdit('${e(f.feeder_id)}')">Set plan</button></td>
             </tr>
-            <tr class="admin-subrow" data-form-for="${e(f.feeder_id)}" hidden><td colspan="10"><div class="ap-form"></div></td></tr>`;
+            <tr class="admin-subrow" data-form-for="${e(f.feeder_id)}" hidden><td colspan="11"><div class="ap-form"></div></td></tr>`;
         }).join('');
     }
 
     window.adminPlansEdit = function (feederId) {
         const f = state?.feeders?.find(x => x.feeder_id === feederId);
-        const sub = document.querySelector(`#admin-plans-list tr[data-form-for="${CSS.escape(feederId)}"]`);
-        if (!f || !sub) return;
-        const form = sub.querySelector('.ap-form');
-        if (!sub.hidden) { sub.hidden = true; return; }
+        if (!f) return;
+        const form = openSub(feederId, 'plan');
+        if (!form) return;
         const date = f.storage_renews_at ? f.storage_renews_at.slice(0, 10) : '';
         form.innerHTML = `
             <select aria-label="Plan">
@@ -111,7 +136,6 @@
             <input type="text" placeholder="Note (why)" value="${e(f.granted_by === 'stripe' ? '' : f.note || '')}" aria-label="Note">
             <button type="button" class="classroom-btn-primary">Save</button>
             ${f.subscription_id ? '<span class="ap-meta">⚠ Paid via Stripe: the next Stripe update will overwrite this.</span>' : ''}`;
-        sub.hidden = false;
         form.querySelector('button').onclick = async (ev) => {
             const btn = ev.currentTarget;
             const tier = form.querySelector('select').value;
@@ -128,6 +152,45 @@
             showToast(`${f.display_name || 'Feeder'} is now on ${NAMES[tier]}`);
             refresh();
         };
+    };
+
+    // Owners: who gets this feeder's like/comment emails and can edit its sightings. The
+    // person must have signed in on the site once (there is no account to link before that);
+    // the RPC says so if not. Every add and remove is logged server-side.
+    window.adminFeederOwners = function (feederId) {
+        const f = state?.feeders?.find(x => x.feeder_id === feederId);
+        if (!f) return;
+        const form = openSub(feederId, 'owners');
+        if (!form) return;
+        const list = owners(f);
+        form.innerHTML = `
+            ${list.length
+                ? list.map(em => `<span class="ap-meta">${e(em)}
+                    <button type="button" class="aa-btn small danger" data-remove="${e(em)}">Remove</button></span>`).join(' ')
+                : '<span class="ap-meta">No owner yet.</span>'}
+            <input type="email" placeholder="Add owner by email" aria-label="Owner email">
+            <button type="button" class="classroom-btn-primary" data-add>Add owner</button>`;
+        const send = async (email, add, btn) => {
+            if (btn) btn.disabled = true;
+            const { error } = await sbRpc('admin_set_feeder_owner', {
+                p_token: getModToken(), p_feeder_id: feederId, p_email: email, p_owner: add,
+            }, false);
+            if (btn) btn.disabled = false;
+            if (error) { showToast(error.message || 'Could not change the owner.'); return; }
+            showToast(add ? `${email} now owns ${f.display_name || 'this feeder'}`
+                          : `${email} removed from ${f.display_name || 'this feeder'}`);
+            refresh();
+        };
+        form.querySelector('[data-add]').onclick = ev => {
+            const email = form.querySelector('input[type="email"]').value.trim();
+            if (!email) { showToast('Type their email first.'); return; }
+            send(email, true, ev.currentTarget);
+        };
+        form.querySelectorAll('[data-remove]').forEach(b => b.onclick = ev => {
+            const email = ev.currentTarget.dataset.remove;
+            if (!confirm(`Remove ${email} as an owner of "${f.display_name || 'this feeder'}"? They stop getting its notifications and can no longer edit its sightings.`)) return;
+            send(email, false, ev.currentTarget);
+        });
     };
 
     window.adminPlansPin = async function (feederId) {
