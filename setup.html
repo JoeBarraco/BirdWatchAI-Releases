@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Set up your feeder — BirdWatchAI</title>
+    <link rel="canonical" href="https://www.birdwatchai.com/setup">
+    <meta name="description" content="Your BirdWatchAI Pi has joined your Wi-Fi. Open its dashboard to finish setup.">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&family=Source+Sans+3:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css?v=e18f0a5d">
+    <link rel="icon" type="image/png" href="images/logo.png">
+    <script>
+        (function () {
+            try { var t = localStorage.getItem('bwai-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+        })();
+    </script>
+
+    <style>
+        .setup { max-width: 40rem; margin: 0 auto; padding: 7rem 1.5rem 5rem; }
+        .setup h1 { font-family: var(--font-display); font-size: clamp(2rem, 5vw, 2.6rem); line-height: 1.1; margin: 0 0 .75rem; color: var(--color-gray-900); }
+        .setup h2 { font-family: var(--font-display); font-size: 1.35rem; margin: 2.5rem 0 .6rem; color: var(--color-primary-dark); }
+        .setup p, .setup li { color: var(--color-gray-700); line-height: 1.65; }
+        .setup a { color: var(--color-primary-light); }
+        .setup .lede { font-size: 1.12rem; }
+        .found { display: flex; flex-direction: column; gap: .75rem; margin: 1.5rem 0; }
+        .found a.open { display: block; text-align: center; background: var(--color-primary); color: #fff; text-decoration: none;
+            font-weight: 700; font-size: 1.2rem; padding: 1rem 1.25rem; border-radius: 12px; }
+        .found a.open small { display: block; font-weight: 400; font-size: .85rem; opacity: .85; margin-top: .2rem; }
+        .status { background: var(--color-gray-100); border-radius: 12px; padding: 1rem 1.25rem; margin: 1.5rem 0; }
+        .again { font: inherit; font-weight: 600; padding: .6rem 1.1rem; border-radius: 10px; border: 1px solid var(--color-gray-300);
+            background: transparent; color: var(--color-gray-900); cursor: pointer; }
+        .lights { width: 100%; border-collapse: collapse; margin: .75rem 0; }
+        .lights td { padding: .5rem .5rem; border-bottom: 1px solid var(--color-gray-200); color: var(--color-gray-700); vertical-align: top; }
+        .lights td:first-child { font-weight: 600; color: var(--color-gray-900); white-space: nowrap; }
+        .setup code { background: var(--color-gray-100); border: 1px solid var(--color-gray-200); border-radius: 3px; padding: .1em .35em; font-size: .9em; }
+    </style>
+</head>
+<body>
+
+<nav class="nav" aria-label="Main navigation">
+    <div class="nav-container">
+        <a href="index.html" class="nav-logo">
+            <img src="images/logo.png" alt="BirdWatchAI" class="nav-logo-img">
+            <span>BirdWatchAI</span>
+        </a>
+    </div>
+</nav>
+
+<main class="setup">
+    <h1>Finish setting up your feeder</h1>
+    <p class="lede">Your Pi is on your Wi-Fi. Open its dashboard to connect the camera and choose what it watches for.</p>
+
+    <!-- Filled by the script below: the feeders announced from this network. -->
+    <div id="found" class="found" hidden></div>
+    <div id="status" class="status">Looking for your feeder on this network…</div>
+
+    <h2>Not found?</h2>
+    <ul>
+        <li>Make sure this phone or computer is on the <strong>same Wi-Fi as the Pi</strong>, not on mobile data.</li>
+        <li>Give it a minute after the Pi's light turns steady, then <button class="again" type="button" onclick="findFeeders()">Look again</button></li>
+        <li>Or try <a href="http://birdwatchai.local:8080">birdwatchai.local:8080</a>. It works on most phones and computers on the same network.</li>
+        <li>If the Pi's light is <strong>blinking slowly</strong>, it isn't on your Wi-Fi yet. Join the network called
+            <code>BirdWatchAI-Setup-</code>… from your phone; a page opens where you pick your Wi-Fi.</li>
+    </ul>
+
+    <h2>What the light on the Pi means</h2>
+    <table class="lights">
+        <tr><td>Blinking slowly</td><td>Setup mode. Join <code>BirdWatchAI-Setup-</code>… from your phone to choose your Wi-Fi.</td></tr>
+        <tr><td>Blinking fast</td><td>Joining your Wi-Fi. Wait about a minute.</td></tr>
+        <tr><td>Steady</td><td>Online. Come back to this page to open the dashboard.</td></tr>
+    </table>
+    <p>If your Wi-Fi changes later (a new router or password), the Pi goes back to setup mode by itself after a few minutes. Using an Ethernet cable instead? Plug it in and skip the setup network entirely.</p>
+</main>
+
+<script>
+    // birdwatchai-netsetup on the Pi reports its local address to the feeder-local function, filed
+    // under this network's public address; the same function answers here with the feeders seen
+    // from the same network. A plain link (not a fetch) works from this https page to the Pi's
+    // http dashboard.
+    const FEEDER_LOCAL = 'https://lsamggztfizmkyljdgwq.supabase.co/functions/v1/feeder-local';
+
+    function ago(iso) {
+        const m = Math.round((Date.now() - Date.parse(iso)) / 60000);
+        if (m < 2) return 'just now';
+        if (m < 60) return m + ' minutes ago';
+        const h = Math.round(m / 60);
+        return h < 48 ? h + (h === 1 ? ' hour ago' : ' hours ago') : 'a while ago';
+    }
+
+    function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    async function findFeeders() {
+        const found = document.getElementById('found');
+        const status = document.getElementById('status');
+        status.hidden = false;
+        status.textContent = 'Looking for your feeder on this network…';
+        let feeders = [];
+        try {
+            const res = await fetch(FEEDER_LOCAL, { cache: 'no-store' });
+            if (res.ok) feeders = (await res.json()).feeders || [];
+        } catch (_) { /* shown as not found */ }
+
+        // Only private-network dashboard addresses are ever returned, but check anyway before linking.
+        feeders = feeders.filter(f => /^http:\/\/(10|192\.168|172\.(1[6-9]|2\d|3[01]))\.[\d.]+:8080$/.test(f.local_url || ''));
+        if (!feeders.length) {
+            found.hidden = true;
+            status.textContent = "We couldn't find a feeder on this network yet. See below.";
+            return;
+        }
+        found.innerHTML = feeders.map(f => `
+            <a class="open" href="${escapeHtml(f.local_url)}/setup">Open my feeder
+                <small>${escapeHtml(f.hostname || 'BirdWatchAI')} · ${escapeHtml(f.local_url.replace('http://', ''))} · seen ${escapeHtml(ago(f.seen_at))}</small></a>`).join('');
+        found.hidden = false;
+        status.hidden = true;
+    }
+
+    findFeeders();
+</script>
+
+<!-- Visit counts (GoatCounter: no cookies, no personal data). See privacy.html. -->
+<script>window.goatcounter = { path: function (p) { return p.replace(/[?#].*$/, "") || "/"; } };</script>
+<script data-goatcounter="https://birdwatchai.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
