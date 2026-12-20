@@ -56,7 +56,8 @@
             <li data-part="3"><a href="part-3-installation.html">Installation</a>
                 <ul>
                     <li><a href="part-3-installation.html#windows-desktop">Windows desktop app</a></li>
-                    <li><a href="part-3-installation.html#raspberry-pi">Raspberry Pi server</a></li>
+                    <li><a href="part-3-installation.html#raspberry-pi">Raspberry Pi (BirdWatchAI image)</a></li>
+                    <li><a href="part-3-installation.html#raspberry-pi-manual">Raspberry Pi (manual install)</a></li>
                     <li><a href="part-3-installation.html#windows-docker">Windows + Docker server</a></li>
                     <li><a href="part-3-installation.html#macos-docker">macOS + Docker server</a></li>
                     <li><a href="part-3-installation.html#linux-x86">Other Linux (x86_64)</a></li>
@@ -176,7 +177,85 @@
             <strong>No</strong> to keep your bird photos and history for next time.</p>
 
         <!-- ============================================================= -->
-        <h2 id="raspberry-pi">Raspberry Pi server (from a blank SD card)</h2>
+        <h2 id="raspberry-pi">Raspberry Pi: the BirdWatchAI image (recommended)</h2>
+
+        <p>The quick way: flash the BirdWatchAI image, plug the Pi in, and set up Wi-Fi from your
+            phone. No command line, no Docker install, no network cable. About 15 minutes, most of
+            it waiting. (To install on a Pi you already use, see
+            <a href="#raspberry-pi-manual">the manual install</a> below.)</p>
+
+        <h3>What you need</h3>
+        <ul>
+            <li><strong>A Raspberry Pi 4 or 5</strong> with 2 GB or more. A Pi 3 works, more slowly.</li>
+            <li><strong>A microSD card, 16 GB or larger</strong>; 32 GB class A2 is best.</li>
+            <li><strong>The official power supply</strong> for your Pi.</li>
+            <li><strong>A phone</strong> and your home Wi-Fi password (or an Ethernet cable).</li>
+            <li><a href="https://www.raspberrypi.com/software/">Raspberry Pi Imager</a> on a PC or
+                Mac, and an SD card reader.</li>
+        </ul>
+
+        <h3>1. Flash the card</h3>
+        <ol class="steps">
+            <li>Download <strong>BirdWatchAI-Pi-&lt;version&gt;.img.xz</strong> from the
+                <a href="https://github.com/JoeBarraco/birdwatchai-server-releases/releases/latest">latest
+                release</a>. Don't unzip it.</li>
+            <li>In Raspberry Pi Imager: <span class="ui">Choose Device</span> → your Pi;
+                <span class="ui">Choose OS</span> → <span class="ui">Use custom</span> → the
+                <code>.img.xz</code>; <span class="ui">Choose Storage</span> → the SD card.</li>
+            <li>If Imager offers OS customisation, you can skip it. <strong>Leave Wi-Fi
+                blank</strong>: the Pi sets it up from your phone. A username and password are only
+                for the command line.</li>
+            <li>Write, and wait for Imager to verify.</li>
+        </ol>
+
+        <h3>2. Boot and connect it to your Wi-Fi</h3>
+        <ol class="steps">
+            <li>Put the card in the Pi and plug in power. (Using Ethernet? Plug the cable in first
+                and skip to step 3.)</li>
+            <li>After 1–3 minutes the green light <strong>blinks slowly</strong>: the Pi has opened
+                a Wi-Fi network called <code>BirdWatchAI-Setup-XXXX</code>.</li>
+            <li>On your phone, join <code>BirdWatchAI-Setup-XXXX</code>. A setup page opens by
+                itself (if not, open <code>http://10.42.0.1</code>).</li>
+            <li>Pick your home Wi-Fi, type its password and tap <span class="ui">Connect</span>.
+                Your phone drops off the setup network; that's expected. The light blinks fast,
+                then goes <strong>steady</strong>.</li>
+        </ol>
+
+        <table>
+            <tr><th>Light</th><th>Means</th></tr>
+            <tr><td>Blinking slowly</td><td>Setup mode: join <code>BirdWatchAI-Setup-XXXX</code> from your phone</td></tr>
+            <tr><td>Blinking fast</td><td>Joining your Wi-Fi</td></tr>
+            <tr><td>Steady</td><td>Online</td></tr>
+        </table>
+
+        <div class="box note">
+            <span class="lbl">Light went back to a slow blink?</span>
+            The Pi couldn't join. Rejoin <code>BirdWatchAI-Setup-XXXX</code> and the page says why:
+            usually a mistyped password, a 5 GHz-only network (a Pi 3 sees only 2.4 GHz), WPA3-only
+            security, or a guest network with a sign-in page.
+        </div>
+
+        <h3>3. Open the dashboard</h3>
+        <p>Put your phone back on your home Wi-Fi and go to
+            <a href="https://www.birdwatchai.com/setup">birdwatchai.com/setup</a>. Tap
+            <span class="ui">Open my feeder</span> and the setup wizard opens:
+            <a href="part-4-first-time-setup.html">Part 4</a> takes it from there. The first time,
+            the dashboard can take a few more minutes to start (up to 15 on a Pi 3).</p>
+
+        <div class="box tip">
+            <span class="lbl">No "Open my feeder" button?</span>
+            Check the phone is on the same Wi-Fi as the Pi, not mobile data, and tap
+            <span class="ui">Look again</span>. Or open <code>http://birdwatchai.local:8080</code>,
+            or find <code>birdwatchai</code> in your router's device list and open
+            <code>http://&lt;its address&gt;:8080</code>.
+        </div>
+
+        <p><strong>New router or Wi-Fi password later?</strong> The Pi goes back to setup mode by
+            itself after a few minutes (slow blink); repeat step 2. After a power cut it waits for
+            your router and rejoins on its own.</p>
+
+        <!-- ============================================================= -->
+        <h2 id="raspberry-pi-manual">Raspberry Pi: manual install (from a blank SD card)</h2>
 
         <p>A linear walkthrough that takes a brand-new Raspberry Pi from "still in the box"
             to "running BirdWatchAI and watching your feeder." Total time: about 45 minutes,

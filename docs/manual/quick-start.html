@@ -57,7 +57,8 @@
             <li data-part="3"><a href="part-3-installation.html">Installation</a>
                 <ul>
                     <li><a href="part-3-installation.html#windows-desktop">Windows desktop app</a></li>
-                    <li><a href="part-3-installation.html#raspberry-pi">Raspberry Pi server</a></li>
+                    <li><a href="part-3-installation.html#raspberry-pi">Raspberry Pi (BirdWatchAI image)</a></li>
+                    <li><a href="part-3-installation.html#raspberry-pi-manual">Raspberry Pi (manual install)</a></li>
                     <li><a href="part-3-installation.html#windows-docker">Windows + Docker server</a></li>
                     <li><a href="part-3-installation.html#macos-docker">macOS + Docker server</a></li>
                     <li><a href="part-3-installation.html#linux-x86">Other Linux (x86_64)</a></li>
@@ -156,9 +157,12 @@
         <ul>
             <li><strong>Windows desktop app</strong> — run the installer.
                 <a href="part-3-installation.html#windows-desktop">Part 3 → Windows desktop</a>.</li>
-            <li><strong>Raspberry Pi / Linux / Windows / macOS server</strong> — bring up the
-                container. <a href="part-3-installation.html#raspberry-pi">Part 3 → Raspberry
-                Pi server</a>, <a href="part-3-installation.html#windows-docker">Windows +
+            <li><strong>Raspberry Pi</strong> — flash the BirdWatchAI image, plug it in, and set
+                up Wi-Fi from your phone. <a href="part-3-installation.html#raspberry-pi">Part 3 →
+                Raspberry Pi: the BirdWatchAI image</a>.</li>
+            <li><strong>Linux / Windows / macOS server</strong> — bring up the
+                container. <a href="part-3-installation.html#raspberry-pi-manual">Linux on a
+                Pi</a>, <a href="part-3-installation.html#windows-docker">Windows +
                 Docker</a>, or <a href="part-3-installation.html#macos-docker">macOS +
                 Docker</a>.</li>
         </ul>
@@ -166,6 +170,9 @@
         <h2 id="step-3">Step 3 — Open it</h2>
         <ul>
             <li><strong>Desktop:</strong> launch BirdWatchAI from the Start menu.</li>
+            <li><strong>Raspberry Pi image:</strong> on the same Wi-Fi, open
+                <a href="https://www.birdwatchai.com/setup">birdwatchai.com/setup</a> and tap
+                <span class="ui">Open my feeder</span>.</li>
             <li><strong>Server:</strong> browse to <code>http://&lt;your-host&gt;:8080</code>
                 (e.g. <code>http://birdwatchai.local:8080</code>) from any device on the network.
                 Can't find it? See <a href="part-4-first-time-setup.html#preloaded-pi">Part 4 →
