@@ -178,6 +178,8 @@
         .navbar-menu-item:hover,
         .navbar-menu-item:focus-visible { background: var(--bg-page, #f2f2f2); outline: none; }
         .navbar-menu-item.navbar-menu-danger { color: #c0392b; font-weight: 600; }
+        /* .top-navbar a is white for the green bar; a link inside the white menu must read like its buttons. */
+        .top-navbar a.navbar-menu-item { color: inherit; text-decoration: none; box-sizing: border-box; }
         .navbar-menu-label {
             font-size: 0.68rem;
             font-weight: 600;
