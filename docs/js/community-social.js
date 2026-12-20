@@ -304,49 +304,162 @@ document.getElementById('feed-view').addEventListener('click', e => {
     }
 });
 
-// ── Bird call audio (xeno-canto) ─────────────────────────
-const audioCache = {};
+// ── Bird call audio ──────────────────────────────────────
+//
+// This used to ask xeno-canto's API v2, which has been retired (it answers
+// 404), so "Play call" spun and then failed for every bird. v3 needs a
+// personal API key, and this repository is public. Same answer as
+// tools/fetch-bird-sounds.js: the curated recordings shipped with the site
+// first (community-bird-sounds.js), then a live Wikimedia Commons lookup
+// with the same licence rules — no key, CORS-enabled with origin=*.
+//
+// CC BY / BY-SA require the author and licence to be shown where the
+// recording plays, so the credit is put under the button while it plays.
+
+const CALL_OK_LICENCE  = /^(cc0|cc[- ]by(?:[- ]sa)?([- ]\d(\.\d)?)?|public domain|pd-|no restrictions)/i;
+const CALL_BAD_LICENCE = /\b(nc|nd|noncommercial|noderiv)\b/i;
+const CALL_MAX_BYTES   = 3 * 1024 * 1024;
+const audioCache = {};          // species → { url, artist, licence, licenceUrl, source } | null
 let currentAudio = null;
+let currentAudioBtn = null;
+
+// iOS reports "maybe" for ogg and then refuses to play it (see
+// cmPlayableSound in community-classroom.js), so ogg is never offered there.
+function callAppleWebKit() {
+    const ua = navigator.userAgent || '';
+    if (/iPhone|iPad|iPod/.test(ua)) return true;
+    if (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) return true;
+    return /Safari/.test(ua) && !/Chrome|Chromium|CriOS|Edg|OPR|Firefox|FxiOS/.test(ua);
+}
+
+function callPlain(html) {
+    const div = document.createElement('div');
+    div.innerHTML = String(html || '');
+    return (div.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+}
+
+async function commonsBirdCall(species) {
+    const api = 'https://commons.wikimedia.org/w/api.php?format=json&origin=*&action=query';
+    // Commons' xeno-canto mirrors are titled "Latin name - English Name XC123.mp3",
+    // so the quoted English name finds the bird rather than a documentary about it.
+    const q = `"${species}" filetype:audio`;
+    const sres = await fetch(`${api}&list=search&srnamespace=6&srlimit=15&srsearch=${encodeURIComponent(q)}`);
+    if (!sres.ok) throw new Error('HTTP ' + sres.status);
+    const sj = await sres.json();
+    const want = species.toLowerCase();
+    const noOgg = callAppleWebKit();
+    let titles = ((sj.query && sj.query.search) || [])
+        .map(x => x.title)
+        .filter(t => t.toLowerCase().replace(/_/g, ' ').includes(want));
+    const mp3 = titles.filter(t => /\.mp3$/i.test(t));
+    const ogg = noOgg ? [] : titles.filter(t => /\.og[ga]$/i.test(t));
+    titles = mp3.concat(ogg).slice(0, 8);
+    if (!titles.length) return null;
+
+    const ires = await fetch(`${api}&prop=imageinfo&iiprop=url|extmetadata|mime|size&titles=${encodeURIComponent(titles.join('|'))}`);
+    if (!ires.ok) throw new Error('HTTP ' + ires.status);
+    const ij = await ires.json();
+    const byTitle = {};
+    Object.values((ij.query && ij.query.pages) || {}).forEach(p => { byTitle[p.title] = p; });
+    // The search returns titles in its own spelling; normalise to match.
+    const norm = t => t.replace(/_/g, ' ');
+    for (const t of titles) {
+        const page = byTitle[norm(t)] || byTitle[t];
+        const info = page && page.imageinfo && page.imageinfo[0];
+        if (!info) continue;
+        if (!/^audio\/|^application\/ogg$/.test(info.mime || '')) continue;
+        if ((info.size || 0) > CALL_MAX_BYTES) continue;
+        const meta = info.extmetadata || {};
+        const get = k => (meta[k] && meta[k].value) || '';
+        const licence = callPlain(get('LicenseShortName'));
+        if (!licence || CALL_BAD_LICENCE.test(licence) || !CALL_OK_LICENCE.test(licence)) continue;
+        return {
+            url: String(info.url).split('?')[0],
+            artist: callPlain(get('Artist')) || callPlain(get('Credit')) || 'Unknown',
+            licence,
+            licenceUrl: callPlain(get('LicenseUrl')),
+            source: info.descriptionurl || '',
+        };
+    }
+    return null;
+}
+
+async function findBirdCall(species) {
+    if (species in audioCache) return audioCache[species];
+    const local = (typeof birdSound === 'function') ? birdSound(species) : null;
+    let rec = null;
+    if (local && local.file && !(/\.og[ga]$/i.test(local.file) && callAppleWebKit())) {
+        rec = { url: local.file, artist: local.artist, licence: local.licence,
+                licenceUrl: local.licenceUrl, source: local.source };
+    } else {
+        rec = await commonsBirdCall(species);
+    }
+    audioCache[species] = rec;      // null is cached too: no second lookup for a bird with nothing
+    return rec;
+}
+
+function callIdleLabel(btn) {
+    return (btn && btn.dataset.idleLabel) || '🔊 Call';
+}
+
+function showCallCredit(btn, rec) {
+    clearCallCredit();
+    const host = btn && btn.closest('#detail-actions');
+    if (!host || !rec) return;
+    const el = document.createElement('div');
+    el.className = 'call-credit';
+    const lic = rec.licenceUrl
+        ? `<a href="${esc(rec.licenceUrl)}" target="_blank" rel="noopener">${esc(rec.licence)}</a>`
+        : esc(rec.licence);
+    const src = rec.source
+        ? ` · <a href="${esc(rec.source)}" target="_blank" rel="noopener">source</a>` : '';
+    el.innerHTML = `🎵 Recording: ${esc(rec.artist)} · ${lic}${src}`;
+    host.insertAdjacentElement('afterend', el);
+}
+
+function clearCallCredit() {
+    document.querySelectorAll('.call-credit').forEach(n => n.remove());
+}
 
 async function playBirdCall(species, btn) {
-    if (!species) return;
-    if (currentAudio) { currentAudio.pause(); currentAudio.currentTime = 0; currentAudio = null; }
-    document.querySelectorAll('.card-audio.playing').forEach(b => { b.classList.remove('playing'); b.textContent = '🔊 Call'; });
-
+    if (!species || !btn) return;
+    stopBirdCall();
     btn.classList.add('loading');
+    let rec;
     try {
-        if (!audioCache[species]) {
-            const q   = encodeURIComponent(species);
-            const res = await fetch(`https://xeno-canto.org/api/2/recordings?query=${q}`);
-            if (!res.ok) throw new Error('HTTP ' + res.status);
-            const data = await res.json();
-            const rec  = data.recordings?.[0];
-            if (!rec?.file) {
-                btn.classList.remove('loading');
-                showToast('No audio available for this species');
-                return;
-            }
-            audioCache[species] = (rec.file.startsWith('http') ? '' : 'https:') + rec.file;
-        }
-        const audio = new Audio(audioCache[species]);
-        currentAudio = audio;
-        btn.classList.remove('loading');
-        btn.classList.add('playing');
-        btn.textContent = '⏹ Stop';
-        audio.play();
-        audio.addEventListener('ended', () => { btn.classList.remove('playing'); btn.textContent = '🔊 Call'; currentAudio = null; });
-        audio.addEventListener('error', () => { btn.classList.remove('playing', 'loading'); btn.textContent = '🔊 Call'; showToast('Could not load audio'); });
+        rec = await findBirdCall(species);
     } catch (_) {
-        btn.classList.remove('loading', 'playing');
-        btn.textContent = '🔊 Call';
+        btn.classList.remove('loading');
         showToast('Could not load bird call audio');
+        return;
     }
+    btn.classList.remove('loading');
+    if (!rec) { showToast(`No recording available for ${species}`); return; }
+
+    const audio = new Audio(rec.url);
+    currentAudio = audio;
+    currentAudioBtn = btn;
+    btn.classList.add('playing');
+    btn.textContent = '⏹ Stop';
+    showCallCredit(btn, rec);
+    const reset = () => {
+        if (currentAudio !== audio) return;
+        btn.classList.remove('playing', 'loading');
+        btn.textContent = callIdleLabel(btn);
+        currentAudio = null; currentAudioBtn = null;
+    };
+    audio.addEventListener('ended', reset);
+    audio.addEventListener('error', () => { reset(); clearCallCredit(); showToast('Could not play this recording'); });
+    try { await audio.play(); }
+    catch (_) { reset(); clearCallCredit(); showToast('Could not play this recording'); }
 }
 
 function stopBirdCall(btn) {
     if (currentAudio) { currentAudio.pause(); currentAudio.currentTime = 0; currentAudio = null; }
-    btn.classList.remove('playing');
-    btn.textContent = '🔊 Call';
+    const b = btn || currentAudioBtn;
+    if (b) { b.classList.remove('playing', 'loading'); b.textContent = callIdleLabel(b); }
+    currentAudioBtn = null;
+    clearCallCredit();
 }
 
 // ── Emoji reactions (Supabase-backed, shared across users) ──

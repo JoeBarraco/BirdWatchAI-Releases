@@ -14,7 +14,17 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="BirdWatchAI">
-    <link rel="stylesheet" href="css/community.css?v=df41ef3f">
+    <!-- Apply the saved theme before first paint. The main site writes the same
+         bwai-theme key (same origin), so a choice made on either page carries over. -->
+    <script>
+        (function() {
+            try {
+                var t = localStorage.getItem('bwai-theme');
+                if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+            } catch (e) {}
+        })();
+    </script>
+    <link rel="stylesheet" href="css/community.css?v=7a3f02b1">
     <link rel="stylesheet" href="css/admin-activations.css?v=507b5626">
 </head>
 <body>
@@ -73,7 +83,7 @@
                 <button id="navbar-my-feeders" class="navbar-menu-item" role="menuitem" onclick="openMyFeeders()" title="Link the feeders you own to this account" style="display:none;">🏠 My feeders</button>
                 <button id="navbar-communities-btn" class="navbar-menu-item" role="menuitem" onclick="openCommunityPanel()" title="Manage your communities" style="display:none;">🏫 My Communities</button>
                 <button id="navbar-idea-btn" class="navbar-menu-item" role="menuitem" onclick="openClassroomIdeaStandalone()" title="Tell us about anything on BirdWatchAI: the site, your feeder, the classroom" style="display:none;">💡 Send a suggestion</button>
-                <button id="theme-toggle" class="navbar-menu-item" role="menuitem" onclick="toggleTheme()" title="Toggle dark mode" aria-label="Toggle dark mode">🌙 Theme</button>
+                <button id="theme-toggle" class="navbar-menu-item" role="menuitem" onclick="toggleTheme()" title="Toggle dark mode" aria-label="Toggle dark mode">🌙 Dark mode</button>
                 <div class="navbar-menu-sep"></div>
                 <div class="navbar-menu-label">Moderator</div>
                 <button id="navbar-login-btn" class="navbar-menu-item" role="menuitem" onclick="toggleModLogin()" title="Turn on moderator tools" style="display:none;">🛡 Enter moderator mode</button>
@@ -1252,7 +1262,7 @@
                         <button type="button" class="navbar-menu-item" role="menuitem"
                                 onclick="pickClassroomAction('idea')" title="The site, the lessons, anything at all">💡 Send a suggestion</button>
                         <button type="button" class="navbar-menu-item" role="menuitem" onclick="toggleTheme()"
-                                title="Toggle dark mode" aria-label="Toggle dark mode">🌙 Theme</button>
+                                title="Toggle dark mode" aria-label="Toggle dark mode">🌙 Dark mode</button>
                     </div>
                 </div>
                 <!-- Was a bare ✕. The panel fills the window, so "close" means
@@ -1528,7 +1538,7 @@
 <!-- ?v=2: gained escJs(), which community-views / -auth / -communities now all
      call. Every one of those must be re-fetched with it — a cached social.js
      leaves escJs undefined and the handlers throw. -->
-<script src="js/community-social.js?v=06853213"></script>
+<script src="js/community-social.js?v=1bf2f02a"></script>
 <!-- Clips tab. Must load before community-auth.js: the theater's key handler calls
      stopImmediatePropagation so the global single-key shortcuts registered there don't also fire
      while a clip is playing, and that only works if this listener is registered first. -->
@@ -1541,7 +1551,7 @@
 <!-- Canvas re-burn of the photo's caption strip, used by the moderator edit
      modal. Must load before community-auth.js, which calls into window.bwOverlay. -->
 <script src="js/community-overlay.js?v=81687514"></script>
-<script src="js/community-auth.js?v=6a6e73df"></script>
+<script src="js/community-auth.js?v=d162209d"></script>
 <script src="js/community-navbar.js?v=c6f0216c"></script>
 <script src="js/community-admin-tabs.js?v=23a574b0"></script>
 <script src="js/community-my-feeders.js?v=1b00e314"></script>

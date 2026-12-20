@@ -1721,6 +1721,8 @@
         #mod-select-bar button[disabled] { opacity: 0.5; cursor: default; }
         .mod-select-count { font-weight: 700; margin-right: 4px; }
         .card-audio, .detail-audio { display: block; width: 100%; max-width: 420px; margin-top: 8px; }
+        .call-credit { font-size: 0.78rem; color: var(--color-gray-500); margin-top: 6px; }
+        .call-credit a { color: inherit; }
         /* What a heard bird looks like (heardExampleHtml). */
         /* A heard bird: the spectrogram of its song and what it looks like, side by
            side at the same size. 16:9 is the spectrogram's own shape, so it is not

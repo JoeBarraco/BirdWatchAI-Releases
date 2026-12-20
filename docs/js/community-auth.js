@@ -160,19 +160,34 @@ async function handleSharedId() {
     if (saved) document.documentElement.setAttribute('data-theme', saved);
 })();
 
-function toggleTheme() {
-    const current = document.documentElement.getAttribute('data-theme');
-    const next    = current === 'dark' ? 'light' : 'dark';
-    document.documentElement.setAttribute('data-theme', next);
-    localStorage.setItem('bwai-theme', next);
-    document.getElementById('theme-toggle').textContent = next === 'dark' ? '☀️ Theme' : '🌙 Theme';
+// The theme on screen: an explicit choice if there is one, else the OS setting.
+// Reading only data-theme made the first click do nothing for a viewer whose
+// OS is dark (no attribute yet → "switch to dark" → already dark).
+function effectiveTheme() {
+    const set = document.documentElement.getAttribute('data-theme');
+    if (set === 'dark' || set === 'light') return set;
+    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
-// Set initial icon based on current theme
-window.addEventListener('DOMContentLoaded', () => {
-    const theme = document.documentElement.getAttribute('data-theme') ||
-        (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    document.getElementById('theme-toggle').textContent = theme === 'dark' ? '☀️ Theme' : '🌙 Theme';
+function updateThemeToggleLabel() {
+    const btn = document.getElementById('theme-toggle');
+    if (btn) btn.textContent = effectiveTheme() === 'dark' ? '☀️ Light mode' : '🌙 Dark mode';
+}
+
+function toggleTheme() {
+    const next = effectiveTheme() === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    try { localStorage.setItem('bwai-theme', next); } catch (_) {}
+    updateThemeToggleLabel();
+}
+
+window.addEventListener('DOMContentLoaded', updateThemeToggleLabel);
+// A change made in another tab (the main site, say) follows here too.
+window.addEventListener('storage', e => {
+    if (e.key !== 'bwai-theme') return;
+    if (e.newValue === 'dark' || e.newValue === 'light') document.documentElement.setAttribute('data-theme', e.newValue);
+    else document.documentElement.removeAttribute('data-theme');
+    updateThemeToggleLabel();
 });
 
 // ── Bird of the Day ──────────────────────────────────────
@@ -322,6 +337,7 @@ if ('serviceWorker' in navigator) {
 const detailModal = document.getElementById('detail-modal');
 
 function closeDetailModal() {
+    if (typeof stopBirdCall === 'function') stopBirdCall();
     detailModal.classList.remove('open');
     unlockScroll();
 }
@@ -389,7 +405,9 @@ function openDetailModal(id) {
     }
     const audioBtn = document.createElement('button');
     audioBtn.textContent = '🔊 Play call';
-    audioBtn.onclick = () => playBirdCall(d.species, audioBtn);
+    audioBtn.dataset.idleLabel = audioBtn.textContent;
+    audioBtn.onclick = () => audioBtn.classList.contains('playing')
+        ? stopBirdCall(audioBtn) : playBirdCall(d.species, audioBtn);
     actions.appendChild(audioBtn);
     if (!d._private) {
         const shareBtn = document.createElement('button');
