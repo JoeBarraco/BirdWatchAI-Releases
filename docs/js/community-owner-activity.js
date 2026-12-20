@@ -87,7 +87,7 @@
             const feederName = new Map(data.map(f => [f.feeder_id, f.display_name || 'Your feeder']));
             const ids = [...feederName.keys()].join(',');
             const sinceQ = encodeURIComponent(since);
-            const join = 'community_detections!inner(id,species,feeder_id,detected_at)';
+            const join = 'community_detections!inner(id,species,feeder_id,detected_at,image_url)';
 
             const [comments, likes] = await Promise.all([
                 getJson(`${SUPABASE_URL}/rest/v1/detection_comments`
@@ -96,7 +96,7 @@
                     + `&created_at=gt.${sinceQ}&user_id=neq.${uid}`
                     + `&order=created_at.desc&limit=${MAX_ROWS}`, true),
                 getJson(`${SUPABASE_URL}/rest/v1/detection_reactions`
-                    + `?select=detection_id,created_at,${join}`
+                    + `?select=detection_id,user_id,created_at,${join}`
                     + `&community_detections.feeder_id=in.(${ids})`
                     + `&emoji=eq.liked&created_at=gt.${sinceQ}&user_id=neq.${uid}`
                     + `&order=created_at.desc&limit=${MAX_ROWS}`, false),
@@ -105,15 +105,19 @@
             markSeen(uid, checkedAt);
             if (!comments.length && !likes.length) return;
 
-            // Commenter names, the same way the likers popover finds them.
-            const authorIds = [...new Set(comments.map(c => c.user_id).filter(Boolean))];
+            // Commenter and liker names, the same way the likers popover finds them.
+            // Old likes from before sign-in was required carry a random browser id
+            // with no profile; those read as "someone".
+            const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+            const authorIds = [...new Set([...comments, ...likes].map(r => r.user_id)
+                .filter(id => id && uuid.test(id)))];
             let names = new Map();
             if (authorIds.length) {
                 try {
                     const profiles = await getJson(`${SUPABASE_URL}/rest/v1/user_profiles`
                         + `?id=in.(${authorIds.join(',')})&select=id,display_name`, false);
                     names = new Map(profiles.map(p => [p.id, (p.display_name || '').trim()]));
-                } catch { /* names are a nicety; "Someone" reads fine */ }
+                } catch { /* names are a nicety; "someone" reads fine */ }
             }
 
             render(group(comments, likes, feederName, names), comments.length, likes.length, since);
@@ -136,14 +140,19 @@
                     species: d.species || 'A detection',
                     feeder: feederName.get(d.feeder_id) || 'Your feeder',
                     detectedAt: d.detected_at,
-                    likes: 0, comments: [], latest: '',
+                    image: d.image_url || '',
+                    likes: 0, likers: [], comments: [], latest: '',
                 };
                 byDet.set(row.detection_id, e);
             }
             if (row.created_at > e.latest) e.latest = row.created_at;
             return e;
         };
-        for (const l of likes) entry(l).likes++;
+        for (const l of likes) {
+            const e = entry(l);
+            e.likes++;
+            e.likers.push(names.get(l.user_id) || null);
+        }
         for (const c of comments) {
             entry(c).comments.push({
                 who: names.get(c.user_id) || 'Someone',
@@ -155,6 +164,21 @@
     }
 
     function plural(n, one, many) { return `${n} ${n === 1 ? one : many}`; }
+
+    // "Amanda", "Amanda and Joe", "Amanda, Joe and someone else". Same person twice counts once.
+    function whoLiked(likers) {
+        const named = [...new Set(likers.filter(Boolean))];
+        const others = likers.filter(x => !x).length;
+        const parts = named.slice();
+        if (others) parts.push(named.length ? (others === 1 ? 'someone else' : `${others} others`) : (others === 1 ? 'someone' : `${others} people`));
+        if (parts.length <= 1) return parts[0] || 'someone';
+        return parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1];
+    }
+
+    function when(iso) {
+        if (!iso) return '';
+        return new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    }
 
     function render(items, nComments, nLikes, since) {
         const modal = document.getElementById('owner-activity-modal');
@@ -174,11 +198,14 @@
             <p class="oa-summary">${parts.join(' · ')} on your feeders since ${esc(sinceText)}.</p>
             <ul class="oa-list">${shown.map(e => `
                 <li class="oa-item">
-                    <a class="oa-det" href="?id=${encodeURIComponent(e.id)}">
-                        <strong>${esc(e.species)}</strong>
-                        <span class="classroom-muted">at ${esc(e.feeder)}</span>
+                    <a class="oa-det" href="?id=${encodeURIComponent(e.id)}" data-oa-id="${esc(e.id)}" title="Open this detection">
+                        ${e.image ? `<img class="oa-thumb" src="${esc(e.image)}" alt="" loading="lazy">` : '<span class="oa-thumb oa-thumb-empty">🐦</span>'}
+                        <span class="oa-det-text">
+                            <strong>${esc(e.species)}</strong>
+                            <span class="classroom-muted">at ${esc(e.feeder)}${e.detectedAt ? ` · ${esc(when(e.detectedAt))}` : ''}</span>
+                            ${e.likes ? `<span class="oa-likes">❤️ Liked by ${esc(whoLiked(e.likers))}</span>` : ''}
+                        </span>
                     </a>
-                    ${e.likes ? `<div class="oa-likes">❤️ ${plural(e.likes, 'new like', 'new likes')}</div>` : ''}
                     ${e.comments.slice(0, 3).map(c => `
                         <div class="oa-comment"><span class="oa-who">${esc(c.who)}:</span> ${esc(c.body.length > 140 ? c.body.slice(0, 140) + '…' : c.body)}</div>`).join('')}
                     ${e.comments.length > 3 ? `<div class="classroom-muted oa-more">and ${plural(e.comments.length - 3, 'more comment', 'more comments')}</div>` : ''}
@@ -187,6 +214,18 @@
             ${rest > 0 ? `<p class="classroom-muted oa-more">…and activity on ${plural(rest, 'other detection', 'other detections')}.</p>` : ''}`;
         modal.classList.add('open');
     }
+
+    // A row opens the detection's popup when it is already loaded in the feed;
+    // otherwise the ?id= link loads the page at it.
+    document.getElementById('owner-activity-body')?.addEventListener('click', e => {
+        const a = e.target.closest('[data-oa-id]');
+        if (!a || typeof allDetections === 'undefined' || typeof openDetailModal !== 'function') return;
+        const id = a.dataset.oaId;
+        if (!allDetections.some(x => String(x.id) === String(id))) return;
+        e.preventDefault();
+        window.closeOwnerActivity();
+        openDetailModal(id);
+    });
 
     window.closeOwnerActivity = function () {
         document.getElementById('owner-activity-modal')?.classList.remove('open');

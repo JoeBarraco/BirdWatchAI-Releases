@@ -7405,7 +7405,10 @@ body.ch-home #classroom-panel-brand .classroom-stage-school { display: none; }
 .oa-list { list-style: none; margin: 0; padding: 0; }
 .oa-item { padding: 10px 0; border-bottom: 1px solid var(--border); }
 .oa-item:last-child { border-bottom: none; }
-.oa-det { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; color: var(--color-gray-900); text-decoration: none; }
+.oa-det { display: flex; gap: 12px; align-items: center; color: var(--color-gray-900); text-decoration: none; }
+.oa-det-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.oa-thumb { width: 72px; height: 54px; flex: 0 0 72px; object-fit: cover; border-radius: 6px; background: var(--color-gray-100); }
+.oa-thumb-empty { display: flex; align-items: center; justify-content: center; font-size: 1.4rem; }
 .oa-det:hover strong { color: var(--color-primary); text-decoration: underline; }
 .oa-likes, .oa-comment, .oa-more { font-size: 0.85rem; margin-top: 4px; color: var(--color-gray-700); }
 .oa-comment { overflow-wrap: anywhere; }
