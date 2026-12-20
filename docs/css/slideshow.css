@@ -1,0 +1,566 @@
+/* BirdWatchAI Community Feed — Slideshow styles
+   A copy of screensaver/slideshow.css for the web slideshow (slideshow.html),
+   with the page's own toolbar and settings panel added at the end. Keep the
+   shared part in step with the screensaver's. */
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+    background: #000;
+    overflow: hidden;
+    cursor: none;
+    user-select: none;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* ── Stage ──────────────────────────────────────────────── */
+#slideshow {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    background: #000;
+    overflow: hidden;
+}
+
+.slideshow-stage {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+}
+
+/* ── Slide images ───────────────────────────────────────── */
+.slideshow-slide {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    opacity: 0;
+    transform: translateX(0) scale(1);
+    transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.22, 0.61, 0.36, 1);
+    will-change: opacity, transform;
+    pointer-events: none;
+    backface-visibility: hidden;
+}
+
+.slideshow-slide.active {
+    opacity: 1;
+    z-index: 1;
+}
+
+/* ── Clips ──────────────────────────────────────────────── */
+/* Sits above both still slots while playing, then gets out of the way so the
+   crossfade between images is never competing with a paused video frame. */
+.slideshow-video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    opacity: 0;
+    z-index: 2;
+    pointer-events: none;
+    transition: opacity 0.6s ease;
+    background: #000;
+}
+
+.slideshow-video.active {
+    opacity: 1;
+}
+
+/* ── Fade (default) ─────────────────────────────────────── */
+/* Just the base opacity transition above */
+
+/* ── Slide transition ───────────────────────────────────── */
+#slideshow[data-transition="slide"] .slideshow-slide {
+    transition: transform 0.75s cubic-bezier(0.22, 0.61, 0.36, 1), opacity 0.35s ease;
+}
+#slideshow[data-transition="slide"] .slideshow-slide.from-right {
+    transform: translateX(100%);
+    opacity: 1;
+}
+#slideshow[data-transition="slide"] .slideshow-slide.from-left {
+    transform: translateX(-100%);
+    opacity: 1;
+}
+#slideshow[data-transition="slide"] .slideshow-slide.exit-left {
+    transform: translateX(-100%);
+    opacity: 1;
+}
+#slideshow[data-transition="slide"] .slideshow-slide.exit-right {
+    transform: translateX(100%);
+    opacity: 1;
+}
+
+/* ── Ken Burns transition ───────────────────────────────── */
+#slideshow[data-transition="kenburns"] .slideshow-slide.active {
+    animation: ssKenBurns 7s ease-out forwards;
+}
+@keyframes ssKenBurns {
+    0%   { transform: scale(1.02) translate3d(0, 0, 0); }
+    100% { transform: scale(1.15) translate3d(-2%, -2%, 0); }
+}
+
+/* ── Blur transition ────────────────────────────────────── */
+#slideshow[data-transition="blur"] .slideshow-slide {
+    transition: opacity 0.6s ease, filter 0.6s ease, transform 0.6s ease;
+}
+#slideshow[data-transition="blur"] .slideshow-slide:not(.active) {
+    filter: blur(18px);
+    transform: scale(1.05);
+}
+#slideshow[data-transition="blur"] .slideshow-slide.active {
+    filter: blur(0);
+    transform: scale(1);
+}
+
+/* ── Chrome overlay (caption + counter) ─────────────────── */
+.slideshow-chrome {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    padding: 24px 32px;
+    z-index: 3;
+    background: linear-gradient(to top, rgba(0,0,0,0.6), transparent);
+    opacity: 1;
+    transition: opacity 0.6s ease;
+    pointer-events: none;
+}
+
+.slideshow-caption {
+    color: #fff;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    font-size: 1.5rem;
+    font-weight: 600;
+    flex: 1;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.7);
+    letter-spacing: 0.01em;
+}
+
+/* Photo-age fallback notice — "No photos today, showing Thursday 6 November".
+   Quieter than the caption: it explains the feed, it isn't the subject. */
+.slideshow-note {
+    color: rgba(255,255,255,0.65);
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    font-size: 0.95rem;
+    font-style: italic;
+    margin-left: 1rem;
+    white-space: nowrap;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.6);
+}
+
+.slideshow-note:empty {
+    display: none;
+}
+
+/* ── Clock / conditions corner ──────────────────────────── */
+/* Lower right. The server burns a timestamp into the top-left of every photo,
+   a watermark into the top-right, and the species caption into the bottom-left,
+   so this is the only corner actually free. It sits above the caption bar. */
+.slideshow-corner {
+    position: absolute;
+    bottom: 96px;
+    right: 36px;
+    z-index: 3;
+    text-align: right;
+    color: #fff;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    text-shadow: 0 1px 6px rgba(0,0,0,0.5);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.8s ease;
+
+    /* A panel rather than bare text: the photos behind it are unpredictable,
+       and white-on-sky is unreadable often enough to matter. */
+    padding: 12px 18px 14px;
+    background: rgba(0, 0, 0, 0.42);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 14px;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+}
+
+.slideshow-corner.visible {
+    opacity: 1;
+}
+
+.corner-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.55);
+    margin-bottom: 2px;
+}
+
+.corner-time {
+    font-size: 2.6rem;
+    font-weight: 300;
+    line-height: 1;
+    letter-spacing: 0.01em;
+}
+
+/* Logo and name on one line, right-aligned with the rest of the panel but
+   reading left-to-right, then a rule separating them from the clock. The name
+   is allowed to wrap to two lines; the logo never shrinks to make room for it,
+   because a logo squeezed to nothing is worse than a name that wraps. */
+.corner-feeder {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-bottom: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+/* Bounded in both directions: feeders upload whatever they have, and a tall
+   crest or a wide wordmark must both land in the same small panel without
+   pushing the clock around. object-fit keeps the aspect ratio inside that box,
+   so nothing is cropped. */
+.corner-logo {
+    flex: 0 0 auto;
+    max-width: 56px;
+    max-height: 44px;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    border-radius: 6px;
+}
+
+.corner-feeder-name {
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: right;
+    color: rgba(255, 255, 255, 0.92);
+}
+
+/* The community site's PRO chip (.plan-chip in community.css), same purple, sized for this
+   panel. Never shrinks or wraps: the name beside it is what gives way. */
+.corner-pro {
+    flex: 0 0 auto;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    line-height: 1.5;
+    color: #fff;
+    background: #7b4bb7;
+}
+
+.corner-pro[hidden] {
+    display: none;
+}
+
+.corner-meta {
+    margin-top: 6px;
+    font-size: 0.95rem;
+    color: rgba(255,255,255,0.75);
+    display: flex;
+    gap: 0.6rem;
+    justify-content: flex-end;
+}
+
+.corner-update {
+    margin-top: 10px;
+    font-size: 0.8rem;
+    color: rgba(255,255,255,0.6);
+}
+
+.corner-update:empty {
+    display: none;
+}
+
+.slideshow-counter {
+    color: rgba(255,255,255,0.6);
+    font-size: 0.9rem;
+    margin-left: 1rem;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.6);
+}
+
+/* ── Progress bar ───────────────────────────────────────── */
+.slideshow-bar {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 0;
+    z-index: 4;
+    opacity: 1;
+    transition: opacity 0.6s ease;
+}
+
+.slideshow-progress {
+    width: 100%;
+    height: 3px;
+    background: rgba(255,255,255,0.15);
+    overflow: hidden;
+}
+
+.slideshow-progress-fill {
+    height: 100%;
+    width: 0%;
+    background: #5aab72;
+    border-radius: 0 2px 2px 0;
+    transition: width 0.1s linear;
+}
+
+/* ── Idle state: fade out overlays after inactivity ────── */
+#slideshow.idle .slideshow-chrome,
+#slideshow.idle .slideshow-bar {
+    opacity: 0;
+}
+
+/* ── Loading screen ─────────────────────────────────────── */
+.slideshow-loading {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+    color: rgba(255,255,255,0.7);
+    font-size: 1rem;
+    gap: 16px;
+    transition: opacity 0.5s ease;
+}
+
+.slideshow-loading.hidden {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.loading-spinner {
+    width: 40px;
+    height: 40px;
+    border: 3px solid rgba(255,255,255,0.15);
+    border-top-color: #5aab72;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+/* ── Empty state: floating logo ─────────────────────────── */
+.slideshow-empty {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 11;
+    gap: 18px;
+    text-align: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.6s ease;
+}
+
+.slideshow-empty.visible {
+    opacity: 1;
+}
+
+.empty-logo {
+    filter: drop-shadow(0 10px 30px rgba(0, 0, 0, 0.6));
+    animation: ssFloat 4s ease-in-out infinite;
+}
+
+.empty-title {
+    color: #fff;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7);
+}
+
+.empty-msg {
+    color: rgba(255, 255, 255, 0.6);
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    font-size: 1.05rem;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+    max-width: 80%;
+}
+
+@keyframes ssFloat {
+    0%, 100% { transform: translateY(-12px); }
+    50%      { transform: translateY(12px); }
+}
+
+/* ── Reduced motion ─────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+    .slideshow-slide {
+        transition: opacity 0.2s linear;
+    }
+    #slideshow[data-transition="kenburns"] .slideshow-slide.active {
+        animation: none;
+    }
+    #slideshow[data-transition="slide"] .slideshow-slide {
+        transition: opacity 0.2s linear;
+    }
+    #slideshow[data-transition="slide"] .slideshow-slide.from-right,
+    #slideshow[data-transition="slide"] .slideshow-slide.from-left,
+    #slideshow[data-transition="slide"] .slideshow-slide.exit-left,
+    #slideshow[data-transition="slide"] .slideshow-slide.exit-right {
+        transform: none;
+    }
+    .empty-logo {
+        animation: none;
+    }
+}
+
+
+/* ════════════════════════════════════════════════════════════
+   Web page additions (slideshow.html only)
+   ════════════════════════════════════════════════════════════ */
+
+/* The cursor is hidden like a screensaver's, and comes back with the toolbar. */
+body.ss-active { cursor: default; }
+
+.ss-ui {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 20;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 14px 18px 28px;
+    background: linear-gradient(to bottom, rgba(0,0,0,0.65), rgba(0,0,0,0));
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease;
+}
+body.ss-active .ss-ui { opacity: 1; pointer-events: auto; }
+.ss-spacer { flex: 1; }
+
+.ss-btn {
+    font: inherit;
+    font-size: 0.9rem;
+    color: #fff;
+    background: rgba(255,255,255,0.14);
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 999px;
+    padding: 7px 14px;
+    cursor: pointer;
+    text-decoration: none;
+    white-space: nowrap;
+    backdrop-filter: blur(6px);
+}
+.ss-btn:hover { background: rgba(255,255,255,0.26); }
+.ss-btn:focus-visible { outline: 2px solid #8fd19e; outline-offset: 2px; }
+.ss-btn[hidden] { display: none; }
+.ss-round { width: 34px; padding: 7px 0; text-align: center; }
+.ss-primary { background: #2d5a3d; border-color: #4e8a60; }
+.ss-primary:hover { background: #376d4a; }
+
+@media (max-width: 640px) {
+    .ss-ui { flex-wrap: wrap; padding: 10px; }
+    .ss-home, .ss-btn { font-size: 0.8rem; padding: 6px 10px; }
+}
+
+.ss-toast {
+    position: fixed;
+    left: 50%;
+    top: 70px;
+    transform: translate(-50%, -10px);
+    z-index: 30;
+    max-width: min(560px, 90vw);
+    padding: 10px 16px;
+    border-radius: 10px;
+    background: rgba(20,20,20,0.92);
+    color: #fff;
+    font-size: 0.92rem;
+    line-height: 1.4;
+    text-align: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+}
+.ss-toast.visible { opacity: 1; transform: translate(-50%, 0); }
+
+.ss-child-hint {
+    position: fixed;
+    inset: 0;
+    z-index: 25;
+    border: 0;
+    background: transparent;
+    color: rgba(255,255,255,0.85);
+    font: inherit;
+    font-size: 1.1rem;
+    cursor: pointer;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: 24px;
+    text-shadow: 0 1px 4px #000;
+}
+.ss-child-hint[hidden] { display: none; }
+
+/* Settings */
+.ss-panel {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: rgba(0,0,0,0.55);
+    display: flex;
+    justify-content: flex-end;
+    cursor: default;
+}
+.ss-panel[hidden] { display: none; }
+.ss-sheet {
+    width: min(440px, 100vw);
+    height: 100%;
+    overflow-y: auto;
+    background: #151a16;
+    color: #e8efe9;
+    padding: 22px 22px 90px;
+    box-shadow: -8px 0 30px rgba(0,0,0,0.5);
+    font-size: 0.92rem;
+}
+.ss-sheet h2 { font-size: 1.25rem; margin-bottom: 8px; }
+.ss-account { color: #b9c8bc; margin-bottom: 16px; line-height: 1.45; }
+.ss-account a, .ss-hint a { color: #8fd19e; }
+.ss-sheet fieldset {
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 10px;
+    padding: 10px 14px 12px;
+    margin-top: 14px;
+}
+.ss-sheet legend { padding: 0 6px; color: #8fd19e; font-weight: 600; }
+.ss-sheet fieldset > label { display: block; margin: 6px 0; }
+.ss-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+.ss-grid label { display: flex; flex-direction: column; gap: 4px; color: #b9c8bc; }
+.ss-sheet select {
+    font: inherit;
+    color: #fff;
+    background: #222a24;
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 6px;
+    padding: 6px 8px;
+}
+.ss-sheet select:disabled { opacity: 0.45; }
+.ss-sheet input[type=checkbox] { accent-color: #4e8a60; margin-right: 6px; }
+.ss-hint { color: #93a397; font-size: 0.85rem; margin: 2px 0 6px; }
+.ss-feeders { max-height: 220px; overflow-y: auto; }
+.ss-feeders label { display: block; margin: 5px 0; }
+.ss-actions {
+    position: sticky;
+    bottom: -90px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 20px;
+    padding: 12px 0;
+    background: #151a16;
+}

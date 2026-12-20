@@ -63,6 +63,7 @@ const HTML_FILES = [
     'docs/admin-activations.html',
     'docs/community.html',
     'docs/live.html',
+    'docs/slideshow.html',
     'faq.html',
     'gift.html',
     'home-assistant.html',

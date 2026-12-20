@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<!--
+  The Community Feed slideshow in a browser tab: the Windows screensaver's
+  slideshow for everyone else (Mac, Chromebook, Linux, a TV's browser, a
+  tablet on a shelf).
+
+  The stage markup below is screensaver/slideshow.html's, and
+  js/slideshow-player.js is a copy of screensaver/slideshow.js. Keep them in
+  step. What this page adds lives in js/slideshow-app.js (toolbar, settings,
+  full screen, wake lock, "Fill all screens") and js/slideshow-feed.js (the
+  feed, ported from the screensaver's main process).
+-->
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Community Feed Slideshow — BirdWatchAI</title>
+    <meta name="description" content="A full-screen slideshow of the latest birds at BirdWatchAI feeders. Works in any modern browser, across multiple monitors.">
+    <meta name="theme-color" content="#000000">
+    <link rel="icon" href="../images/favicon-96x96.png">
+    <link rel="stylesheet" href="css/slideshow.css?v=cde4b452">
+</head>
+<body>
+    <div id="slideshow" data-transition="fade">
+        <div class="slideshow-stage">
+            <img id="slide-a" class="slideshow-slide" alt="" draggable="false">
+            <img id="slide-b" class="slideshow-slide" alt="" draggable="false">
+            <video id="slide-video" class="slideshow-video" muted playsinline
+                   disablepictureinpicture preload="auto"></video>
+        </div>
+
+        <div id="slideshow-corner" class="slideshow-corner">
+            <div id="corner-feeder" class="corner-feeder" hidden>
+                <img id="corner-logo" class="corner-logo" alt="" draggable="false" hidden>
+                <span id="corner-feeder-name" class="corner-feeder-name"></span>
+                <span id="corner-pro" class="corner-pro" title="Community Pro feeder" hidden>PRO</span>
+            </div>
+            <div class="corner-label">Current Time</div>
+            <div id="corner-time" class="corner-time"></div>
+            <div class="corner-meta">
+                <span id="corner-date" class="corner-date"></span>
+            </div>
+            <div id="corner-update" class="corner-update"></div>
+        </div>
+
+        <div id="slideshow-chrome" class="slideshow-chrome">
+            <span id="slideshow-caption" class="slideshow-caption"></span>
+            <span id="slideshow-note" class="slideshow-note"></span>
+            <span id="slideshow-counter" class="slideshow-counter"></span>
+        </div>
+
+        <div id="slideshow-bar" class="slideshow-bar">
+            <div class="slideshow-progress">
+                <div id="slideshow-progress-fill" class="slideshow-progress-fill"></div>
+            </div>
+        </div>
+
+        <div id="slideshow-loading" class="slideshow-loading">
+            <div class="loading-spinner"></div>
+            <p>Loading bird photos...</p>
+        </div>
+
+        <div id="slideshow-empty" class="slideshow-empty">
+            <div class="empty-logo">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="160" height="160" aria-hidden="true">
+                    <circle cx="50" cy="50" r="48" fill="#2d5a3d"/>
+                    <ellipse cx="50" cy="56" rx="18" ry="12" fill="white"/>
+                    <circle cx="64" cy="44" r="9" fill="white"/>
+                    <polygon points="73,42 82,45 73,48" fill="#d4a574"/>
+                    <ellipse cx="44" cy="53" rx="13" ry="6" fill="#c8e6c9" transform="rotate(-15 44 53)"/>
+                    <ellipse cx="33" cy="61" rx="10" ry="4" fill="white" transform="rotate(20 33 61)"/>
+                    <circle cx="66" cy="42" r="2.5" fill="#2d5a3d"/>
+                    <circle cx="66.8" cy="41.2" r="0.8" fill="white"/>
+                </svg>
+            </div>
+            <p class="empty-title">BirdWatchAI</p>
+            <p id="slideshow-empty-msg" class="empty-msg">No photos match your settings.</p>
+        </div>
+    </div>
+
+    <!-- Page toolbar: appears when the mouse moves, gone again after 3 s. -->
+    <div id="ss-ui" class="ss-ui" role="toolbar" aria-label="Slideshow controls">
+        <a class="ss-btn ss-home" href="community.html" title="Back to the Community Feed">← Community</a>
+        <span class="ss-spacer"></span>
+        <button type="button" id="ss-btn-all" class="ss-btn" title="Open a slideshow on every monitor">🖥 Fill all screens</button>
+        <button type="button" id="ss-btn-close-others" class="ss-btn" hidden>✕ Close other screens</button>
+        <button type="button" id="ss-btn-full" class="ss-btn" title="Full screen (F)">⛶ Full screen</button>
+        <button type="button" id="ss-btn-settings" class="ss-btn" title="Settings (S)">⚙ Settings</button>
+        <button type="button" id="ss-btn-help" class="ss-btn ss-round" title="Keyboard shortcuts" aria-label="Help">?</button>
+    </div>
+
+    <!-- Shown on an extra screen's window that did not open full screen. -->
+    <button type="button" id="ss-child-hint" class="ss-child-hint" hidden>Click anywhere for full screen</button>
+
+    <div id="ss-toast" class="ss-toast" role="status" aria-live="polite"></div>
+
+    <div id="ss-panel" class="ss-panel" hidden>
+        <form id="ss-form" class="ss-sheet" aria-labelledby="ss-panel-title">
+            <h2 id="ss-panel-title">Slideshow settings</h2>
+            <p id="ss-account" class="ss-account"></p>
+
+            <div class="ss-grid">
+                <label>Transition
+                    <select name="transition">
+                        <option value="fade">Fade</option>
+                        <option value="slide">Slide</option>
+                        <option value="kenburns">Ken Burns</option>
+                        <option value="blur">Blur</option>
+                        <option value="random">Random</option>
+                    </select>
+                </label>
+                <label>Photo duration
+                    <select name="interval">
+                        <option value="3000">3 seconds</option>
+                        <option value="4000">4 seconds</option>
+                        <option value="6000">6 seconds</option>
+                        <option value="8000">8 seconds</option>
+                        <option value="10000">10 seconds</option>
+                        <option value="15000">15 seconds</option>
+                        <option value="20000">20 seconds</option>
+                        <option value="30000">30 seconds</option>
+                    </select>
+                </label>
+                <label>Photo order
+                    <select name="sortMode">
+                        <option value="random">Random</option>
+                        <option value="recent">Most recent</option>
+                        <option value="count">Most photographed species</option>
+                        <option value="alpha">Alphabetical by species</option>
+                    </select>
+                </label>
+                <label>Photo age
+                    <select name="photoAge">
+                        <option value="all">All time</option>
+                        <option value="today">Today</option>
+                        <option value="week">This week</option>
+                        <option value="month">This month</option>
+                        <option value="year">This year</option>
+                    </select>
+                </label>
+                <label>Check for new photos
+                    <select name="refreshMinutes">
+                        <option value="2">Every 2 minutes</option>
+                        <option value="5">Every 5 minutes</option>
+                        <option value="15">Every 15 minutes</option>
+                        <option value="30">Every 30 minutes</option>
+                        <option value="60">Every hour</option>
+                    </select>
+                </label>
+            </div>
+
+            <fieldset>
+                <legend>Show</legend>
+                <label><input type="checkbox" name="showCaption"> Species name &amp; feeder</label>
+                <label><input type="checkbox" name="showProgress"> Progress bar</label>
+                <label><input type="checkbox" name="showClock"> Clock</label>
+                <label><input type="checkbox" name="showVisitors"> Non-bird visitors (squirrels, deer…)</label>
+                <label><input type="checkbox" name="showHeard"> Birds heard by their song (shown as a spectrogram)</label>
+            </fieldset>
+
+            <fieldset>
+                <legend>Video clips</legend>
+                <label><input type="checkbox" name="playClips"> Play video clips (always silent)</label>
+                <div class="ss-grid">
+                    <label>How often
+                        <select name="clipEvery">
+                            <option value="0">Only clips, no photos</option>
+                            <option value="1">After every photo</option>
+                            <option value="2">After every 2 photos</option>
+                            <option value="3">After every 3 photos</option>
+                            <option value="5">After every 5 photos</option>
+                            <option value="10">After every 10 photos</option>
+                            <option value="20">After every 20 photos</option>
+                        </select>
+                    </label>
+                    <label>Longest clip
+                        <select name="clipSeconds">
+                            <option value="6">6 seconds</option>
+                            <option value="12">12 seconds</option>
+                            <option value="20">20 seconds</option>
+                            <option value="45">45 seconds</option>
+                        </select>
+                    </label>
+                </div>
+            </fieldset>
+
+            <fieldset>
+                <legend>Feeders</legend>
+                <p class="ss-hint">Tick none to show every feeder.</p>
+                <div id="ss-feeders" class="ss-feeders"></div>
+            </fieldset>
+
+            <div class="ss-actions">
+                <button type="button" id="ss-btn-cancel" class="ss-btn">Cancel</button>
+                <button type="submit" class="ss-btn ss-primary">Save</button>
+            </div>
+        </form>
+    </div>
+
+    <script src="js/slideshow-feed.js?v=c750faa4"></script>
+    <script src="js/slideshow-app.js?v=33af5163"></script>
+    <script src="js/slideshow-player.js?v=f1c6542b"></script>
+    <!-- Visit counts (GoatCounter: no cookies, no personal data) + where visitors came from. See privacy.html.
+         The extra windows "Fill all screens" opens (?screen=1…) are not counted: one person, one visit. -->
+    <script src="/js/source-tag.js?v=ea21e971" defer></script>
+    <script>window.goatcounter = { no_onload: /[?&]screen=[1-9]/.test(location.search), path: function (p) { return p.replace(/[?#].*$/, "") || "/"; } };</script>
+    <script data-goatcounter="https://birdwatchai.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
