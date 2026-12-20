@@ -764,6 +764,17 @@
             <button onclick="doAdminAddUser()">+ Invite</button>
         </div>
         <div id="mod-add-status" style="font-size:0.8rem;margin-top:0.5rem;display:none;"></div>
+
+        <h4 style="font-size:0.9rem;margin:1.5rem 0 0.5rem;color:var(--color-gray-900);">Community moderators &amp; teachers</h4>
+        <p style="font-size:0.8rem;color:var(--color-gray-500);margin-bottom:0.5rem;">
+            Roles inside each community, private ones included. These are separate from the site
+            moderators above: they only act within their own community. Owners are changed by an
+            ownership transfer, not here.
+        </p>
+        <input type="search" class="admin-filter" data-admin-filter="admin-community-staff-list"
+               placeholder="Filter by community, name or email" aria-label="Filter community moderators">
+        <div class="aa-tablewrap"><table class="aa-table admin-table"><thead><tr><th data-sort="community">Community</th><th data-sort="person">Person</th><th data-sort="role">Role</th><th data-sort="added">Added</th></tr></thead>
+            <tbody id="admin-community-staff-list"><tr><td colspan="4" class="aa-empty">Loading…</td></tr></tbody></table></div>
         </section>
 
         <section class="admin-tab-panel" role="tabpanel" data-admin-panel="communities">
@@ -1569,7 +1580,7 @@
 <!-- Canvas re-burn of the photo's caption strip, used by the moderator edit
      modal. Must load before community-auth.js, which calls into window.bwOverlay. -->
 <script src="js/community-overlay.js?v=81687514"></script>
-<script src="js/community-auth.js?v=d162209d"></script>
+<script src="js/community-auth.js?v=a08feaf6"></script>
 <script src="js/community-navbar.js?v=c6f0216c"></script>
 <script src="js/community-admin-tabs.js?v=23a574b0"></script>
 <script src="js/community-my-feeders.js?v=1b00e314"></script>
@@ -1579,6 +1590,7 @@
 <script src="js/admin-activations.js?v=6f991e1b"></script>
 <script src="js/community-admin-users.js?v=ea35b57d"></script>
 <script src="js/community-admin-plans.js?v=cc17e79e"></script>
+<script src="js/community-admin-staff.js?v=0774fa2c"></script>
 <script src="js/community-admin-installs.js?v=75386354"></script>
 <!-- ?v=5: the panel gained the tier picker, the redeem form and the bulk
      roster paste. Markup,

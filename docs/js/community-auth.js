@@ -860,7 +860,16 @@ async function refreshModUserList() {
         list.innerHTML = users.map(u => `
             <tr>
                 <td data-v="${esc(String(u.email).toLowerCase())}"><span class="aa-cust">${esc(u.email)}</span></td>
-                <td data-v="${u.role === 'admin' ? 0 : 1}"><span class="mod-role-tag ${esc(u.role)}">${esc(u.role)}</span></td>
+                <td data-v="${u.role === 'admin' ? 0 : 1}">${u.email !== selfEmail
+                    // Changeable in place since 2026-12-20 ("provide the ability to change their
+                    // moderator status"). Not on your own row: moderator_set_role refuses it, since
+                    // demoting yourself would lock you out of this panel mid-session.
+                    ? `<select class="mod-role-select" aria-label="Role for ${esc(u.email)}"
+                               onchange="doAdminSetRole('${u.id}', '${esc(u.email)}', this)" data-was="${esc(u.role)}">
+                           <option value="moderator"${u.role === 'moderator' ? ' selected' : ''}>moderator</option>
+                           <option value="admin"${u.role === 'admin' ? ' selected' : ''}>admin</option>
+                       </select>`
+                    : `<span class="mod-role-tag ${esc(u.role)}">${esc(u.role)}</span>`}</td>
                 <td data-v="${u.created_at ? new Date(u.created_at).getTime() : 0}">${u.created_at ? new Date(u.created_at).toLocaleDateString() : ''}</td>
                 <td class="aa-actions">${u.email !== selfEmail
                     ? `<button class="aa-btn small danger" onclick="doAdminRemoveUser('${u.id}', '${esc(u.email)}')">Remove</button>`
@@ -919,6 +928,25 @@ async function doAdminAddUser() {
         statusEl.style.color = '#e74c3c';
         if (!handleModSessionError(err)) showToast('Error: ' + err.message);
     }
+}
+
+async function doAdminSetRole(targetId, targetName, sel) {
+    const role = sel.value;
+    if (!confirm(`Make ${targetName} ${role === 'admin' ? 'an admin' : 'a moderator'}?`)) {
+        sel.value = sel.dataset.was;
+        return;
+    }
+    sel.disabled = true;
+    const { error } = await sbRpc('moderator_set_role',
+        { p_token: getModToken(), p_target_id: targetId, p_role: role }, false);
+    sel.disabled = false;
+    if (error) {
+        sel.value = sel.dataset.was;
+        if (!handleModSessionError(error)) showToast('Error: ' + (error.message || 'Could not change the role'));
+        return;
+    }
+    sel.dataset.was = role;
+    showToast(`${targetName} is now ${role === 'admin' ? 'an admin' : 'a moderator'}`);
 }
 
 async function doAdminRemoveUser(targetId, targetName) {
