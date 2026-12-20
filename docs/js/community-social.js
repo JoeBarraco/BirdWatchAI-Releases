@@ -586,16 +586,24 @@ async function toggleReaction(detectionId, emoji, btn) {
 
     // Server call
     try {
+        // The member's own token, not the bare anon key: toggle_reaction takes the account from
+        // auth.uid(), and refuses ("Sign in to react as this account") when an anon-key caller
+        // sends a real account's id. With the anon key every signed-in like was being rejected
+        // while the button showed it as liked.
         const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/toggle_reaction`, {
             method: 'POST',
-            headers: {
-                apikey: ANON_KEY,
-                Authorization: `Bearer ${ANON_KEY}`,
-                'Content-Type': 'application/json',
-            },
+            headers: sbHeaders(true),
             body: JSON.stringify({ p_detection_id: detectionId, p_user_id: getReactionUserId(), p_emoji: emojiKey }),
         });
-        if (res.ok) {
+        if (!res.ok) {
+            // Put the button back rather than leave a like on screen that the server refused.
+            reactionCache[detectionId][emojiKey] = { count: oldCount, reacted: wasReacted };
+            reactionTotals[detectionId] = oldTotal;
+            updateCardReactions(detectionId);
+            showToast('Could not save your like. Try signing in again.');
+            return;
+        }
+        {
             const serverData = await res.json();
             if (serverData && typeof serverData === 'object') {
                 reactionCache[detectionId] = serverData;
