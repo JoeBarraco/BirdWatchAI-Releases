@@ -26,6 +26,7 @@ let clipAutoLoop = localStorage.getItem('bwai-clips-loop') !== '0';
 let clipWakeLock = null;            // screen wake lock, held while looping
 let clipIdleTimer = null;
 let clipActiveSlot = 0;             // 0 = A, 1 = B
+let clipScrubbing = false;          // finger/mouse is down on the progress bar
 
 const clipTheater = document.getElementById('clip-theater');
 const clipVideoA  = document.getElementById('clip-video-a');
@@ -228,7 +229,8 @@ function showClip(i) {
         clip.species + (clip.feeder ? ` · ${clip.feeder}` : '');
     document.getElementById('clip-subcaption').textContent = fmtDetectedAt(clip.date);
     updateClipCounter();
-    document.getElementById('clip-progress-fill').style.width = '0%';
+    setClipProgress(0);
+    updateClipTime(next);
 
     // Warm the slot we just vacated with whatever comes next, so `ended` is a swap, not a fetch.
     if (clipList.length > 1) {
@@ -396,6 +398,9 @@ function closeClipTheater() {
 clipSlots().forEach(v => {
     v.addEventListener('ended', () => {
         if (v !== clipActive() || !clipTheater.classList.contains('open')) return;
+        // A scrub that lands on the last frame can raise `ended` on a paused video. Paused means
+        // the viewer is looking at that frame — don't move them on to the next clip.
+        if (clipPaused || clipScrubbing) return;
         clipErrors = 0;
         if (clipList.length === 1) {
             if (!clipAutoLoop) { toggleClipPauseTo(true); return; }
@@ -406,9 +411,14 @@ clipSlots().forEach(v => {
         advanceClip();
     });
     v.addEventListener('timeupdate', () => {
-        if (v !== clipActive() || !v.duration) return;
-        const pct = Math.min(100, (v.currentTime / v.duration) * 100);
-        document.getElementById('clip-progress-fill').style.width = pct + '%';
+        // While dragging, the finger owns the bar; timeupdate lags behind the seek and would
+        // make the thumb jitter back toward where the video was.
+        if (v !== clipActive() || !v.duration || clipScrubbing) return;
+        setClipProgress(Math.min(100, (v.currentTime / v.duration) * 100));
+        updateClipTime(v);
+    });
+    v.addEventListener('loadedmetadata', () => {
+        if (v === clipActive()) updateClipTime(v);
     });
     // A clip whose storage object was deleted by a moderator 404s. Skip past it rather than
     // stalling the reel, but stop if we're just walking through a run of dead files.
@@ -428,6 +438,81 @@ function toggleClipPauseTo(paused) {
     clipPaused = paused;
     document.getElementById('clip-playpause').textContent = paused ? '▶' : '⏸';
     if (paused) clipActive().pause();
+}
+
+// ── Scrubbing ───────────────────────────────────────────
+// The progress bar is also a seek bar. Touching it pauses the reel (and it stays paused after
+// release, so the viewer can study the frame they landed on); play resumes from that point.
+const clipScrubber = document.getElementById('clip-scrubber');
+let clipScrubX = null;              // latest pointer x, applied once per frame
+let clipScrubRaf = 0;
+
+function setClipProgress(pct) {
+    document.getElementById('clip-progress-fill').style.width = pct + '%';
+    const thumb = document.getElementById('clip-scrub-thumb');
+    if (thumb) thumb.style.left = pct + '%';
+}
+
+function fmtClipClock(s) {
+    if (!isFinite(s) || s < 0) s = 0;
+    return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+}
+
+function updateClipTime(v) {
+    const el = document.getElementById('clip-time');
+    if (el) el.textContent = `${fmtClipClock(v.currentTime)} / ${fmtClipClock(v.duration)}`;
+}
+
+function scrubClipTo(clientX) {
+    const v = clipActive();
+    if (!clipScrubber || !v.duration || !isFinite(v.duration)) return;
+    const r = clipScrubber.getBoundingClientRect();
+    const frac = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
+    // Stop just short of the very end: landing exactly on it reads as the clip finishing.
+    const t = Math.min(frac * v.duration, Math.max(0, v.duration - 0.05));
+    try { v.currentTime = t; } catch (_) { return; }   // not seekable yet
+    setClipProgress(frac * 100);
+    updateClipTime(v);
+}
+
+// Pointer moves arrive far faster than a video can seek; coalesce them to one seek per frame.
+function queueClipScrub(clientX) {
+    clipScrubX = clientX;
+    if (clipScrubRaf) return;
+    clipScrubRaf = requestAnimationFrame(() => {
+        clipScrubRaf = 0;
+        if (clipScrubX !== null) scrubClipTo(clipScrubX);
+    });
+}
+
+function endClipScrub() {
+    if (!clipScrubbing) return;
+    clipScrubbing = false;
+    clipTheater.classList.remove('scrubbing');
+    if (clipScrubX !== null) scrubClipTo(clipScrubX);   // make sure the final position sticks
+    clipScrubX = null;
+    bumpClipIdle();
+}
+
+if (clipScrubber) {
+    clipScrubber.addEventListener('pointerdown', e => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        e.preventDefault();
+        clipScrubbing = true;
+        clipTheater.classList.add('scrubbing');
+        try { clipScrubber.setPointerCapture(e.pointerId); } catch (_) { /* old browser */ }
+        if (!clipPaused) toggleClipPauseTo(true);
+        scrubClipTo(e.clientX);
+        bumpClipIdle();
+    });
+    clipScrubber.addEventListener('pointermove', e => {
+        if (!clipScrubbing) return;
+        queueClipScrub(e.clientX);
+        bumpClipIdle();
+    });
+    clipScrubber.addEventListener('pointerup', endClipScrub);
+    clipScrubber.addEventListener('pointercancel', endClipScrub);
+    clipScrubber.addEventListener('lostpointercapture', endClipScrub);
 }
 
 // ── Fullscreen / idle chrome (mirrors the photo slideshow) ──

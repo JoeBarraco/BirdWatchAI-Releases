@@ -24,7 +24,7 @@
             } catch (e) {}
         })();
     </script>
-    <link rel="stylesheet" href="css/community.css?v=f6bd7496">
+    <link rel="stylesheet" href="css/community.css?v=b0e9c138">
     <link rel="stylesheet" href="css/admin-activations.css?v=507b5626">
 </head>
 <body>
@@ -394,7 +394,11 @@
         <button class="slideshow-arrow slideshow-next" id="clip-next" aria-label="Next clip">›</button>
         <div class="slideshow-bar">
             <button class="slideshow-ctrl" id="clip-playpause" onclick="toggleClipPause()" title="Play / pause (space)" aria-label="Play or pause">⏸</button>
-            <div class="slideshow-progress"><div class="slideshow-progress-fill" id="clip-progress-fill"></div></div>
+            <div class="clip-scrubber" id="clip-scrubber" title="Drag to seek" aria-label="Seek">
+                <div class="slideshow-progress"><div class="slideshow-progress-fill" id="clip-progress-fill"></div></div>
+                <div class="clip-scrub-thumb" id="clip-scrub-thumb"></div>
+            </div>
+            <span class="clip-time" id="clip-time">0:00 / 0:00</span>
             <button class="slideshow-ctrl" id="clip-loop" onclick="toggleClipLoop()" title="Auto Loop (l)" aria-pressed="true" aria-label="Auto Loop">🔁</button>
             <button class="slideshow-ctrl" id="clip-mute" onclick="toggleClipMute()" title="Mute / unmute (m)" aria-label="Mute">🔊</button>
             <button class="slideshow-ctrl" id="clip-fullscreen-btn" onclick="toggleClipFullscreen()" title="Toggle fullscreen (f)" aria-label="Toggle fullscreen">⛶</button>
@@ -1574,7 +1578,7 @@
 <!-- Clips tab. Must load before community-auth.js: the theater's key handler calls
      stopImmediatePropagation so the global single-key shortcuts registered there don't also fire
      while a clip is playing, and that only works if this listener is registered first. -->
-<script src="js/community-clips.js?v=7de6fc5e"></script>
+<script src="js/community-clips.js?v=02f7cde4"></script>
 <!-- ?v= on the moderator-auth scripts: moderator calls now carry a session
      token instead of a replayed password, and the RPCs no longer accept the old
      shape. A moderator holding a cached copy of the previous client would get

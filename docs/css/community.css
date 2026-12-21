@@ -2151,6 +2151,47 @@
         #clip-theater .slideshow-arrow,
         #clip-theater .slideshow-chrome,
         #clip-theater .slideshow-bar { z-index: 3; }
+        /* Seekable progress bar. The visible track stays thin; the padding is the touch target, so a
+           thumb on a phone doesn't have to land on a 4px line. touch-action:none stops the drag from
+           being read as a page swipe. */
+        .clip-scrubber {
+            flex: 1;
+            position: relative;
+            padding: 14px 0;
+            cursor: pointer;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .clip-scrubber .slideshow-progress { transition: height 0.15s; }
+        .clip-scrubber:hover .slideshow-progress,
+        #clip-theater.scrubbing .clip-scrubber .slideshow-progress { height: 6px; }
+        .clip-scrub-thumb {
+            position: absolute;
+            top: 50%;
+            left: 0%;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #fff;
+            box-shadow: 0 0 4px rgba(0,0,0,0.5);
+            transform: translate(-50%, -50%) scale(0.85);
+            transition: transform 0.15s;
+            pointer-events: none;
+        }
+        .clip-scrubber:hover .clip-scrub-thumb,
+        #clip-theater.scrubbing .clip-scrub-thumb { transform: translate(-50%, -50%) scale(1.2); }
+        /* While dragging, the fill must track the finger exactly — no easing behind it. */
+        #clip-theater.scrubbing .slideshow-progress-fill { transition: none; }
+        .clip-time {
+            color: rgba(255,255,255,0.85);
+            font-size: 0.85rem;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+        @media (max-width: 640px) {
+            .clip-time { font-size: 0.75rem; }
+        }
 
         /* ── Slideshow modal ──────────────────────────────────── */
         #slideshow-modal {
