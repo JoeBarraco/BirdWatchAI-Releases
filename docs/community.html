@@ -24,7 +24,7 @@
             } catch (e) {}
         })();
     </script>
-    <link rel="stylesheet" href="css/community.css?v=b0e9c138">
+    <link rel="stylesheet" href="css/community.css?v=0735989e">
     <link rel="stylesheet" href="css/admin-activations.css?v=507b5626">
 </head>
 <body>
@@ -170,13 +170,14 @@
 
         <div class="filter-group">
             <label class="filter-label" for="kind-filter">Type</label>
-            <select id="kind-filter" class="filter-select" title="All birds, birds seen on camera, everything the camera saw, birds heard by their song, or non-bird visitors">
+            <select id="kind-filter" class="filter-select" title="All birds, birds seen on camera, everything the camera saw, birds heard by their song, non-bird visitors, or videos with the Squirrel Sweep in them">
                 <option value="">All</option>
                 <option value="birds">🐦 Birds</option>
                 <option value="camera">📷 Birds on camera</option>
                 <option value="oncamera">🎥 Everything on camera</option>
                 <option value="heard">🎵 Heard (birdsong)</option>
                 <option value="animals">🐾 Non-bird visitors</option>
+                <option value="sweeps">🧹 Squirrel Sweep videos</option>
             </select>
         </div>
 
@@ -1561,12 +1562,12 @@
      now exists, so it hides every view, matches none, and leaves a blank page under the tab bar.
      Bump these whenever a change to the view list or the render hooks must land immediately. -->
 <script src="../js/shop-stripe.js?v=41827830"></script>
-<script src="js/community-core.js?v=044083a2"></script>
+<script src="js/community-core.js?v=93954d5d"></script>
 <!-- ?v=2: renderFeeders() now emits a badge strip per card and the Leaderboard
      grew four badge columns. A stale copy would leave the new badges modal and
      community-badges.js loaded but never called, so the feature would silently
      not appear. -->
-<script src="js/community-views.js?v=d6c0f8f8"></script>
+<script src="js/community-views.js?v=c99cb69a"></script>
 <!-- Live view: the player (shared with the relay's /demo/ page) and the "Watch live" button.
      Both optional — community-views.js checks for them with typeof. -->
 <script src="js/live-view.js?v=248aae56"></script>

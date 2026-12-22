@@ -259,13 +259,19 @@ function isHeardDetection(d) {
     return !!d && d.is_heard === true;
 }
 
+// A clip the Squirrel Sweep is in: the feeder marks it when a sweep starts while the clip is
+// recording (supabase/setup-community-sweeps.sql). Without its video there is nothing to show.
+function isSweepVideo(d) {
+    return !!d && d.has_sweep === true && !!d.video_url;
+}
+
 // The row's photo of the bird, or null when it has none — including a heard bird, whose picture
 // is a spectrogram.
 function birdPhotoUrl(d) {
     return d && !isHeardDetection(d) ? (d.image_url || null) : null;
 }
 
-// The Type filter. Same five choices, values and order as the BirdWatchAI server's History page
+// The Type filter. Same choices, values and order as the BirdWatchAI server's History page
 // (birdwatchai-server History.razor), so ?kind= links work on both:
 //   ""        everything            "birds"   every bird, seen and heard
 //   "camera"  birds the camera saw (no heard birds, no visitors)
@@ -274,6 +280,7 @@ function birdPhotoUrl(d) {
 //             2026 so a feed can be "the photos" without having to choose birds OR visitors.
 //             This one is the site's own: the server's History page does not have it yet, so a
 //             ?kind=oncamera link opened there falls back to everything. Add it there to match.
+//   "sweeps"  videos the Squirrel Sweep is in; the same value works on the server's History and Clips
 // Also pushed down to PostgREST (serverFilterParams); this keeps rows already in memory honest.
 function matchesKind(d, kind) {
     if (kind === 'birds')   return isBirdDetection(d);
@@ -281,6 +288,7 @@ function matchesKind(d, kind) {
     if (kind === 'heard')   return isHeardDetection(d);
     if (kind === 'animals') return !isBirdDetection(d);
     if (kind === 'oncamera') return !isHeardDetection(d);
+    if (kind === 'sweeps')  return isSweepVideo(d);
     return true;
 }
 
@@ -288,7 +296,7 @@ function matchesKind(d, kind) {
 // Nov 2026; anything unknown means everything.
 function normalizeKind(kind) {
     if (kind === 'seen') return 'camera';
-    return ['birds', 'camera', 'oncamera', 'heard', 'animals'].includes(kind) ? kind : '';
+    return ['birds', 'camera', 'oncamera', 'heard', 'animals', 'sweeps'].includes(kind) ? kind : '';
 }
 
 // The Gallery shows photos only, so it never has heard birds. There the Type filter offers just
@@ -484,6 +492,7 @@ function serverFilterParams() {
     if (kind === 'heard')   params += '&is_heard=eq.true';
     if (kind === 'animals') params += '&is_bird=eq.false';
     if (kind === 'oncamera') params += '&is_heard=eq.false';
+    if (kind === 'sweeps')  params += '&has_sweep=eq.true&video_url=not.is.null';
     if (feeder)          params += `&feeders.display_name=eq.${encodeURIComponent(feeder)}`;
     return { params, feederScoped: !!feeder };
 }

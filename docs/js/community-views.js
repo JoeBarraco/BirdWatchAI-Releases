@@ -215,7 +215,8 @@ function renderFeed() {
                         ? ` <span class="${rarityClass}">· ${esc(d.rarity)}</span>` : ''}${isFirst
                         ? ' <span class="badge-first-season">🌱 First of Season</span>' : ''}${isBirdDetection(d)
                         ? '' : ' <span class="badge-visitor" title="Not a bird: a visitor identified by the feeder">🐾 Visitor</span>'}${isHeardDetection(d)
-                        ? ' <span class="badge-heard" title="Identified by its song. The picture is a spectrogram of the song.">🎵 Heard</span>' : ''}
+                        ? ' <span class="badge-heard" title="Identified by its song. The picture is a spectrogram of the song.">🎵 Heard</span>' : ''}${isSweepVideo(d)
+                        ? ' <span class="badge-sweep" title="Squirrel Sweep, the BirdWatchAI squirrel arm, is in this video.">🧹 Squirrel Sweep</span>' : ''}
                 </div>
                 <div class="card-meta">
                     ${d.feeders?.display_name ? `<span class="card-feeder">${feederMark(d.feeders)} ${esc(d.feeders.display_name)}${typeof feederPlanChip === 'function' ? feederPlanChip(d.feeders) : ''}</span>` : ''}${formatLocationChip(d)}

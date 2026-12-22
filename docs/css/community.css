@@ -1712,6 +1712,19 @@
             margin-left: 4px;
             vertical-align: middle;
         }
+        /* The Squirrel Sweep is in this clip (isSweepVideo). Amber, as in the feeder's own History;
+           dark text because white on amber is too faint to read at this size. */
+        .badge-sweep {
+            display: inline-block;
+            font-size: 10px;
+            font-weight: 700;
+            background: #ffb74d;
+            color: #3e2723;
+            border-radius: 4px;
+            padding: 1px 5px;
+            margin-left: 4px;
+            vertical-align: middle;
+        }
         /* Moderator multi-select delete (community-auth.js). */
         .card { position: relative; }
         .mod-select { position: absolute; top: 8px; left: 8px; z-index: 3; background: rgba(0,0,0,0.55); border-radius: 6px; padding: 4px 5px; line-height: 0; cursor: pointer; }
