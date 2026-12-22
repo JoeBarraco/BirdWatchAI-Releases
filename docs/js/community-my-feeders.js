@@ -33,10 +33,15 @@ async function loadMyFeeders() {
     const list = document.getElementById('my-feeders-list');
     list.innerHTML = '<li class="classroom-muted">Loading…</li>';
     const showPlans = storagePlansVisible();
-    const [feedersRes, plansRes] = await Promise.all([
+    const [feedersRes, plansRes, backupsRes] = await Promise.all([
         sbRpc('my_feeders', {}, true),
         showPlans ? sbRpc('my_storage_plans', {}, true) : Promise.resolve({ data: [] }),
+        sbRpc('my_feeder_backups', {}, true),
     ]);
+    // `available` is false until some feeder has saved a backup, so the button
+    // can't appear before there is an app release that knows what to do with it.
+    const canRestore = !!(backupsRes.data && backupsRes.data.available);
+    const backupAt = new Map(((backupsRes.data && backupsRes.data.backups) || []).map(b => [b.feeder_id, b.backup_at]));
     const { data, error } = feedersRes;
     if (error) { list.innerHTML = `<li class="classroom-muted">${esc(error.message || 'Could not load your feeders.')}</li>`; return; }
     const rows = Array.isArray(data) ? data : [];
@@ -57,10 +62,13 @@ async function loadMyFeeders() {
                     <span class="classroom-muted">· ${f.is_public ? 'public' : 'private'}</span>
                 </span>
                 ${showPlans ? feederPlanLine(f) : ''}
+                ${canRestore ? `<span class="mf-plan classroom-muted">${backupAt.get(f.feeder_id)
+                    ? `Settings backed up ${esc(planDate(backupAt.get(f.feeder_id)))}` : 'Settings not backed up'}</span>` : ''}
             </div>
             <div class="mf-actions">
                 ${showPlans ? feederPlanActions(f, livePlan) : ''}
                 ${showPlans && ['plus', 'pro'].includes(f.effective_tier) ? `<button type="button" class="classroom-btn mf-history-btn" onclick="downloadFeederHistory('${escJs(f.feeder_id)}', '${escJs(f.display_name || 'feeder')}', this)" title="Every sighting this feeder has ever shared, as a spreadsheet">⬇ Full history</button>` : ''}
+                ${canRestore ? `<button type="button" class="classroom-btn" onclick="createRestoreCode('${escJs(f.feeder_id)}', '${escJs(f.display_name || 'this feeder')}', ${backupAt.get(f.feeder_id) ? 'true' : 'false'}, this)" title="Replace a feeder device that died">Restore to a new device</button>` : ''}
                 <button type="button" class="classroom-btn" onclick="unclaimMyFeeder('${escJs(f.feeder_id)}', '${escJs(f.display_name || 'this feeder')}')">Unlink</button>
             </div>
         </li>`).join('');
@@ -345,6 +353,33 @@ async function claimMyFeeder() {
         && document.getElementById('life-list-modal').classList.contains('open')) {
         loadAndRenderLifeList(currentUser.id, true);
     }
+}
+
+// ── Restore to a new device (supabase/setup-feeder-backup.sql) ───────────
+// For a feeder whose card or computer died. The code is typed on the NEW
+// device, the reverse of linking. It hands over the feeder's license and
+// identity, so the warning comes first: using it on a second device while the
+// first still runs would stop the first one sharing.
+async function createRestoreCode(feederId, name, hasBackup, btn) {
+    if (!confirm(`Restore ${name} to a new device?\n\n`
+        + (hasBackup ? 'Its settings, license and shared sightings come back. You type the passwords in again.'
+                     : 'Its settings were never backed up, so you set those up again. Its place in the community and its shared sightings come back.')
+        + '\n\nOnce the code is used, the old device stops sharing.')) return;
+    const status = document.getElementById('my-feeders-status');
+    if (btn) btn.disabled = true;
+    const { data, error } = await sbRpc('feeder_restore_code_create', { p_feeder_id: feederId }, true);
+    if (btn) btn.disabled = false;
+    if (error || !data) {
+        status.style.color = '#c0392b';
+        status.textContent = (error && error.message) || 'Could not make a code.';
+        return;
+    }
+    status.style.color = 'var(--color-gray-700)';
+    status.innerHTML = `Restore code for ${esc(name)}:
+        <strong style="display:block;font-size:1.4rem;letter-spacing:0.12em;margin:0.3rem 0;user-select:all;">${esc(data.code)}</strong>
+        On the new device, open setup and choose <strong>Replacing a feeder you already had?</strong>
+        The code works once, for 15 minutes. Don't share it: it includes your license.`;
+    status.scrollIntoView({ block: 'nearest' });
 }
 
 async function unclaimMyFeeder(feederId, name) {
