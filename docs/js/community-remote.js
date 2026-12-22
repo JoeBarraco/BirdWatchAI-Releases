@@ -143,7 +143,7 @@
         return `@echo off
 rem BirdWatchAI remote support — ${safeName}
 rem Double-click to open this feeder's dashboard. Needs: the birdwatchai-server repo, the .NET SDK,
-rem and ssh (built into Windows 10/11). Set up an SSH key on the Pi for a prompt-free login.
+rem and ssh (built into Windows 10/11), with the support SSH key in your .ssh folder.
 rem The channel below is a session secret with a short lifetime — don't share this file.
 rem The tunnel window uses cmd /k so it stays open: on some PCs cmd /c made it close at once, and
 rem if the tunnel ever fails its error stays visible. Close that window to stop the tunnel.
@@ -180,7 +180,17 @@ exit /b 1
 rem Feeder is connected. Open the dashboard a few seconds after SSH brings up the forward.
 start "" cmd /c "timeout /t 3 >nul & start "" http://localhost:%DASH%"
 echo Opening the dashboard at http://localhost:%DASH% and an SSH session. Close this window to disconnect.
-ssh -o UserKnownHostsFile="%TEMP%\\${kh}" -o StrictHostKeyChecking=accept-new -p %PORT% -L %DASH%:localhost:8080 pi@localhost
+rem The Pi image's support login: your key only, so a refusal never stops to ask for a password.
+rem It has its own known-hosts file because it is a different SSH server from the Pi's own.
+ssh -o UserKnownHostsFile="%TEMP%\\${kh}_s" -o StrictHostKeyChecking=accept-new -o PreferredAuthentications=publickey -p %PORT% -L %DASH%:localhost:8080 bwsupport@localhost
+if not errorlevel 255 exit /b 0
+echo.
+echo The support login was refused, or the connection dropped.
+echo Older feeders use their own login: usually pi, or birdwatch on a kit.
+set LOGIN=pi
+set /p LOGIN=User name [pi]: 
+ssh -o UserKnownHostsFile="%TEMP%\\${kh}" -o StrictHostKeyChecking=accept-new -p %PORT% -L %DASH%:localhost:8080 %LOGIN%@localhost
+pause
 `;
     }
 
@@ -194,7 +204,8 @@ ssh -o UserKnownHostsFile="%TEMP%\\${kh}" -o StrictHostKeyChecking=accept-new -p
         const manual =
             `cd %USERPROFILE%\\Documents\\GitHub\\birdwatchai-server\\tools\\BirdWatch.Tunnel\n` +
             `dotnet run -- attach --channel ${channel} --port ${ssh}\n` +
-            `ssh -p ${ssh} -L ${dash}:localhost:8080 pi@localhost   (then open http://localhost:${dash})`;
+            `ssh -p ${ssh} -L ${dash}:localhost:8080 bwsupport@localhost   (then open http://localhost:${dash})\n` +
+            `Refused? That feeder predates the support login: use pi@localhost, or birdwatch@localhost on a kit.`;
 
         box.style.display = '';
         box.innerHTML = `
