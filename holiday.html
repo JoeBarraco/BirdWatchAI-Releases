@@ -34,6 +34,8 @@
         .h-top img { width: 32px; height: 32px; object-fit: contain; }
         .h-hero { display: grid; gap: 14px; }
         .h-hero h1 { font-size: clamp(2rem, 8.4vw, 3.3rem); line-height: 1.06; text-wrap: balance; }
+        .h-xmas { margin-bottom: 8px; padding: 5px 12px; border-radius: 8px; background: var(--color-accent-light); color: #3a2a14; font-weight: 600; font-size: .98rem; line-height: 1.35; }
+        .h-xmas[hidden] { display: none; }
         .h-hero .h-sub { font-size: 1.12rem; line-height: 1.4; margin-top: 8px; }
         .h-media { margin: 0 -18px; }
         .h-media video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; background: #1e3d29; }
@@ -94,18 +96,19 @@
     <main class="h-wrap">
         <section class="h-hero">
             <div class="h-text">
+                <p class="h-xmas" id="xmas" hidden>Christmas gift? Emailed in minutes, card included.</p>
                 <h1>Know every bird that visits your feeder</h1>
                 <p class="h-sub">Your camera watches the feeder. BirdWatchAI names each bird and saves the video.</p>
             </div>
             <figure class="h-media">
                 <video id="clip" src="images/holiday/cardinal.mp4" poster="images/holiday/cardinal.jpg" width="960" height="540" autoplay muted loop playsinline aria-label="A male Northern Cardinal eating seed at a BirdWatchAI feeder"></video>
-                <figcaption>From our own feeder, named by BirdWatchAI: <b>Northern Cardinal, 99.8% sure</b></figcaption>
+                <figcaption>Named by BirdWatchAI: <b>Northern Cardinal</b></figcaption>
             </figure>
             <div class="h-offer" id="offer">
                 <p class="h-price"><strong data-price>$75</strong><s data-deal hidden>$75</s><span>One payment, no subscription.<b data-deal hidden> Holiday price through January 4.</b></span></p>
                 <button type="button" class="btn btn-primary h-buy" data-buy><span>Get BirdWatchAI for <span data-price>$75</span></span></button>
                 <label class="h-gift"><input type="checkbox" id="gift"> This is a gift</label>
-                <p class="h-gift-note" id="gift-note" hidden>We’ll email you a gift code and a card to print. They redeem it with their own name and email.</p>
+                <p class="h-gift-note" id="gift-note" hidden>We’ll email you a gift code and a gift card to print. They redeem it with their own name and email.</p>
                 <p class="h-small">Your license arrives by email within minutes. Secure payment by Stripe.</p>
             </div>
         </section>
@@ -172,6 +175,9 @@
             document.querySelectorAll('[data-price]').forEach(function (el) { el.textContent = '$50'; });
             document.querySelectorAll('[data-deal]').forEach(function (el) { el.hidden = false; });
         }
+
+        // Gone once Christmas Day is over.
+        document.getElementById('xmas').hidden = new Date() >= new Date('2026-12-26T00:00:00-05:00');
 
         var gift = document.getElementById('gift'), note = document.getElementById('gift-note');
         gift.addEventListener('change', function () { note.hidden = !gift.checked; });
