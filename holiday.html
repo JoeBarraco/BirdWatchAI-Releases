@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Know every bird at your feeder | BirdWatchAI</title>
+    <meta name="description" content="BirdWatchAI watches your feeder camera, names each bird and saves the photo and video. One payment, no subscription.">
+    <!-- Landing page for the holiday ads. shop.html forwards the ads' old links here until the deal
+         ends (search "holiday.html" there). Kept out of search: the shop is the page to find. -->
+    <meta name="robots" content="noindex">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Know every bird at your feeder">
+    <meta property="og:description" content="Your camera watches the feeder. BirdWatchAI names each bird and saves the photo and video.">
+    <meta property="og:url" content="https://www.birdwatchai.com/holiday.html">
+    <meta property="og:image" content="https://www.birdwatchai.com/images/holiday/cardinal.jpg">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&family=Source+Sans+3:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css?v=e18f0a5d">
+    <link rel="icon" type="image/png" href="images/favicon.png">
+    <meta name="theme-color" content="#2d5a3d">
+    <script>
+        (function () {
+            try { var t = localStorage.getItem('bwai-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+        })();
+    </script>
+    <style>
+        body { padding-bottom: 84px; }
+        .h-wrap { max-width: 1040px; margin: 0 auto; padding: 0 18px; }
+        .h-top { padding-top: 10px; padding-bottom: 8px; }
+        .h-top a { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-display); font-weight: 600; font-size: 1.2rem; color: var(--color-primary); }
+        .h-top img { width: 32px; height: 32px; object-fit: contain; }
+        .h-hero { display: grid; gap: 14px; }
+        .h-hero h1 { font-size: clamp(2rem, 8.4vw, 3.3rem); line-height: 1.06; text-wrap: balance; }
+        .h-hero .h-sub { font-size: 1.12rem; line-height: 1.4; margin-top: 8px; }
+        .h-media { margin: 0 -18px; }
+        .h-media video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; background: #1e3d29; }
+        .h-media figcaption { padding: 8px 18px 0; font-size: .95rem; line-height: 1.4; color: var(--color-gray-700); }
+        .h-price { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 12px; margin-bottom: 8px; line-height: 1.4; }
+        .h-price strong { font-family: var(--font-display); font-size: 3rem; line-height: 1; color: var(--color-gray-900); }
+        .h-price s { font-size: 1.3rem; color: var(--color-gray-500); }
+        .h-price span { flex-basis: 100%; }
+        .h-buy { width: 100%; min-height: 56px; font-size: 1.15rem; }
+        [data-theme="dark"] .h-buy { color: #10210f; }
+        @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .h-buy { color: #10210f; } }
+        .h-gift { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 8px; cursor: pointer; font-weight: 600; color: var(--color-gray-900); }
+        .h-gift input { width: 20px; height: 20px; accent-color: var(--color-primary); flex: none; }
+        .h-gift-note, .h-small { font-size: .98rem; line-height: 1.45; }
+        .h-gift-note { margin-bottom: 8px; }
+        .h-gift-note[hidden] { display: none; }
+        .h-sec { padding: 52px 0 0; }
+        .h-sec h2 { font-size: clamp(1.65rem, 6vw, 2.3rem); margin-bottom: 8px; text-wrap: balance; }
+        .h-sec > p { max-width: 62ch; }
+        .h-birds { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 20px; }
+        .h-birds img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 10px; }
+        .h-birds figcaption { margin-top: 6px; line-height: 1.3; font-size: .98rem; }
+        .h-birds b { display: block; color: var(--color-gray-900); }
+        .h-need { list-style: none; margin-top: 16px; border-top: 1px solid var(--color-gray-300); }
+        .h-need li { padding: 14px 0; border-bottom: 1px solid var(--color-gray-300); line-height: 1.45; }
+        .h-need b { display: block; font-size: 1.1rem; color: var(--color-gray-900); }
+        .h-kits { display: grid; gap: 14px; margin-top: 20px; }
+        .h-kit { display: grid; grid-template-columns: 104px 1fr; gap: 14px; align-items: start; background: var(--color-white); border: 1px solid var(--color-gray-300); border-radius: 12px; padding: 14px; color: inherit; }
+        .h-kit img { width: 104px; height: 104px; object-fit: cover; border-radius: 8px; }
+        .h-kit h3 { font-size: 1.2rem; }
+        .h-kit p { line-height: 1.45; margin: 4px 0 8px; }
+        .h-kit .h-go { font-weight: 700; color: var(--color-primary); text-decoration: underline; text-underline-offset: 3px; }
+        .h-sec details { border-bottom: 1px solid var(--color-gray-300); }
+        .h-sec summary { padding: 14px 0; font-weight: 600; cursor: pointer; color: var(--color-gray-900); }
+        .h-sec details p { padding: 0 0 16px; max-width: 62ch; }
+        .h-foot { padding: 44px 0 24px; font-size: .95rem; }
+        .h-foot a { text-decoration: underline; }
+        .h-bar { position: fixed; inset: auto 0 0 0; z-index: 20; display: flex; align-items: center; gap: 14px; padding: 10px 18px calc(10px + env(safe-area-inset-bottom)); background: var(--color-white); border-top: 1px solid var(--color-gray-300); transform: translateY(110%); visibility: hidden; transition: transform .2s, visibility .2s; }
+        .h-bar.on { transform: none; visibility: visible; }
+        .h-bar div { line-height: 1.2; font-size: .92rem; }
+        .h-bar b { display: block; font-size: 1.2rem; color: var(--color-gray-900); }
+        .h-bar .btn { flex: 1; min-height: 48px; margin-left: auto; max-width: 340px; }
+        @media (min-width: 860px) {
+            .h-top { padding-top: 22px; padding-bottom: 22px; }
+            .h-hero { grid-template-columns: 1fr 1.3fr; column-gap: 48px; row-gap: 20px; grid-template-areas: "text media" "offer media"; align-items: start; grid-template-rows: auto 1fr; }
+            .h-text { grid-area: text; } .h-media { grid-area: media; margin: 0; } .h-offer { grid-area: offer; }
+            .h-media video { border-radius: 14px; } .h-media figcaption { padding: 10px 0 0; }
+            .h-birds { grid-template-columns: repeat(4, 1fr); }
+            .h-kits { grid-template-columns: 1fr 1fr; }
+            .h-sec { padding-top: 80px; }
+        }
+        @media (prefers-reduced-motion: reduce) { .h-bar { transition: none; } }
+    </style>
+</head>
+<body>
+    <header class="h-wrap h-top"><a href="./"><img src="images/logo.png" alt="">BirdWatchAI</a></header>
+
+    <main class="h-wrap">
+        <section class="h-hero">
+            <div class="h-text">
+                <h1>Know every bird that visits your feeder</h1>
+                <p class="h-sub">Your camera watches the feeder. BirdWatchAI names each bird and saves the video.</p>
+            </div>
+            <figure class="h-media">
+                <video id="clip" src="images/holiday/cardinal.mp4" poster="images/holiday/cardinal.jpg" width="960" height="540" autoplay muted loop playsinline aria-label="A male Northern Cardinal eating seed at a BirdWatchAI feeder"></video>
+                <figcaption>From our own feeder, named by BirdWatchAI: <b>Northern Cardinal, 99.8% sure</b></figcaption>
+            </figure>
+            <div class="h-offer" id="offer">
+                <p class="h-price"><strong data-price>$75</strong><s data-deal hidden>$75</s><span>One payment, no subscription.<b data-deal hidden> Holiday price through January 4.</b></span></p>
+                <button type="button" class="btn btn-primary h-buy" data-buy><span>Get BirdWatchAI for <span data-price>$75</span></span></button>
+                <label class="h-gift"><input type="checkbox" id="gift"> This is a gift</label>
+                <p class="h-gift-note" id="gift-note" hidden>We’ll email you a gift code and a card to print. They redeem it with their own name and email.</p>
+                <p class="h-small">Your license arrives by email within minutes. Secure payment by Stripe.</p>
+            </div>
+        </section>
+
+        <section class="h-sec">
+            <h2>Who’s been at ours</h2>
+            <p>Four birds in 15 minutes, photographed and named automatically at two backyard feeders in Florida.</p>
+            <div class="h-birds">
+                <figure><img src="images/holiday/pine-warbler.jpg" width="480" height="480" loading="lazy" alt="Yellow Pine Warbler on the edge of a seed tray"><figcaption><b>Pine Warbler</b>99.2% sure</figcaption></figure>
+                <figure><img src="images/holiday/woodpecker.jpg" width="480" height="480" loading="lazy" alt="Red-bellied Woodpecker standing in a seed tray"><figcaption><b>Red-bellied Woodpecker</b>99.9% sure</figcaption></figure>
+                <figure><img src="images/holiday/titmouse.jpg" width="480" height="480" loading="lazy" alt="Tufted Titmouse with its crest raised, looking down at seed"><figcaption><b>Tufted Titmouse</b>99.9% sure</figcaption></figure>
+                <figure><img src="images/holiday/chickadee.jpg" width="480" height="480" loading="lazy" alt="Carolina Chickadee perched on a seed tray"><figcaption><b>Carolina Chickadee</b>99.9% sure</figcaption></figure>
+            </div>
+        </section>
+
+        <section class="h-sec">
+            <h2>What you need</h2>
+            <ul class="h-need">
+                <li><b>A camera</b>A Tapo C113, about $25, is the one our feeders are made for.</li>
+                <li><b>A computer that stays on</b>A Windows PC, Mac, Linux machine or Raspberry Pi at home, on the same network as the camera.</li>
+                <li><b>A feeder</b>Got a 3D printer? <a href="print-your-own.html">Our feeder files are free</a>. If not, we’ll print one for you, below.</li>
+            </ul>
+        </section>
+
+        <section class="h-sec" id="kits">
+            <h2>No printer? We’ll build it for you</h2>
+            <p>Each kit includes the BirdWatchAI license, already discounted. Free shipping in the continental US.</p>
+            <div class="h-kits">
+                <a class="h-kit" href="shop.html?feeder=outdoor&amp;camera=yes&amp;computer=none&amp;promo=&amp;kit=1#build">
+                    <img src="images/feeder-outdoor-600.jpg" width="600" height="600" loading="lazy" alt="White outdoor feeder with a camera behind the seed tray">
+                    <div><h3>Feeder and camera, $130</h3><p>A printed outdoor feeder, the camera and the license. You supply the computer.</p><span class="h-go">See this kit</span></div>
+                </a>
+                <a class="h-kit" href="shop.html?feeder=outdoor&amp;camera=yes&amp;computer=standard&amp;promo=&amp;kit=1#build">
+                    <img src="images/pi-standard.jpg" width="600" height="600" loading="lazy" alt="The small computer that runs BirdWatchAI">
+                    <div><h3>Everything, $240</h3><p>The same kit plus a small computer with BirdWatchAI already installed.</p><span class="h-go">See this kit</span></div>
+                </a>
+            </div>
+            <p class="h-small" style="margin-top:14px">Have a window instead of a yard? The window feeder versions are $110 and $220. <a href="shop.html?feeder=indoor&amp;camera=yes&amp;computer=none&amp;promo=&amp;kit=1#build">See the window kit</a></p>
+        </section>
+
+        <section class="h-sec">
+            <h2>Good questions</h2>
+            <details><summary>Will it know the birds where I live?</summary><p>It can name more than 9,000 species worldwide. Set your location and it only considers the birds expected near you that week. It also recognizes squirrels, raccoons, deer and other visitors.</p></details>
+            <details><summary>Is there really no monthly fee?</summary><p>Right. You pay once and the license is yours, with free updates. It can also alert your phone or email you when a bird shows up. It runs on your own computer, and your photos stay at home unless you choose to share them.</p></details>
+            <details><summary>Is it hard to set up?</summary><p>A setup guide walks you through finding the camera and checking the picture. If you get stuck, email <a href="mailto:support@birdwatchai.com">support@birdwatchai.com</a>.</p></details>
+        </section>
+
+        <footer class="h-foot">
+            <p>&copy; 2026 Bird Brain Solutions LLC. <a href="docs/community.html">See birds from our feeders</a> &nbsp; <a href="faq.html">FAQ</a> &nbsp; <a href="privacy.html">Privacy</a></p>
+        </footer>
+    </main>
+
+    <div class="h-bar" id="bar"><div><b data-price>$75</b>one payment</div><button type="button" class="btn btn-primary" data-buy>Get BirdWatchAI</button></div>
+
+    <script src="js/shop-stripe.js?v=41827830"></script>
+    <script src="js/source-tag.js?v=ea21e971" defer></script>
+    <script>
+    (function () {
+        'use strict';
+        // BIRDGIFT is $25 off the license and expires in Stripe on the same day. After that this
+        // page shows the ordinary price and sends no code, with nothing to edit.
+        var deal = new Date() < new Date('2027-01-05T00:00:00-05:00');
+        if (deal) {
+            document.querySelectorAll('[data-price]').forEach(function (el) { el.textContent = '$50'; });
+            document.querySelectorAll('[data-deal]').forEach(function (el) { el.hidden = false; });
+        }
+
+        var gift = document.getElementById('gift'), note = document.getElementById('gift-note');
+        gift.addEventListener('change', function () { note.hidden = !gift.checked; });
+
+        document.querySelectorAll('[data-buy]').forEach(function (b) {
+            var label = b.innerHTML;
+            b.addEventListener('click', function () {
+                if (b.disabled) return;
+                b.disabled = true;
+                b.textContent = 'Opening secure checkout…';
+                try { window.goatcounter.count({ path: 'buy-holiday', title: 'Buy: holiday page', event: true }); } catch (e) { /* never block a sale */ }
+                window.BWShop.checkout([{ key: 'software', quantity: 1 }], {
+                    promo: deal ? 'BIRDGIFT' : '',
+                    gift: gift.checked ? { enabled: true, from: '', message: '' } : null
+                }).catch(function (err) { window.BWShop.showProblem(b, err.message); })
+                  .then(function () { b.disabled = false; b.innerHTML = label; });
+            });
+        });
+
+        // The buy bar appears once the main button has scrolled away.
+        var bar = document.getElementById('bar');
+        if ('IntersectionObserver' in window) {
+            new IntersectionObserver(function (e) {
+                bar.classList.toggle('on', !e[0].isIntersecting && e[0].boundingClientRect.top < 0);
+            }).observe(document.querySelector('.h-buy'));
+        }
+        if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            var v = document.getElementById('clip'); v.removeAttribute('autoplay'); v.pause(); v.controls = true;
+        }
+    })();
+    </script>
+    <script>window.goatcounter = { path: function (p) { return p.replace(/[?#].*$/, "").replace(/\/index\.html$/, "/") || "/"; } };</script>
+    <script data-goatcounter="https://birdwatchai.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>

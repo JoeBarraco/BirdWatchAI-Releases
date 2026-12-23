@@ -24,6 +24,17 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="BirdWatchAI">
     <link rel="apple-touch-icon" href="images/icon-192.png">
+    <!-- The holiday ads link to the builder with a printed feeder and BIRDGIFT. On a phone that landed
+         people mid-page on a $75 price, so until the deal ends those links go to holiday.html. -->
+    <script>
+        (function () {
+            try {
+                var q = new URLSearchParams(location.search);
+                if (q.get('promo') === 'BIRDGIFT' && q.get('utm_source') === 'facebook' && new Date() < new Date('2027-01-05T00:00:00-05:00'))
+                    location.replace('holiday.html' + location.search);
+            } catch (e) { /* old browser: stay on the shop */ }
+        })();
+    </script>
     <!-- Apply saved theme before first paint to prevent flash -->
     <script>
         (function() {
