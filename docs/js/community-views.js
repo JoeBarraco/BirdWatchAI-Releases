@@ -239,6 +239,8 @@ function renderFeed() {
                 <button class="card-ai" data-ai-species="${esc(d.species)}" title="Species info and links">🌐 Web</button>
                 ${d._private ? '' : `<button class="card-share" data-share-id="${d.id}" title="Share this sighting">🔗 Share</button>`}
                 <button class="card-comment-btn" onclick="openComments('${d.id}')" title="Comments">${commentBtnLabel(cCount)}</button>
+                ${typeof ownsFeeder === 'function' && ownsFeeder(feederId) ? ''
+                    : `<button class="card-comment-btn" onclick="openSuggestSpecies('${d.id}')" title="Tell the owner which bird you think this is">🐦 Different bird?</button>`}
                 <button class="card-flag-btn" onclick="openFlag('${d.id}')" title="Report this detection">🚩 Report</button>
                 ${isModLoggedIn() ? `<div class="mod-actions">
                     <button onclick="openModEdit('${d.id}')">✏️ Edit</button>

@@ -24,7 +24,7 @@
             } catch (e) {}
         })();
     </script>
-    <link rel="stylesheet" href="css/community.css?v=0735989e">
+    <link rel="stylesheet" href="css/community.css?v=88b4a796">
     <link rel="stylesheet" href="css/admin-activations.css?v=507b5626">
 </head>
 <body>
@@ -519,7 +519,7 @@
 
 <!-- ── While you were away (community-owner-activity.js) ──
      Opens by itself after sign-in for a feeder owner whose detections got new
-     likes or comments; the body is filled by the script. -->
+     likes, comments or species suggestions; the body is filled by the script. -->
 <div id="owner-activity-modal" role="dialog" aria-modal="true" aria-labelledby="owner-activity-title">
     <div class="mod-admin-box mod-sticky-box">
         <div class="mod-panel-head">
@@ -666,6 +666,26 @@
         <div class="btn-row">
             <button class="btn-cancel" onclick="closeFlag()">Cancel</button>
             <button class="btn-danger" onclick="submitFlag()">Report</button>
+        </div>
+    </div>
+</div>
+
+<!-- ── Suggest a different bird (community-auth.js, openSuggestSpecies) ── -->
+<div id="suggest-modal" role="dialog" aria-modal="true" aria-labelledby="suggest-title">
+    <div class="flag-box">
+        <h3 id="suggest-title">Suggest a different bird</h3>
+        <p id="suggest-current"></p>
+        <input type="hidden" id="suggest-detection-id">
+        <label for="suggest-species">Which bird do you think it is?</label>
+        <input type="text" id="suggest-species" list="suggest-species-list" maxlength="80"
+               autocomplete="off" placeholder="Start typing a name…">
+        <datalist id="suggest-species-list"></datalist>
+        <label for="suggest-note">Why? (optional)</label>
+        <textarea id="suggest-note" maxlength="500" placeholder="e.g. The wing bars and the eye ring"></textarea>
+        <div id="suggest-status" class="user-login-status" role="status" style="display:none;"></div>
+        <div class="btn-row">
+            <button type="button" class="btn-cancel" onclick="closeSuggestSpecies()">Cancel</button>
+            <button type="button" class="btn-suggest" id="suggest-send" onclick="submitSuggestSpecies()">Send to the owner</button>
         </div>
     </div>
 </div>
@@ -1567,7 +1587,7 @@
      grew four badge columns. A stale copy would leave the new badges modal and
      community-badges.js loaded but never called, so the feature would silently
      not appear. -->
-<script src="js/community-views.js?v=c99cb69a"></script>
+<script src="js/community-views.js?v=ef89a485"></script>
 <!-- Live view: the player (shared with the relay's /demo/ page) and the "Watch live" button.
      Both optional — community-views.js checks for them with typeof. -->
 <script src="js/live-view.js?v=248aae56"></script>
@@ -1588,11 +1608,11 @@
 <!-- Canvas re-burn of the photo's caption strip, used by the moderator edit
      modal. Must load before community-auth.js, which calls into window.bwOverlay. -->
 <script src="js/community-overlay.js?v=81687514"></script>
-<script src="js/community-auth.js?v=a08feaf6"></script>
+<script src="js/community-auth.js?v=fa1354ac"></script>
 <script src="js/community-navbar.js?v=c6f0216c"></script>
 <script src="js/community-admin-tabs.js?v=23a574b0"></script>
 <script src="js/community-my-feeders.js?v=8505e188"></script>
-<script src="js/community-owner-activity.js?v=969bccd0"></script>
+<script src="js/community-owner-activity.js?v=efb69f0e"></script>
 <script src="js/community-plans.js?v=0d41bd15"></script>
 <script src="js/community-remote.js?v=93b7c109"></script>
 <script src="js/admin-activations.js?v=6f991e1b"></script>

@@ -2944,6 +2944,85 @@ async function submitFlag() {
     }
 }
 
+// ── Suggest a different bird ─────────────────────────────
+//
+// "The ability for logged in users to suggest a different finding for
+// detections that are not their own" (suggestion box, 2026-12-22). Report →
+// Wrong Species only reached moderators and had nowhere to name the bird;
+// this goes to the owner, who decides. Server side: suggest_species in
+// setup-species-suggestions.sql. It never changes the detection.
+//
+// A text box with suggestions rather than the moderators' select: the right
+// answer is often a bird this community has never recorded, so typing one has
+// to be the normal path and not an "Other…" at the end of a list.
+function openSuggestSpecies(detectionId) {
+    if (!currentUser) { openUserLogin(); return; }
+    if (isModAsCommunityUser) {
+        showToast('As a moderator you can correct the species with Edit.');
+        return;
+    }
+    const d = allDetections.find(x => String(x.id) === String(detectionId));
+    if (!d) return;
+    document.getElementById('suggest-detection-id').value = d.id;
+    document.getElementById('suggest-current').textContent =
+        `Identified as ${d.species}. The feeder's owner will see your suggestion and decide whether to change it.`;
+    document.getElementById('suggest-species').value = '';
+    document.getElementById('suggest-note').value = '';
+    document.getElementById('suggest-status').style.display = 'none';
+    document.getElementById('suggest-send').disabled = false;
+    // Only what the page already holds. The moderators' full list reads every
+    // detection, which is too much to spend on each visitor's click.
+    const names = [...new Set(modEditImmediateSpecies().filter(s => s && s !== d.species))].sort();
+    document.getElementById('suggest-species-list').innerHTML =
+        names.map(s => `<option value="${esc(s)}"></option>`).join('');
+    document.getElementById('suggest-modal').classList.add('open');
+    document.getElementById('suggest-species').focus();
+}
+
+function closeSuggestSpecies() {
+    document.getElementById('suggest-modal').classList.remove('open');
+}
+
+document.getElementById('suggest-modal').addEventListener('click', e => {
+    if (e.target.id === 'suggest-modal') closeSuggestSpecies();
+});
+document.getElementById('suggest-species').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); submitSuggestSpecies(); }
+});
+
+async function submitSuggestSpecies() {
+    const send    = document.getElementById('suggest-send');
+    const status  = document.getElementById('suggest-status');
+    const species = document.getElementById('suggest-species').value.trim();
+    const fail = msg => {
+        status.textContent = msg;
+        status.className = 'user-login-status error';
+        status.style.display = '';
+    };
+    if (send.disabled) return;
+    if (!species) {
+        fail('Say which bird you think it is.');
+        document.getElementById('suggest-species').focus();
+        return;
+    }
+    status.style.display = 'none';
+    send.disabled = true;
+    try {
+        const { error } = await sbRpc('suggest_species', {
+            p_detection_id: document.getElementById('suggest-detection-id').value,
+            p_species: species,
+            p_note: document.getElementById('suggest-note').value.trim() || null,
+        }, true);
+        if (error) { fail(error.message || 'Could not send that. Please try again.'); return; }
+        closeSuggestSpecies();
+        showToast('Sent. The owner will see your suggestion.');
+    } catch {
+        fail('Could not send that. Please check your connection and try again.');
+    } finally {
+        send.disabled = false;
+    }
+}
+
 // ── Mod: flag queue ──────────────────────────────────────
 function openFlagQueue() {
     if (!isModLoggedIn()) return;
@@ -2984,6 +3063,7 @@ async function loadFlagQueue() {
             <div class="flag-queue-info">
                 <div class="species">${esc(f.species || 'Unknown')}</div>
                 <div class="reason">${reasonLabels[f.reason] || f.reason}${f.flag_count > 1 ? ` (${f.flag_count} reports)` : ''}</div>
+                ${f.suggested_species ? `<div class="details">🐦 Suggests <strong>${esc(f.suggested_species)}</strong>${f.suggested_note ? `: ${esc(f.suggested_note)}` : ''}</div>` : ''}
                 ${f.details ? `<div class="details">${esc(f.details)}</div>` : ''}
                 <div class="reporter">Reported by ${esc(f.reporter_name || 'user')} · ${timeAgo(f.created_at)}</div>
             </div>

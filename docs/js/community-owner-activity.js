@@ -1,4 +1,4 @@
-// ── "While you were away": likes and comments on your feeders ─────────────
+// ── "While you were away": likes, comments and species suggestions ────────
 //
 // A feeder owner had no way to find out that someone liked or commented on one
 // of their detections short of scrolling the feed (suggestion, Dec 2026). The
@@ -33,6 +33,11 @@
 // read the same way. The join therefore only sees detections anon can see:
 // likes on a PRIVATE feeder's detections are not counted. That is a small gap
 // (only members can like those) and closing it needs a security-definer RPC.
+//
+// Species suggestions ("I think that's a Purple Finch"): my_species_suggestions,
+// an owner-only RPC, because detection_flags is readable only by whoever filed
+// the row. One the owner has already taken is left out by the RPC. The dialog
+// says where to make the change, since the correction happens on the feeder.
 //
 // Your own likes and comments on your own feeders are left out — nobody needs
 // to be told about themselves.
@@ -89,7 +94,7 @@
             const sinceQ = encodeURIComponent(since);
             const join = 'community_detections!inner(id,species,feeder_id,detected_at,image_url)';
 
-            const [comments, likes] = await Promise.all([
+            const [comments, likes, suggestRes] = await Promise.all([
                 getJson(`${SUPABASE_URL}/rest/v1/detection_comments`
                     + `?select=id,detection_id,user_id,body,created_at,${join}`
                     + `&community_detections.feeder_id=in.(${ids})`
@@ -100,10 +105,15 @@
                     + `&community_detections.feeder_id=in.(${ids})`
                     + `&emoji=eq.liked&created_at=gt.${sinceQ}&user_id=neq.${uid}`
                     + `&order=created_at.desc&limit=${MAX_ROWS}`, false),
+                sbRpc('my_species_suggestions', { p_since: since }, true),
             ]);
+            // Shaped like the other two, so group() needs no special case. A
+            // failure here must not cost the owner their likes and comments.
+            const suggestions = (Array.isArray(suggestRes.data) ? suggestRes.data : [])
+                .map(s => ({ ...s, community_detections: s }));
 
             markSeen(uid, checkedAt);
-            if (!comments.length && !likes.length) return;
+            if (!comments.length && !likes.length && !suggestions.length) return;
 
             // Commenter and liker names, the same way the likers popover finds them.
             // Old likes from before sign-in was required carry a random browser id
@@ -120,7 +130,8 @@
                 } catch { /* names are a nicety; "someone" reads fine */ }
             }
 
-            render(group(comments, likes, feederName, names), comments.length, likes.length, since);
+            render(group(comments, likes, suggestions, feederName, names),
+                comments.length, likes.length, suggestions.length, since);
         } catch {
             // A failed check is not worth an error dialog on sign-in. Leave the
             // window where it was so the next visit tries the same range again.
@@ -129,7 +140,7 @@
     }
 
     // One entry per detection, newest activity first.
-    function group(comments, likes, feederName, names) {
+    function group(comments, likes, suggestions, feederName, names) {
         const byDet = new Map();
         const entry = (row) => {
             const d = row.community_detections || {};
@@ -141,7 +152,7 @@
                     feeder: feederName.get(d.feeder_id) || 'Your feeder',
                     detectedAt: d.detected_at,
                     image: d.image_url || '',
-                    likes: 0, likers: [], comments: [], latest: '',
+                    likes: 0, likers: [], comments: [], suggestions: [], latest: '',
                 };
                 byDet.set(row.detection_id, e);
             }
@@ -159,6 +170,9 @@
                 body: c.body || '',
                 at: c.created_at,
             });
+        }
+        for (const s of suggestions) {
+            entry(s).suggestions.push({ who: s.actor || 'Someone', species: s.suggested_species, note: s.note || '' });
         }
         return [...byDet.values()].sort((a, b) => (a.latest < b.latest ? 1 : -1));
     }
@@ -180,7 +194,7 @@
         return new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
     }
 
-    function render(items, nComments, nLikes, since) {
+    function render(items, nComments, nLikes, nSuggestions, since) {
         const modal = document.getElementById('owner-activity-modal');
         const body  = document.getElementById('owner-activity-body');
         if (!modal || !body) return;
@@ -189,6 +203,7 @@
         const parts = [];
         if (nLikes)    parts.push(`❤️ ${plural(nLikes, 'like', 'likes')}${capped}`);
         if (nComments) parts.push(`💬 ${plural(nComments, 'comment', 'comments')}${capped}`);
+        if (nSuggestions) parts.push(`🐦 ${plural(nSuggestions, 'species suggestion', 'species suggestions')}`);
         // A date, not timeAgo(): "since 3d ago" reads badly in a sentence.
         const sinceText = new Date(since).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 
@@ -206,11 +221,14 @@
                             ${e.likes ? `<span class="oa-likes">❤️ Liked by ${esc(whoLiked(e.likers))}</span>` : ''}
                         </span>
                     </a>
+                    ${e.suggestions.map(s => `
+                        <div class="oa-suggest">🐦 <span class="oa-who">${esc(s.who)}</span> suggests <strong>${esc(s.species)}</strong>${s.note ? `: ${esc(s.note)}` : ''}</div>`).join('')}
                     ${e.comments.slice(0, 3).map(c => `
                         <div class="oa-comment"><span class="oa-who">${esc(c.who)}:</span> ${esc(c.body.length > 140 ? c.body.slice(0, 140) + '…' : c.body)}</div>`).join('')}
                     ${e.comments.length > 3 ? `<div class="classroom-muted oa-more">and ${plural(e.comments.length - 3, 'more comment', 'more comments')}</div>` : ''}
                 </li>`).join('')}
             </ul>
+            ${nSuggestions ? '<p class="classroom-muted oa-more">To change a species, open your feeder\'s History page and click ✏️ Edit. The community updates too.</p>' : ''}
             ${rest > 0 ? `<p class="classroom-muted oa-more">…and activity on ${plural(rest, 'other detection', 'other detections')}.</p>` : ''}`;
         modal.classList.add('open');
     }

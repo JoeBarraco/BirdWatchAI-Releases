@@ -3268,12 +3268,12 @@
             font-family: inherit; padding: 0;
         }
         .card-flag-btn:hover { color: #e74c3c; }
-        #flag-modal {
+        #flag-modal, #suggest-modal {
             display: none; position: fixed; inset: 0;
             background: rgba(0,0,0,0.5); z-index: 9490;
             justify-content: center; align-items: center;
         }
-        #flag-modal.open { display: flex; }
+        #flag-modal.open, #suggest-modal.open { display: flex; }
         .flag-box {
             background: var(--bg-card); border-radius: 12px;
             padding: 2rem; width: 400px; max-width: 90vw;
@@ -3290,7 +3290,7 @@
             display: block; font-size: 0.8rem; font-weight: 600;
             color: var(--color-gray-500); margin-bottom: 4px;
         }
-        .flag-box select, .flag-box textarea {
+        .flag-box select, .flag-box textarea, .flag-box input[type="text"] {
             width: 100%; padding: 8px 12px; margin-bottom: 0.75rem;
             border: 1px solid var(--border-input); border-radius: 6px;
             font-family: inherit; font-size: 0.9rem;
@@ -3306,6 +3306,10 @@
         .flag-box .btn-danger {
             background: #e74c3c; color: white; border-color: #e74c3c;
         }
+        .flag-box .btn-suggest {
+            background: var(--color-primary); color: white; border-color: var(--color-primary);
+        }
+        .flag-box .btn-suggest:disabled { opacity: 0.6; cursor: default; }
         .flag-box .btn-cancel {
             background: var(--bg-card); color: var(--color-gray-700);
         }
@@ -7466,8 +7470,8 @@ body.ch-home #classroom-panel-brand .classroom-stage-school { display: none; }
 .oa-thumb { width: 72px; height: 54px; flex: 0 0 72px; object-fit: cover; border-radius: 6px; background: var(--color-gray-100); }
 .oa-thumb-empty { display: flex; align-items: center; justify-content: center; font-size: 1.4rem; }
 .oa-det:hover strong { color: var(--color-primary); text-decoration: underline; }
-.oa-likes, .oa-comment, .oa-more { font-size: 0.85rem; margin-top: 4px; color: var(--color-gray-700); }
-.oa-comment { overflow-wrap: anywhere; }
+.oa-likes, .oa-comment, .oa-suggest, .oa-more { font-size: 0.85rem; margin-top: 4px; color: var(--color-gray-700); }
+.oa-comment, .oa-suggest { overflow-wrap: anywhere; }
 .oa-who { font-weight: 600; color: var(--color-gray-900); }
 
 /* My feeders dialog (community-my-feeders.js) */
