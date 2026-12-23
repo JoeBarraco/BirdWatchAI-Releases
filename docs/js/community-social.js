@@ -257,6 +257,20 @@ videoModal.addEventListener('click', e => {
 });
 videoPlayer.addEventListener('click', e => e.stopPropagation());
 document.getElementById('video-modal-close').addEventListener('click', closeVideoPlayer);
+// Paused, the arrow keys step a frame at a time; comma and period do it any time. Capture phase, so
+// neither the player's own arrow keys (skip 5 s) nor the page's shortcuts act on the same press.
+document.addEventListener('keydown', e => {
+    if (!videoModal.classList.contains('open') || e.ctrlKey || e.metaKey || e.altKey) return;
+    const step = { ArrowLeft: -1, ArrowRight: 1, ',': -1, '.': 1 }[e.key];
+    const arrow = e.key.startsWith('Arrow');
+    if (step && (!arrow || videoPlayer.paused)) window.bwFrames?.step(videoPlayer, step);
+    else if (e.key === ' ' && e.target.tagName !== 'BUTTON') {
+        if (videoPlayer.paused) videoPlayer.play().catch(() => {}); else videoPlayer.pause();
+    }
+    else return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+}, true);
 // Intercept any element marked as a video play link
 document.addEventListener('click', e => {
     const trigger = e.target.closest('[data-video-play]');

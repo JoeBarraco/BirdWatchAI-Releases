@@ -810,6 +810,26 @@
         }
         #video-modal-close:hover { opacity: 1; }
 
+        /* "Frame 87 / 210" on a paused clip (frame-number.js). Tabular digits so it
+           doesn't jiggle while stepping. */
+        .frame-number {
+            position: absolute;
+            left: 50%;
+            bottom: 5.5rem;
+            transform: translateX(-50%);
+            z-index: 2;
+            padding: 0.25rem 0.8rem;
+            border-radius: 999px;
+            background: rgba(0,0,0,0.65);
+            color: #fff;
+            font-size: 0.95rem;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+            pointer-events: none;
+        }
+        .frame-number[hidden] { display: none; }
+
         .card-title {
             font-family: 'Fraunces', serif;
             font-size: 1.1rem;

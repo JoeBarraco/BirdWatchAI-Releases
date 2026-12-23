@@ -277,6 +277,12 @@ function toggleClipPause() {
     bumpClipIdle();
 }
 
+function stepClipFrame(delta) {
+    if (!clipPaused) toggleClipPauseTo(true);
+    window.bwFrames?.step(clipActive(), delta);
+    bumpClipIdle();
+}
+
 function toggleClipMute() {
     clipMuted = !clipMuted;
     localStorage.setItem('bwai-clips-muted', clipMuted ? '1' : '0');
@@ -565,8 +571,12 @@ document.addEventListener('keydown', e => {
     if (!clipTheater || !clipTheater.classList.contains('open')) return;
     if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
     const handled = {
-        ArrowLeft:  () => clipNav(-1),
-        ArrowRight: () => clipNav(1),
+        // Paused, the arrows walk through the frames; playing, they change clips. Comma and period
+        // always step, pausing first.
+        ArrowLeft:  () => clipPaused ? stepClipFrame(-1) : clipNav(-1),
+        ArrowRight: () => clipPaused ? stepClipFrame(1) : clipNav(1),
+        ',':        () => stepClipFrame(-1),
+        '.':        () => stepClipFrame(1),
         ' ':        toggleClipPause,
         f:          toggleClipFullscreen,
         F:          toggleClipFullscreen,

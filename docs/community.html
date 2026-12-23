@@ -24,7 +24,7 @@
             } catch (e) {}
         })();
     </script>
-    <link rel="stylesheet" href="css/community.css?v=88b4a796">
+    <link rel="stylesheet" href="css/community.css?v=9fd40e94">
     <link rel="stylesheet" href="css/admin-activations.css?v=507b5626">
 </head>
 <body>
@@ -380,8 +380,8 @@
     <!-- Clip theater: back-to-back playback of whatever the filter bar currently selects -->
     <div id="clip-theater" role="dialog" aria-modal="true" aria-label="Clip player">
         <div class="clip-stage">
-            <video class="clip-slide active" id="clip-video-a" playsinline preload="auto"></video>
-            <video class="clip-slide" id="clip-video-b" playsinline preload="auto"></video>
+            <video class="clip-slide active" id="clip-video-a" data-frame-number playsinline preload="auto"></video>
+            <video class="clip-slide" id="clip-video-b" data-frame-number playsinline preload="auto"></video>
         </div>
         <div class="slideshow-chrome">
             <div class="slideshow-caption">
@@ -1570,7 +1570,7 @@
 <!-- Video player modal -->
 <div id="video-modal" role="dialog" aria-modal="true">
     <button id="video-modal-close" aria-label="Close">&times;</button>
-    <video id="video-modal-player" controls playsinline preload="metadata"></video>
+    <video id="video-modal-player" data-frame-number controls playsinline preload="metadata"></video>
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -1595,11 +1595,13 @@
 <!-- ?v=2: gained escJs(), which community-views / -auth / -communities now all
      call. Every one of those must be re-fetched with it — a cached social.js
      leaves escJs undefined and the handlers throw. -->
-<script src="js/community-social.js?v=7e64b2d4"></script>
+<script src="js/community-social.js?v=045fcec1"></script>
+<!-- "Frame 87 / 210" on paused clips, for the video pop-up and the Clips player. -->
+<script src="js/frame-number.js?v=65f75199"></script>
 <!-- Clips tab. Must load before community-auth.js: the theater's key handler calls
      stopImmediatePropagation so the global single-key shortcuts registered there don't also fire
      while a clip is playing, and that only works if this listener is registered first. -->
-<script src="js/community-clips.js?v=02f7cde4"></script>
+<script src="js/community-clips.js?v=b2c0c9d3"></script>
 <!-- ?v= on the moderator-auth scripts: moderator calls now carry a session
      token instead of a replayed password, and the RPCs no longer accept the old
      shape. A moderator holding a cached copy of the previous client would get
