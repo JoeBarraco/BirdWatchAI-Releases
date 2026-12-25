@@ -8,7 +8,9 @@
     <meta name="description" content="Transform your backyard into a smart bird sanctuary. BirdWatchAI uses AI to automatically detect, identify, and notify you of bird visitors at your feeders, and works with Home Assistant.">
     <script>
     // If this page received a Supabase Auth callback, redirect to the community feed
-    if (window.location.hash && window.location.hash.includes('access_token=')) {
+    // A refused link (banned, expired) comes back here with error_code instead, and the page that
+    // explains it is the community one too.
+    if (/access_token=|error_code=/.test(window.location.hash)) {
         window.location.replace('docs/community.html' + window.location.hash);
     }
     </script>

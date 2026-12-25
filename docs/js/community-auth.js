@@ -2169,10 +2169,16 @@ async function initCommunityAuth() {
             // A link that didn't work comes back with the reason here. It used to be ignored, so a
             // banned person (or anyone with an old link) just landed on the page still signed out.
             const code = new URLSearchParams(hash.substring(1)).get('error_code');
-            showToast(code === 'user_banned' ? BANNED_MESSAGE
-                : code === 'otp_expired' ? 'That sign-in link has expired or was already used. Ask for a new one.'
-                : 'That sign-in link did not work. Ask for a new one.');
             history.replaceState(null, '', window.location.pathname + window.location.search);
+            // In the sign-in box rather than a toast: it stays until read, and for an expired link
+            // the next step, asking for another, is right there.
+            openUserLogin();
+            const status = document.getElementById('user-login-status');
+            status.textContent = code === 'user_banned' ? BANNED_MESSAGE
+                : code === 'otp_expired' ? 'That sign-in link has expired or was already used. Enter your email for a new one.'
+                : 'That sign-in link did not work. Enter your email for a new one.';
+            status.className = 'user-login-status error';
+            status.style.display = '';
         }
     } catch (e) { console.warn('Magic link callback failed:', e); }
 
