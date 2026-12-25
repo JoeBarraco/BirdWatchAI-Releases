@@ -849,11 +849,12 @@
             someone who stays signed in can show an old date there and still be active.
             Students never appear here: classroom devices don't have accounts.
             Banning someone stops them signing in with that email address and deletes nothing. If they
-            are signed in at the time, it can take up to an hour to reach them.
+            are signed in at the time, it can take up to an hour to reach them. Deleting removes the
+            account and its comments for good, and doesn't stop them signing up again: ban first for that.
         </p>
         <input type="search" class="admin-filter" data-admin-filter="admin-user-activity-list"
                placeholder="Filter by name or email" aria-label="Filter users">
-        <div class="aa-tablewrap"><table class="aa-table admin-table"><thead><tr><th data-sort="name">Name</th><th data-sort="email">Email</th><th data-sort="active">Active</th><th data-sort="signin">Signed in</th><th data-sort="joined">Joined</th><th data-sort="belongs">Communities</th><th data-sort="classes">Classrooms</th><th data-sort="feeders">Feeders</th><th data-sort="did">Activity</th><th data-sort="ban">Ban</th></tr></thead>
+        <div class="aa-tablewrap"><table class="aa-table admin-table"><thead><tr><th data-sort="name">Name</th><th data-sort="email">Email</th><th data-sort="active">Active</th><th data-sort="signin">Signed in</th><th data-sort="joined">Joined</th><th data-sort="belongs">Communities</th><th data-sort="classes">Classrooms</th><th data-sort="feeders">Feeders</th><th data-sort="did">Activity</th><th data-sort="ban">Account</th></tr></thead>
             <tbody id="admin-user-activity-list"><tr><td colspan="10" class="aa-empty">Loading…</td></tr></tbody></table></div>
 
         </section>
@@ -1621,7 +1622,7 @@
 <script src="js/community-plans.js?v=0d41bd15"></script>
 <script src="js/community-remote.js?v=93b7c109"></script>
 <script src="js/admin-activations.js?v=6f991e1b"></script>
-<script src="js/community-admin-users.js?v=65238c96"></script>
+<script src="js/community-admin-users.js?v=74c900c2"></script>
 <script src="js/community-admin-plans.js?v=cc17e79e"></script>
 <script src="js/community-admin-staff.js?v=0774fa2c"></script>
 <script src="js/community-admin-installs.js?v=75386354"></script>

@@ -10,9 +10,9 @@
 // (supabase/setup-admin-user-activity.sql), which only reads data the database
 // already keeps. Nothing here records anything about anyone.
 //
-// Ban and Unban are the only things here that change anything. The list of bans comes from
+// Ban, Unban and Delete are the only things here that change anything. The list of bans comes from
 // admin_list_bans (setup-admin-user-bans.sql); the change goes through the admin-user-manage edge
-// function, because a ban on the account itself can only be set from the server.
+// function, because the account itself can only be banned or deleted from the server.
 //
 // Depends only on globals from community-core.js / community-auth.js: sbRpc,
 // getModToken, isAdmin, showToast, SUPABASE_URL, ANON_KEY. Self-contained otherwise, like community-remote.js, so
@@ -134,6 +134,9 @@
                     ${banCell(u, bans)}
                 </tr>`;
         }).join('');
+        list.querySelectorAll('button[data-delete]').forEach(b => {
+            b.onclick = () => deleteUser(b, users.find(u => u.email === b.dataset.email));
+        });
         list.querySelectorAll('button[data-ban]').forEach(b => {
             b.onclick = () => changeBan(b, users.find(u => u.email === b.dataset.email));
         });
@@ -144,14 +147,16 @@
         const ban = bans.get((u.email || '').toLowerCase());
         const btn = (what, label, cls) =>
             `<button class="aa-btn small ${cls}" data-ban="${what}" data-email="${auEsc(u.email)}">${label}</button>`;
+        // Not for a row that is only a leftover ban: there is no account behind it.
+        const del = u.gone ? '' : ` <button class="aa-btn small danger" data-delete data-email="${auEsc(u.email)}">Delete…</button>`;
         if (ban) {
             const when = `Banned ${new Date(ban.banned_at).toLocaleDateString()} by ${ban.banned_by}`;
             return `<td class="wrap" data-v="1"><span class="aa-pill revoked" title="${auEsc(when)}">banned</span>
-                ${ban.reason ? `<span class="aa-dim">${auEsc(ban.reason)}</span>` : ''} ${btn('unban', 'Unban', '')}</td>`;
+                ${ban.reason ? `<span class="aa-dim">${auEsc(ban.reason)}</span>` : ''} ${btn('unban', 'Unban', '')}${del}</td>`;
         }
         // The server refuses site moderators (you included), so don't offer a button that can't work.
         if (u.mod_role || !u.email) return '<td data-v="0"><span class="aa-dim">—</span></td>';
-        return `<td data-v="0">${btn('ban', 'Ban…', 'danger')}</td>`;
+        return `<td data-v="0">${btn('ban', 'Ban…', 'danger')}${del}</td>`;
     }
 
     async function changeBan(btn, u) {
@@ -167,6 +172,31 @@
             if (!confirm(`Unban ${u.email}? They will be able to sign in again.`)) return;
             body.email = u.email;
         }
+        const out = await manage(btn, body);
+        if (!out) return;
+        showToast(`${u.email} is ${banning ? 'banned' : 'no longer banned'}`);
+        refreshAdminUserActivity();
+    }
+
+    async function deleteUser(btn, u) {
+        // Typed, not clicked: there is no undo, and Delete sits next to Ban. The server checks the
+        // address against the account as well.
+        const typed = prompt(`Delete ${u.email} for good?\n\nThis removes their account, comments, reactions, ` +
+            'follows, life list and memberships. It can\'t be undone, and they could sign up again ' +
+            '(ban them first to prevent that).\n\nType their email address to confirm:', '');
+        if (typed === null) return;
+        if (typed.trim().toLowerCase() !== u.email.trim().toLowerCase()) {
+            alert('That isn\'t their email address, so nothing was deleted.');
+            return;
+        }
+        const out = await manage(btn, { action: 'delete', token: getModToken(), user_id: u.id, email: typed });
+        if (!out) return;
+        showToast(`${u.email} was deleted`);
+        refreshAdminUserActivity();
+    }
+
+    // Null when it failed, having said why.
+    async function manage(btn, body) {
         btn.disabled = true;
         try {
             const res = await fetch(`${SUPABASE_URL.replace('.supabase.co', '.supabase.co/functions/v1')}/admin-user-manage`, {
@@ -175,14 +205,14 @@
                 body: JSON.stringify(body),
             });
             const out = await res.json().catch(() => ({}));
-            if (!res.ok) throw new Error(out.error || 'Could not change the ban');
-            showToast(`${u.email} is ${banning ? 'banned' : 'no longer banned'}`);
+            if (!res.ok) throw new Error(out.error || 'Could not change that account');
+            return out;
         } catch (err) {
             btn.disabled = false;
-            // An expired session has its own prompt; anything else is said here.
-            if (!(typeof handleModSessionError === 'function' && handleModSessionError(err))) showToast('Error: ' + err.message);
-            return;
+            // An expired session has its own prompt. The rest is an alert, not a toast: a refusal
+            // lists what to reassign first, which takes longer to read than a toast stays up.
+            if (!(typeof handleModSessionError === 'function' && handleModSessionError(err))) alert(err.message);
+            return null;
         }
-        refreshAdminUserActivity();
     }
 })();
