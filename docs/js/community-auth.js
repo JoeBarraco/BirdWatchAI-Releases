@@ -652,8 +652,11 @@ async function enterModFromAuth(opts = {}) {
 async function maybeAutoEnterMod() {
     const em = authEmail();
     if (!em || !authAccessToken || isModLoggedIn()) { updateModUI(); return; }
-    if (localStorage.getItem('bwai-mod-mode') === 'off') { updateModUI(); return; }
     const known = localStorage.getItem('bwai-mod-known') === em;
+    // 'off' only counts for an account known to be a moderator, since that is what shows "Enter
+    // moderator mode". Signing in as someone else clears bwai-mod-known, and honoring 'off' after
+    // that left the admin with no automatic entry and no button either.
+    if (known && localStorage.getItem('bwai-mod-mode') === 'off') { updateModUI(); return; }
     const checked = localStorage.getItem('bwai-mod-checked') === em;
     if (known || !checked) await enterModFromAuth({ quiet: known, render: false });
     updateModUI();
@@ -738,7 +741,9 @@ function toggleModLogin() {
                 body: JSON.stringify({ p_token: token }),
             }).catch(() => {});
         }
-        if (sessionStorage.getItem('bwai-mod-via') === 'auth') {
+        // With no sign-in behind it (another tab signed out), this is signing out, not a choice to
+        // stay out of moderator mode next time.
+        if (sessionStorage.getItem('bwai-mod-via') === 'auth' && authAccessToken) {
             localStorage.setItem('bwai-mod-mode', 'off');
         }
         clearModSession();
@@ -2452,6 +2457,9 @@ async function redeemSignIn(body) {
         if (res.ok && data.access_token) {
             localStorage.setItem('bwai-auth-token', data.access_token);
             if (data.refresh_token) localStorage.setItem('bwai-auth-refresh', data.refresh_token);
+            // A fresh sign-in starts over: ask again whether this account is a moderator.
+            localStorage.removeItem('bwai-mod-mode');
+            localStorage.removeItem('bwai-mod-checked');
             // Reload rather than patch the page up: private feeds, moderator mode and the navbar all
             // follow from the saved sign-in at load, exactly as they do on any later visit.
             window.location.reload();
