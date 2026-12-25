@@ -1613,9 +1613,52 @@ function shareDetectionInfo(id, cardEl) {
     // Only real public URLs leave the site (never a signed private link).
     if (!/^https:\/\//.test(image) || /\/object\/sign\//.test(image)) image = '';
     const heard = d ? (typeof isHeardDetection === 'function' && isHeardDetection(d)) : false;
-    return { d, species, feeder, image: heard ? '' : image, isPrivate: !!d?._private };
+    let video = d?.video_url || '';
+    if (!/^https:\/\//.test(video) || /\/object\/sign\//.test(video) || heard) video = '';
+    return { d, species, feeder, image: heard ? '' : image, video, isPrivate: !!d?._private };
 }
 
+// ── Caption ──────────────────────────────────────────────
+// The Share menu opens with an editable caption built from a template; the ticks under it add or drop
+// the date, place, confidence and hashtags. Whatever is in the box is what goes out: into X, Bluesky,
+// Reddit, email and the phone's share sheet, and onto the clipboard for Facebook and Instagram, which
+// don't let a website fill in the post. The ticks are remembered; the edited text is not.
+const SHARE_CAPTION_KEY = 'bwai-share-caption';
+function shareCaptionOpts() {
+    try { return Object.assign({ time: true, place: false, conf: false, tags: true }, JSON.parse(localStorage.getItem(SHARE_CAPTION_KEY) || '{}')); }
+    catch (_) { return { time: true, place: false, conf: false, tags: true }; }
+}
+function saveShareCaptionOpts(o) { try { localStorage.setItem(SHARE_CAPTION_KEY, JSON.stringify(o)); } catch (_) {} }
+
+function shareHashtag(species) {
+    const t = String(species || '').replace(/[^A-Za-z0-9]+/g, '');
+    return t ? '#' + t : '';
+}
+
+function shareWhen(iso) {
+    const t = iso ? new Date(iso) : null;
+    if (!t || isNaN(t)) return '';
+    return t.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ', ' +
+           t.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+}
+
+function shareCaption(info, o) {
+    const d = info.d || {};
+    let line = info.species ? `🐦 ${info.species}${info.feeder ? ' at ' + info.feeder : ''}` : '🐦 A bird sighting';
+    const bits = [];
+    if (o.time) { const w = shareWhen(d.detected_at); if (w) bits.push(w); }
+    if (o.place && d.zip_code) bits.push('near ' + d.zip_code);
+    if (o.conf && d.confidence != null) {
+        const pct = d.confidence <= 1 ? d.confidence * 100 : d.confidence;
+        bits.push(Math.round(pct) + '% sure');
+    }
+    if (bits.length) line += ' · ' + bits.join(' · ');
+    line += '\nSpotted by BirdWatchAI';
+    if (o.tags) line += '\n' + ['#birding', '#birdwatching', shareHashtag(info.species), '#BirdWatchAI'].filter(Boolean).join(' ');
+    return line;
+}
+
+// Kept for anything outside the menu that wants the one-line version.
 function shareText(info) {
     if (!info.species) return 'A bird sighting on BirdWatchAI';
     return `${info.species}${info.feeder ? ' at ' + info.feeder : ''}, spotted by BirdWatchAI`;
@@ -1631,9 +1674,17 @@ function shareCopy(text, okMsg) {
     }
 }
 
-function shareFileName(info) {
+function shareFileName(info, suffix, ext) {
     const base = (info.species || 'birdwatchai-sighting').replace(/[^A-Za-z0-9 _-]+/g, '').trim().replace(/\s+/g, '-');
-    return `${base || 'bird'}-BirdWatchAI.jpg`;
+    return `${base || 'bird'}${suffix ? '-' + suffix : ''}-BirdWatchAI.${ext || 'jpg'}`;
+}
+
+function shareDownloadBlob(blob, name) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
 
 function closeShareMenu() {
@@ -1643,38 +1694,20 @@ function closeShareMenu() {
 }
 function shareMenuKey(e) { if (e.key === 'Escape') closeShareMenu(); }
 
+// 🔗 Share: caption box, then the sighting's media (photo, branded card, video clip) to the phone's share
+// sheet or as a download, then the social sites, then copy link. Files are fetched while the menu is open
+// because iOS only lets navigator.share run straight from a tap; the video is fetched only when asked
+// for (it can be several MB), so it takes two taps: "Get video", then "Share video".
 function shareDetection(id, cardEl) {
     const info = shareDetectionInfo(id, cardEl);
     if (info.isPrivate) { showToast('Sightings from private feeders can’t be shared'); return; }
     closeShareMenu();
 
-    const text  = shareText(info);
     const title = info.species ? `${info.species} — BirdWatchAI` : 'BirdWatchAI sighting';
     const enc   = encodeURIComponent;
-
-    // Fetch the photo now, while the menu is open: iOS only lets navigator.share
-    // run straight from a tap, so the file has to be ready before the tap.
-    let photoFile = null;
-    const canShareFiles = !!(navigator.canShare && info.image && typeof File === 'function');
-    if (canShareFiles) {
-        fetch(info.image).then(r => (r.ok ? r.blob() : null)).then(blob => {
-            if (!blob) return;
-            const f = new File([blob], shareFileName(info), { type: blob.type || 'image/jpeg' });
-            try { if (navigator.canShare({ files: [f] })) photoFile = f; } catch (_) {}
-            const b = document.querySelector('#share-menu [data-share="photo"]');
-            if (b && photoFile) { b.disabled = false; b.textContent = '📷 Share photo'; }
-            else if (b) b.remove();
-        }).catch(() => document.querySelector('#share-menu [data-share="photo"]')?.remove());
-    }
-
-    const links = [
-        { key: 'facebook',  label: 'Facebook',  href: `https://www.facebook.com/sharer/sharer.php?u=${enc(shareUrl(id, 'facebook'))}` },
-        { key: 'x',         label: 'X',         href: `https://x.com/intent/post?text=${enc(text)}&url=${enc(shareUrl(id, 'x'))}` },
-        { key: 'bluesky',   label: 'Bluesky',   href: `https://bsky.app/intent/compose?text=${enc(text + ' ' + shareUrl(id, 'bluesky'))}` },
-        { key: 'reddit',    label: 'Reddit',    href: `https://www.reddit.com/submit?url=${enc(shareUrl(id, 'reddit'))}&title=${enc(text)}` },
-        info.image ? { key: 'pinterest', label: 'Pinterest', href: `https://www.pinterest.com/pin/create/button/?url=${enc(shareUrl(id, 'pinterest'))}&media=${enc(info.image)}&description=${enc(text)}` } : null,
-        { key: 'email',     label: 'Email',     href: `mailto:?subject=${enc(title)}&body=${enc(text + '\n\n' + shareUrl(id, 'email'))}` },
-    ].filter(Boolean);
+    const opts  = shareCaptionOpts();
+    const canFiles = !!(navigator.canShare && typeof File === 'function');
+    const files = { photo: null, card: null, video: null };
 
     const menu = document.createElement('div');
     menu.id = 'share-menu';
@@ -1686,48 +1719,141 @@ function shareDetection(id, cardEl) {
                 <div class="share-menu-title">${esc(info.species || 'This sighting')}${info.feeder ? `<span>${esc(info.feeder)}</span>` : ''}</div>
                 <button class="share-menu-close" aria-label="Close">✕</button>
             </div>
+            <label class="share-caption-label" for="share-caption">Caption <span>(edit it if you like)</span></label>
+            <textarea id="share-caption" class="share-caption" rows="4"></textarea>
+            <div class="share-caption-opts">
+                <label><input type="checkbox" data-opt="time"${opts.time ? ' checked' : ''}> Date &amp; time</label>
+                <label><input type="checkbox" data-opt="place"${opts.place ? ' checked' : ''}> ZIP code</label>
+                <label><input type="checkbox" data-opt="conf"${opts.conf ? ' checked' : ''}> Confidence</label>
+                <label><input type="checkbox" data-opt="tags"${opts.tags ? ' checked' : ''}> Hashtags</label>
+            </div>
+            <div class="share-menu-media">
+                ${info.image ? `<div class="share-media-row"><span>📷 Photo</span>
+                    ${canFiles ? '<button data-share="photo" disabled>Preparing…</button>' : ''}
+                    <button data-share="dl-photo">⬇ Save</button></div>` : ''}
+                ${info.image && window.bwShareCard ? `<div class="share-media-row"><span>🖼 Card <small>photo with title, for Instagram</small></span>
+                    ${canFiles ? '<button data-share="card" disabled>Preparing…</button>' : ''}
+                    <button data-share="dl-card" disabled>⬇ Save</button></div>` : ''}
+                ${info.video ? `<div class="share-media-row"><span>🎬 Video clip</span>
+                    ${canFiles ? '<button data-share="video-get">Get video</button>' : ''}
+                    <button data-share="dl-video">⬇ Save</button></div>` : ''}
+            </div>
             <div class="share-menu-native">
-                ${canShareFiles ? '<button data-share="photo" disabled>📷 Preparing photo…</button>' : ''}
                 ${navigator.share ? '<button data-share="native">📤 Share link…</button>' : ''}
             </div>
             <div class="share-menu-grid">
-                ${links.map(l => `<a href="${esc(l.href)}" target="_blank" rel="noopener" data-share-net="${l.key}">${l.label}</a>`).join('')}
+                <button data-net="facebook">Facebook</button>
+                <button data-net="x">X</button>
+                <button data-net="bluesky">Bluesky</button>
+                <button data-net="reddit">Reddit</button>
+                ${info.image ? '<button data-net="pinterest">Pinterest</button>' : ''}
+                <button data-net="email">Email</button>
             </div>
             <div class="share-menu-foot">
-                <button data-share="copy">📋 Copy link</button>
-                ${info.image ? '<button data-share="download">⬇ Download photo</button>' : ''}
+                <button data-share="copy-caption">📋 Copy caption</button>
+                <button data-share="copy">🔗 Copy link</button>
             </div>
         </div>`;
     document.body.appendChild(menu);
     document.addEventListener('keydown', shareMenuKey);
 
+    const box = menu.querySelector('#share-caption');
+    box.value = shareCaption(info, opts);
+    const caption = () => box.value.trim();
+    menu.querySelectorAll('[data-opt]').forEach(cb => cb.addEventListener('change', () => {
+        opts[cb.dataset.opt] = cb.checked;
+        saveShareCaptionOpts(opts);
+        box.value = shareCaption(info, opts);
+    }));
+    const btn = what => menu.querySelector(`[data-share="${what}"]`);
+    const ready = (what, label) => { const b = btn(what); if (b) { b.disabled = false; b.textContent = label; } };
+
+    // Photo, then the card made from it.
+    let photoBlob = null;
+    if (info.image) {
+        fetch(info.image).then(r => (r.ok ? r.blob() : null)).then(async blob => {
+            if (!blob) throw new Error('no photo');
+            photoBlob = blob;
+            const f = new File([blob], shareFileName(info), { type: blob.type || 'image/jpeg' });
+            try { if (canFiles && navigator.canShare({ files: [f] })) files.photo = f; } catch (_) {}
+            files.photo ? ready('photo', '📤 Share') : btn('photo')?.remove();
+            if (window.bwShareCard) {
+                const sub = [info.feeder, shareWhen(info.d?.detected_at)].filter(Boolean).join(' · ');
+                const cardBlob = await window.bwShareCard.render({ blob, title: info.species || 'Bird sighting', subtitle: sub });
+                const cf = new File([cardBlob], shareFileName(info, 'card'), { type: 'image/jpeg' });
+                try { if (canFiles && navigator.canShare({ files: [cf] })) files.card = cf; } catch (_) {}
+                files.cardBlob = cardBlob;
+                files.card ? ready('card', '📤 Share') : btn('card')?.remove();
+                ready('dl-card', '⬇ Save');
+            }
+        }).catch(() => { btn('photo')?.remove(); btn('card')?.remove(); btn('dl-card')?.remove(); });
+    }
+
+    function netUrl(net) {
+        const text = caption(), u = shareUrl(id, net);
+        switch (net) {
+            case 'facebook':  return `https://www.facebook.com/sharer/sharer.php?u=${enc(u)}`;
+            case 'x':         return `https://x.com/intent/post?text=${enc(text)}&url=${enc(u)}`;
+            case 'bluesky':   return `https://bsky.app/intent/compose?text=${enc(text + ' ' + u)}`;
+            case 'reddit':    return `https://www.reddit.com/submit?url=${enc(u)}&title=${enc(text.split('\n')[0])}`;
+            case 'pinterest': return `https://www.pinterest.com/pin/create/button/?url=${enc(u)}&media=${enc(info.image)}&description=${enc(text)}`;
+            case 'email':     return `mailto:?subject=${enc(title)}&body=${enc(text + '\n\n' + u)}`;
+        }
+        return u;
+    }
+
+    function shareFile(f, label) {
+        navigator.share({ files: [f], title, text: caption() + '\n' + shareUrl(id, 'share_' + label) })
+            .then(closeShareMenu)
+            .catch(err => { if (err && err.name !== 'AbortError') showToast('Couldn’t share that — try ⬇ Save'); });
+    }
+
     menu.addEventListener('click', e => {
         if (e.target === menu || e.target.closest('.share-menu-close')) { closeShareMenu(); return; }
-        if (e.target.closest('[data-share-net]')) { setTimeout(closeShareMenu, 50); return; }
+        const n = e.target.closest('[data-net]');
+        if (n) {
+            const net = n.dataset.net;
+            // Facebook ignores any text a site sends, so the caption goes on the clipboard to paste.
+            if (net === 'facebook') shareCopy(caption(), 'Caption copied — paste it into your post');
+            if (net === 'email') location.href = netUrl(net);
+            else window.open(netUrl(net), '_blank', 'noopener');
+            setTimeout(closeShareMenu, 50);
+            return;
+        }
         const b = e.target.closest('[data-share]');
         if (!b || b.disabled) return;
         const what = b.dataset.share;
-        if (what === 'photo' && photoFile) {
-            navigator.share({ files: [photoFile], title, text: text + '\n' + shareUrl(id, 'share_photo') })
-                .then(closeShareMenu)
-                .catch(err => { if (err && err.name !== 'AbortError') showToast('Couldn’t share the photo'); });
+        if (what === 'photo' && files.photo) shareFile(files.photo, 'photo');
+        else if (what === 'card' && files.card) shareFile(files.card, 'card');
+        else if (what === 'video' && files.video) shareFile(files.video, 'video');
+        else if (what === 'video-get') {
+            b.disabled = true; b.textContent = 'Getting…';
+            fetch(info.video).then(r => (r.ok ? r.blob() : null)).then(blob => {
+                if (!blob) throw new Error('no video');
+                const f = new File([blob], shareFileName(info, 'clip', 'mp4'), { type: 'video/mp4' });
+                if (navigator.canShare({ files: [f] })) {
+                    files.video = f;
+                    b.dataset.share = 'video'; b.disabled = false; b.textContent = '📤 Share video';
+                } else { b.remove(); showToast('This browser can’t share videos — use ⬇ Save'); }
+            }).catch(() => { b.remove(); showToast('Couldn’t get the video'); });
         } else if (what === 'native') {
-            navigator.share({ title, text, url: shareUrl(id, 'share') })
+            navigator.share({ title, text: caption(), url: shareUrl(id, 'share') })
                 .then(closeShareMenu)
                 .catch(err => { if (err && err.name !== 'AbortError') { closeShareMenu(); shareCopy(shareUrl(id, 'link')); } });
         } else if (what === 'copy') {
             closeShareMenu();
             shareCopy(shareUrl(id, 'link'));
-        } else if (what === 'download') {
+        } else if (what === 'copy-caption') {
+            shareCopy(caption() + '\n' + shareUrl(id, 'link'), 'Caption copied!');
+        } else if (what === 'dl-photo' || what === 'dl-video') {
+            const url = what === 'dl-photo' ? info.image : info.video;
+            const name = what === 'dl-photo' ? shareFileName(info) : shareFileName(info, 'clip', 'mp4');
             b.disabled = true;
-            fetch(info.image).then(r => r.blob()).then(blob => {
-                const a = document.createElement('a');
-                a.href = URL.createObjectURL(blob);
-                a.download = shareFileName(info);
-                document.body.appendChild(a); a.click(); a.remove();
-                setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-                closeShareMenu();
-            }).catch(() => { window.open(info.image, '_blank', 'noopener'); closeShareMenu(); });
+            (what === 'dl-photo' && photoBlob ? Promise.resolve(photoBlob) : fetch(url).then(r => r.blob()))
+                .then(blob => { shareDownloadBlob(blob, name); b.disabled = false; })
+                .catch(() => { window.open(url, '_blank', 'noopener'); b.disabled = false; });
+        } else if (what === 'dl-card' && files.cardBlob) {
+            shareDownloadBlob(files.cardBlob, shareFileName(info, 'card'));
         }
     });
 }
