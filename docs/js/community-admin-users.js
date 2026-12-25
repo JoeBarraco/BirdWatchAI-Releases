@@ -1,6 +1,6 @@
 // BirdWatchAI Community — the admin panel's Users section.
 //
-// Admin-only and read-only. One row per account, most recently active first:
+// Admin-only. One row per account, most recently active first:
 // when they joined, when they last signed in, what communities and classrooms
 // they belong to, and how much they have done. It exists so "has this teacher
 // signed in since we set them up?" can be answered from the admin panel
@@ -10,8 +10,12 @@
 // (supabase/setup-admin-user-activity.sql), which only reads data the database
 // already keeps. Nothing here records anything about anyone.
 //
+// Ban and Unban are the only things here that change anything. The list of bans comes from
+// admin_list_bans (setup-admin-user-bans.sql); the change goes through the admin-user-manage edge
+// function, because a ban on the account itself can only be set from the server.
+//
 // Depends only on globals from community-core.js / community-auth.js: sbRpc,
-// getModToken, isAdmin. Self-contained otherwise, like community-remote.js, so
+// getModToken, isAdmin, showToast, SUPABASE_URL, ANON_KEY. Self-contained otherwise, like community-remote.js, so
 // the section works whatever version of the other scripts the CDN is serving.
 
 (function () {
@@ -53,7 +57,7 @@
         const token = typeof getModToken === 'function' && getModToken();
         if (!token || !(typeof isAdmin === 'function' && isAdmin())) { list.innerHTML = ''; return; }
 
-        list.innerHTML = '<tr><td colspan="9" class="aa-empty">Loading…</td></tr>';
+        list.innerHTML = '<tr><td colspan="10" class="aa-empty">Loading…</td></tr>';
 
         // Wrapped for the same reason as the community roster: an exception
         // must not leave the section on "Loading…", which looks like a hang.
@@ -61,22 +65,35 @@
         try {
             ({ data, error } = await sbRpc('admin_list_user_activity', { p_token: token }, false));
         } catch (err) {
-            list.innerHTML = `<tr><td colspan="9" class="aa-empty aa-error">${auEsc(err.message || 'Request failed')}</td></tr>`;
+            list.innerHTML = `<tr><td colspan="10" class="aa-empty aa-error">${auEsc(err.message || 'Request failed')}</td></tr>`;
             return;
         }
         if (error) {
             // Before the SQL is applied the RPC simply does not exist; say
             // that rather than showing PostgREST's schema-cache wording.
             const missing = /could not find the function|does not exist/i.test(error.message || '');
-            list.innerHTML = `<tr><td colspan="9" class="aa-empty aa-error">${auEsc(missing
+            list.innerHTML = `<tr><td colspan="10" class="aa-empty aa-error">${auEsc(missing
                 ? 'Not set up yet: apply supabase/setup-admin-user-activity.sql.'
                 : (error.message || 'Failed to load'))}</td></tr>`;
             return;
         }
 
+        // Separate from the user list, so the list still works where bans aren't set up yet: then
+        // `bans` stays null and no buttons are offered.
+        let bans = null;
+        try {
+            const res = await sbRpc('admin_list_bans', { p_token: token }, false);
+            if (!res.error) bans = new Map((res.data || []).map(b => [b.email, b]));
+        } catch (_) { /* as above */ }
+
         const users = Array.isArray(data) ? data : [];
+        // A banned address outlives its account. Without a row of its own it could never be unbanned.
+        const known = new Set(users.map(u => (u.email || '').toLowerCase()));
+        for (const b of bans ? bans.values() : []) {
+            if (!known.has(b.email)) users.push({ email: b.email, display_name: '(account deleted)', gone: true });
+        }
         if (!users.length) {
-            list.innerHTML = '<tr><td colspan="9" class="aa-empty">No accounts yet.</td></tr>';
+            list.innerHTML = '<tr><td colspan="10" class="aa-empty">No accounts yet.</td></tr>';
             return;
         }
 
@@ -108,13 +125,64 @@
                     <td>${auEsc(u.email)}</td>
                     <td data-v="${ts(u.last_activity_at)}" title="${auEsc(u.last_activity_at ? new Date(u.last_activity_at).toLocaleString() : '')}">${auEsc(auRel(u.last_activity_at))}</td>
                     <td data-v="${ts(signedAt)}">${auEsc(auRel(signedAt))}${modNewer ? ' <span class="aa-dim">(mod)</span>' : ''}</td>
-                    <td data-v="${ts(u.joined_at)}">${auEsc(new Date(u.joined_at).toLocaleDateString())}</td>
+                    <td data-v="${ts(u.joined_at)}">${u.joined_at ? auEsc(new Date(u.joined_at).toLocaleDateString()) : '<span class="aa-dim">—</span>'}</td>
                     <td class="wrap" data-v="${(u.communities || []).length}">${communities || '<span class="aa-dim">none</span>'}</td>
                     <td class="wrap" data-v="${(u.classrooms || []).length}">${classes || '<span class="aa-dim">—</span>'}</td>
                     <td data-v="${u.feeder_count || 0}">${u.feeder_count
                         ? `${u.feeder_count} <span class="aa-dim">· ${auEsc(auRel(u.last_feeder_checkin_at))}</span>` : '<span class="aa-dim">—</span>'}</td>
                     <td class="wrap" data-v="${didTotal}">${did ? auEsc(did) : '<span class="aa-dim">—</span>'}</td>
+                    ${banCell(u, bans)}
                 </tr>`;
         }).join('');
+        list.querySelectorAll('button[data-ban]').forEach(b => {
+            b.onclick = () => changeBan(b, users.find(u => u.email === b.dataset.email));
+        });
+    }
+
+    function banCell(u, bans) {
+        if (!bans) return '<td data-v="0"><span class="aa-dim">—</span></td>';
+        const ban = bans.get((u.email || '').toLowerCase());
+        const btn = (what, label, cls) =>
+            `<button class="aa-btn small ${cls}" data-ban="${what}" data-email="${auEsc(u.email)}">${label}</button>`;
+        if (ban) {
+            const when = `Banned ${new Date(ban.banned_at).toLocaleDateString()} by ${ban.banned_by}`;
+            return `<td class="wrap" data-v="1"><span class="aa-pill revoked" title="${auEsc(when)}">banned</span>
+                ${ban.reason ? `<span class="aa-dim">${auEsc(ban.reason)}</span>` : ''} ${btn('unban', 'Unban', '')}</td>`;
+        }
+        // The server refuses site moderators (you included), so don't offer a button that can't work.
+        if (u.mod_role || !u.email) return '<td data-v="0"><span class="aa-dim">—</span></td>';
+        return `<td data-v="0">${btn('ban', 'Ban…', 'danger')}</td>`;
+    }
+
+    async function changeBan(btn, u) {
+        const banning = btn.dataset.ban === 'ban';
+        const body = { action: btn.dataset.ban, token: getModToken() };
+        if (banning) {
+            const reason = prompt(`Ban ${u.email}?\n\nThey won't be able to sign in with this address. ` +
+                'Nothing of theirs is deleted, and you can unban them later.\n\nReason (optional, only admins see it):', '');
+            if (reason === null) return;
+            body.user_id = u.id;
+            body.reason = reason;
+        } else {
+            if (!confirm(`Unban ${u.email}? They will be able to sign in again.`)) return;
+            body.email = u.email;
+        }
+        btn.disabled = true;
+        try {
+            const res = await fetch(`${SUPABASE_URL.replace('.supabase.co', '.supabase.co/functions/v1')}/admin-user-manage`, {
+                method: 'POST',
+                headers: { apikey: ANON_KEY, Authorization: `Bearer ${ANON_KEY}`, 'Content-Type': 'application/json' },
+                body: JSON.stringify(body),
+            });
+            const out = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(out.error || 'Could not change the ban');
+            showToast(`${u.email} is ${banning ? 'banned' : 'no longer banned'}`);
+        } catch (err) {
+            btn.disabled = false;
+            // An expired session has its own prompt; anything else is said here.
+            if (!(typeof handleModSessionError === 'function' && handleModSessionError(err))) showToast('Error: ' + err.message);
+            return;
+        }
+        refreshAdminUserActivity();
     }
 })();

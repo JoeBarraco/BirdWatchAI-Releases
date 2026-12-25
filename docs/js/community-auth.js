@@ -2135,6 +2135,8 @@ function updateCommunityUI() {
     }
 }
 
+const BANNED_MESSAGE = "This account can't be used to sign in to BirdWatchAI.";
+
 async function initCommunityAuth() {
     // Check for magic-link token fragments in the URL (Supabase Auth callback)
     try {
@@ -2163,6 +2165,14 @@ async function initCommunityAuth() {
                 // Clean up URL hash
                 history.replaceState(null, '', window.location.pathname + window.location.search);
             }
+        } else if (hash && hash.includes('error_code=')) {
+            // A link that didn't work comes back with the reason here. It used to be ignored, so a
+            // banned person (or anyone with an old link) just landed on the page still signed out.
+            const code = new URLSearchParams(hash.substring(1)).get('error_code');
+            showToast(code === 'user_banned' ? BANNED_MESSAGE
+                : code === 'otp_expired' ? 'That sign-in link has expired or was already used. Ask for a new one.'
+                : 'That sign-in link did not work. Ask for a new one.');
+            history.replaceState(null, '', window.location.pathname + window.location.search);
         }
     } catch (e) { console.warn('Magic link callback failed:', e); }
 
@@ -2191,6 +2201,7 @@ async function initCommunityAuth() {
                 } else {
                     localStorage.removeItem('bwai-auth-token');
                     localStorage.removeItem('bwai-auth-refresh');
+                    if (authBanned) showToast(BANNED_MESSAGE);
                 }
             }
         } catch (_) {}
@@ -2209,8 +2220,15 @@ async function refreshAuthToken() {
         });
         // 400/401 = the refresh token itself is no longer valid (revoked, or
         // already used); anything else (5xx, offline) is worth retrying later.
-        authRefreshRejected = res.status === 400 || res.status === 401;
-        if (!res.ok) return false;
+        // A ban is final too, whichever status it comes with: without this the
+        // page would keep retrying a refresh that can never work.
+        if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            authBanned = err.error_code === 'user_banned' || /banned/i.test(err.msg || err.error_description || '');
+            authRefreshRejected = authBanned || res.status === 400 || res.status === 401;
+            return false;
+        }
+        authRefreshRejected = authBanned = false;
         const data = await res.json();
         authAccessToken = data.access_token;
         authRefreshToken = data.refresh_token;
@@ -2240,6 +2258,7 @@ async function refreshAuthToken() {
 //   3. if the refresh token itself is rejected, drop to signed-out so the page
 //      keeps working, and say so.
 let authRefreshRejected = false;
+let authBanned = false;
 let authRefreshInFlight = null;
 
 function jwtExpiryMs(token) {
@@ -2276,7 +2295,7 @@ function dropExpiredSignIn() {
     currentUser = null;
     currentProfile = null;
     updateCommunityUI();
-    showToast('Your sign-in expired. Sign in again to like, comment or manage feeders.');
+    showToast(authBanned ? BANNED_MESSAGE : 'Your sign-in expired. Sign in again to like, comment or manage feeders.');
 }
 
 function keepAuthFresh() {
