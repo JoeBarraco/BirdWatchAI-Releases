@@ -2173,14 +2173,22 @@ async function initCommunityAuth() {
             // In the sign-in box rather than a toast: it stays until read, and for an expired link
             // the next step, asking for another, is right there.
             openUserLogin();
-            const status = document.getElementById('user-login-status');
-            status.textContent = code === 'user_banned' ? BANNED_MESSAGE
+            userLoginSay(code === 'user_banned' ? BANNED_MESSAGE
                 : code === 'otp_expired' ? 'That sign-in link has expired or was already used. Enter your email for a new one.'
-                : 'That sign-in link did not work. Enter your email for a new one.';
-            status.className = 'user-login-status error';
-            status.style.display = '';
+                : 'That sign-in link did not work. Enter your email for a new one.', 'error');
         }
     } catch (e) { console.warn('Magic link callback failed:', e); }
+
+    // The link in our sign-in emails: see "Signing in from the email" below.
+    const query = new URLSearchParams(window.location.search);
+    const emailed = query.get('token_hash');
+    if (emailed) {
+        query.delete('token_hash');
+        query.delete('type');
+        const rest = query.toString();
+        history.replaceState(null, '', window.location.pathname + (rest ? '?' + rest : '') + window.location.hash);
+        openUserLogin(emailed);
+    }
 
     // Restore saved auth token (always check — overrides mod bridge if present)
     const savedToken = localStorage.getItem('bwai-auth-token');
@@ -2376,11 +2384,96 @@ async function loadUserProfile() {
     }
 }
 
-function openUserLogin() {
-    document.getElementById('user-login-modal').classList.add('open');
-    document.getElementById('user-login-email').focus();
+// ── Signing in from the email ────────────────────────────
+// The email's link and its code are the SAME one-time token, so whichever is used first spends both.
+// Mail scanners (Microsoft 365's among them) open links to check them, and Supabase's standard link
+// signs in just by being opened: the scanner used it up and the person got a dead link and a dead
+// code. So our emails link here instead, with the token unspent, and only a button press or a typed
+// code redeems it. The email templates are in the server-side repo, supabase/email-templates.
+//
+// The sign-in box has three steps: 'send' (ask for an email), 'code' (one is on its way) and
+// 'finish' (they arrived by the link).
+let userLoginStep = 'send';
+let userLoginTokenHash = null;
+let userLoginSentTo = '';
+
+function userLoginSay(text, kind) {
     const status = document.getElementById('user-login-status');
-    status.style.display = 'none';
+    status.textContent = text;
+    status.className = 'user-login-status' + (kind ? ' ' + kind : '');
+    status.style.display = text ? '' : 'none';
+}
+
+function showUserLoginStep(step) {
+    userLoginStep = step;
+    const el = id => document.getElementById(id);
+    el('user-login-intro').textContent = {
+        send:   "Enter your email and we'll send you a magic link — no password needed.",
+        code:   `We've emailed ${userLoginSentTo}. Open the link in that email, or type the code from it here.`,
+        finish: 'One more click and you are in.',
+    }[step];
+    el('user-login-email').style.display = step === 'send' ? '' : 'none';
+    el('user-login-code-row').style.display = step === 'code' ? '' : 'none';
+    el('user-login-go').textContent = { send: 'Send Magic Link', code: 'Sign In', finish: 'Finish Signing In' }[step];
+    el('user-login-code').value = '';
+}
+
+function openUserLogin(tokenHash) {
+    // Also used directly as a click handler, which passes an event.
+    userLoginTokenHash = typeof tokenHash === 'string' ? tokenHash : null;
+    document.getElementById('user-login-modal').classList.add('open');
+    userLoginSay('');
+    showUserLoginStep(userLoginTokenHash ? 'finish' : 'send');
+    document.getElementById(userLoginTokenHash ? 'user-login-go' : 'user-login-email').focus();
+}
+
+function userLoginGo() {
+    if (userLoginStep === 'finish') return redeemSignIn({ type: 'email', token_hash: userLoginTokenHash });
+    if (userLoginStep === 'code') {
+        const code = document.getElementById('user-login-code').value.replace(/[\s-]/g, '');
+        if (!/^\d{6,10}$/.test(code)) { userLoginSay('Type the code from the email. It is all numbers.', 'error'); return; }
+        return redeemSignIn({ type: 'email', email: userLoginSentTo, token: code });
+    }
+    return doUserLogin();
+}
+
+async function redeemSignIn(body) {
+    const go = document.getElementById('user-login-go');
+    if (go.disabled) return;   // a second press would find the token already spent
+    go.disabled = true;
+    userLoginSay('Signing in...');
+    try {
+        const res = await fetch(`${SUPABASE_URL}/auth/v1/verify`, {
+            method: 'POST',
+            headers: { apikey: ANON_KEY, 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.access_token) {
+            localStorage.setItem('bwai-auth-token', data.access_token);
+            if (data.refresh_token) localStorage.setItem('bwai-auth-refresh', data.refresh_token);
+            // Reload rather than patch the page up: private feeds, moderator mode and the navbar all
+            // follow from the saved sign-in at load, exactly as they do on any later visit.
+            window.location.reload();
+            return;
+        }
+        if (data.error_code === 'user_banned') {
+            showUserLoginStep('send');
+            userLoginSay(BANNED_MESSAGE, 'error');
+        } else if (body.token && res.status < 500) {
+            // Supabase says the same for a mistyped code and an old one, so cover both.
+            userLoginSay('That code was not accepted. Check it against the newest email, or close this and ask for another.', 'error');
+        } else if (res.status < 500 && res.status !== 429) {
+            showUserLoginStep('send');
+            userLoginSay('That sign-in link has expired or was already used. Enter your email for a new one.', 'error');
+        } else {
+            userLoginSay('Could not sign you in just now. Please try again in a minute.', 'error');
+        }
+    } catch (e) {
+        userLoginSay('Network error: ' + e.message, 'error');
+    } finally {
+        go.disabled = false;
+    }
 }
 
 function closeUserLogin() {
@@ -2393,7 +2486,11 @@ document.getElementById('user-login-modal').addEventListener('click', e => {
 });
 
 document.getElementById('user-login-email').addEventListener('keydown', e => {
-    if (e.key === 'Enter') doUserLogin();
+    if (e.key === 'Enter') userLoginGo();
+});
+
+document.getElementById('user-login-code').addEventListener('keydown', e => {
+    if (e.key === 'Enter') userLoginGo();
 });
 
 async function doUserLogin() {
@@ -2416,8 +2513,10 @@ async function doUserLogin() {
             status.textContent = err.msg || err.error_description || 'Failed to send magic link.';
             status.className = 'user-login-status error';
         } else {
-            status.textContent = 'Check your email for a magic link to sign in!';
-            status.className = 'user-login-status success';
+            userLoginSentTo = email;
+            userLoginSay('');
+            showUserLoginStep('code');
+            document.getElementById('user-login-code').focus();
         }
     } catch (e) {
         status.textContent = 'Network error: ' + e.message;

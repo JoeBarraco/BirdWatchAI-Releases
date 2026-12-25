@@ -561,12 +561,18 @@
 <div id="user-login-modal" role="dialog" aria-modal="true">
     <div class="user-login-box">
         <h3>Sign In to BirdWatchAI</h3>
-        <p>Enter your email and we'll send you a magic link — no password needed.</p>
+        <p id="user-login-intro">Enter your email and we'll send you a magic link — no password needed.</p>
         <div id="user-login-status" class="user-login-status" style="display:none;"></div>
         <input type="email" id="user-login-email" placeholder="you@example.com" autocomplete="email">
+        <!-- The code from the same email, for anyone who would rather type it, or is reading the
+             email on another device. Shown once an email has been sent. -->
+        <div id="user-login-code-row" style="display:none;">
+            <input type="text" id="user-login-code" inputmode="numeric" autocomplete="one-time-code" maxlength="12"
+                   placeholder="Code from the email" aria-label="Code from the email">
+        </div>
         <div class="btn-row">
             <button class="btn-cancel" onclick="closeUserLogin()">Cancel</button>
-            <button class="btn-primary" onclick="doUserLogin()">Send Magic Link</button>
+            <button class="btn-primary" id="user-login-go" onclick="userLoginGo()">Send Magic Link</button>
         </div>
         <!-- Moderators sign in here too; the old password login was retired on
              2026-12-05. See setup-moderator-auth-link.sql. -->
@@ -1614,7 +1620,7 @@
 <!-- Canvas re-burn of the photo's caption strip, used by the moderator edit
      modal. Must load before community-auth.js, which calls into window.bwOverlay. -->
 <script src="js/community-overlay.js?v=81687514"></script>
-<script src="js/community-auth.js?v=16e686e8"></script>
+<script src="js/community-auth.js?v=5147ecc4"></script>
 <script src="js/community-navbar.js?v=c6f0216c"></script>
 <script src="js/community-admin-tabs.js?v=23a574b0"></script>
 <script src="js/community-my-feeders.js?v=8505e188"></script>
