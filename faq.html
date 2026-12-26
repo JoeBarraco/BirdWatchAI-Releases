@@ -240,6 +240,17 @@
  ]
 }
     </script>
+    <style>
+        /* Page-only: one readable column in two groups, instead of the shared two-column cards. */
+        .faq .faq-grid { display: block; max-width: 760px; margin: 0 auto; }
+        .faq .faq-item { margin-bottom: 18px; scroll-margin-top: 100px; }
+        .faq .faq-item p + p, .faq .faq-item ul + p { margin-top: 10px; }
+        .faq .faq-item ul { list-style: disc; padding-left: 1.2rem; margin: 8px 0; color: var(--color-gray-700); font-size: .9375rem; line-height: 1.7; }
+        .faq .faq-item p { color: var(--color-gray-700); }
+        .faq .faq-item a { text-decoration: underline; }
+        .faq-group { font-size: 1.6rem; margin: 48px 0 16px; }
+        .faq-group:first-child { margin-top: 0; }
+    </style>
 </head>
 <body>
     <!-- Navigation -->
@@ -293,6 +304,7 @@
             </div>
             
             <div class="faq-grid">
+                <h2 class="faq-group">Before you buy</h2>
                 <div class="faq-item" id="species">
                     <h3>Does it really identify the bird species?</h3>
                     <p><strong>Yes, by name.</strong> In our own test on 190 real photos from four Tampa Bay feeders, it named <strong>187 correctly (98.4%)</strong>, using the BioCLIP 2 model with the location filter on. Each sighting shows how sure it is, and you can set how sure it has to be. BioCLIP 2 knows 9,244 bird species worldwide.</p>
@@ -329,7 +341,7 @@
                 <div class="faq-item" id="setup-time">
                     <h3>How long does it take to set up?</h3>
                     <p><strong>About 6 minutes with a preloaded Raspberry Pi:</strong> 3 for the Pi and 3 for the camera. Plug in the Pi, join its Wi-Fi hotspot from your phone, and follow the steps. The recommended settings are already chosen, and you can change them later.</p>
-                    <p>On Windows, it's a normal installer. If you use your own Pi, you copy our software to an SD card first, which adds some time.</p>
+                    <p>On Windows, it's a normal installer. If you use your own Pi, you <a href="docs/manual/part-3-installation.html">copy our software to an SD card</a> first, which adds some time.</p>
                     <p>You'll also need a free Tapo account and a camera login you create in the Tapo app, so BirdWatchAI can see the video. <a href="docs/tapo-setup.html">Our Tapo guide shows each step</a>.</p>
                 </div>
 
@@ -370,6 +382,7 @@
                     <p>In return, your photos and clips stay on your own computer, there's no subscription, and you choose your own camera and feeder.</p>
                 </div>
 
+                <h2 class="faq-group">The details</h2>
                 <div class="faq-item">
                     <h3>Can I use my own camera?</h3>
                     <p>Yes, if it supports RTSP video. We recommend the <a href="https://www.amazon.com/dp/B0CH45HPZT" target="_blank" rel="noopener">TAPO C113</a> for its excellent image quality and low price (about $25). We have tested BirdWatchAI with the TAPO C113 and C120. Other RTSP cameras should work, but we haven't tested them.</p>
