@@ -68,7 +68,7 @@
             { "@type": "Question", "name": "Does it need the cloud?",
               "acceptedAnswer": { "@type": "Answer", "text": "No. Identification runs on your own computer or Raspberry Pi, and everything is sent to your own MQTT broker on your own network." } },
             { "@type": "Question", "name": "Can Home Assistant tell a squirrel from a bird?",
-              "acceptedAnswer": { "@type": "Answer", "text": "Yes. With the BioCLIP 2 model and 'Also identify non-bird visitors' turned on, BirdWatchAI names 84 kinds of animal, including squirrels, chipmunks, raccoons, opossums, deer, cats and bears, and sends each one to Home Assistant as a Visitor detected event you can trigger automations on." } },
+              "acceptedAnswer": { "@type": "Answer", "text": "Yes. With the BioCLIP 2 model and 'Also identify non-bird visitors' turned on, BirdWatchAI names 86 kinds of animal, including squirrels, chipmunks, raccoons, opossums, deer, cats and bears, and sends each one to Home Assistant as a Visitor detected event you can trigger automations on." } },
             { "@type": "Question", "name": "Does BirdWatchAI run as a Home Assistant add-on?",
               "acceptedAnswer": { "@type": "Answer", "text": "No. BirdWatchAI runs on a Windows PC or a Raspberry Pi next to your camera, and talks to Home Assistant over MQTT. That works with Home Assistant OS, Container, Green and Yellow alike." } },
             { "@type": "Question", "name": "Is the live view real video?",
@@ -162,7 +162,7 @@
                     <div class="ha-badges">
                         <span>🏠 Appears by itself (MQTT discovery)</span>
                         <span>🔒 100% local, no cloud</span>
-                        <span>🐿️ Knows 84 kinds of animal</span>
+                        <span>🐿️ Knows 86 kinds of animal</span>
                         <span>🎵 Hears birdsong too</span>
                         <span>🆓 Free Home Assistant edition</span>
                     </div>
@@ -278,7 +278,7 @@ actions:
   - delay: "00:05:00"
 mode: single</code></pre></div>
                     <ul>
-                        <li><strong>Pick your animals</strong> by editing the names in the condition. Delete the condition entirely to react to any visitor. BioCLIP 2 knows 84 kinds, from squirrels, chipmunks and rabbits to raccoons, opossums, deer, foxes, cats, dogs and bears.</li>
+                        <li><strong>Pick your animals</strong> by editing the names in the condition. Delete the condition entirely to react to any visitor. BioCLIP 2 knows 86 kinds, from squirrels, chipmunks and rabbits to raccoons, opossums, deer, foxes, cats, dogs and bears.</li>
                         <li><strong>No sprinkler?</strong> Swap the action for anything Home Assistant controls: a smart plug running an ultrasonic deterrent, a light, a speaker playing a hawk call, or just a notification. The <strong>Latest visitor snapshot</strong> image is updated just before the event fires, so a notification can show the culprit: add <code>image: /api/image_proxy/image.birdwatchai_backyard_latest_visitor_snapshot</code> to its <code>data</code>.</li>
                         <li>The last 5-minute <code>delay</code> with <code>mode: single</code> is a cooldown, so a squirrel that stays doesn't run the sprinkler every minute.</li>
                         <li>Many irrigation controllers appear in Home Assistant as a <code>valve</code> rather than a <code>switch</code>; then use <code>valve.open_valve</code> and <code>valve.close_valve</code>.</li>
@@ -477,7 +477,7 @@ cards:
                     <div class="faq-item"><h3>Does BirdWatchAI work with Home Assistant?</h3><p>Yes. It publishes to your MQTT broker using Home Assistant's MQTT discovery, so the feeder appears as a device by itself with no YAML or custom integration. It needs BirdWatchAI Server 0.5.493 or later; 0.5.494 or later is recommended.</p></div>
                     <div class="faq-item"><h3>Is there a free version?</h3><p>Yes. After the 30-day trial, BirdWatchAI keeps working with Home Assistant for free: visit events naming the bird or animal species, visits today, last seen, presence, camera health and the latest snapshot, with nothing stored. A one-time license adds history, photos, clips, stats and the rest. <a href="#free">What's in each →</a></p></div>
                     <div class="faq-item"><h3>Does it need the cloud?</h3><p>No. Identification runs on your own computer or Raspberry Pi, and everything goes to your own MQTT broker on your own network. Community sharing is a separate option and off until you turn it on.</p></div>
-                    <div class="faq-item"><h3>Can Home Assistant tell a squirrel from a bird?</h3><p>Yes. With the BioCLIP 2 model and <em>Also identify non-bird visitors</em> on, BirdWatchAI names 84 kinds of animal, including squirrels, chipmunks, raccoons, opossums, deer, cats and bears, and sends each as a <strong>Visitor detected</strong> event you can trigger automations on.</p></div>
+                    <div class="faq-item"><h3>Can Home Assistant tell a squirrel from a bird?</h3><p>Yes. With the BioCLIP 2 model and <em>Also identify non-bird visitors</em> on, BirdWatchAI names 86 kinds of animal, including squirrels, chipmunks, raccoons, opossums, deer, cats and bears, and sends each as a <strong>Visitor detected</strong> event you can trigger automations on.</p></div>
                     <div class="faq-item"><h3>Does BirdWatchAI run as a Home Assistant add-on?</h3><p>No. BirdWatchAI runs on a Windows PC or a Raspberry Pi next to your camera and talks to Home Assistant over MQTT. That works with Home Assistant OS, Container, Green and Yellow alike.</p></div>
                     <div class="faq-item"><h3>Is the live view real video?</h3><p>The <strong>Live view</strong> camera is a still image refreshed every 2 to 3600 seconds (10 by default). For moving video in Home Assistant, add the camera itself with its own integration, such as Tapo or Generic Camera.</p></div>
                     <div class="faq-item"><h3>Which cameras work?</h3><p>Any camera with an RTSP stream; we test with the TP-Link Tapo C113 and C120. On a Raspberry Pi, the Pi camera works too. See the <a href="docs/setup-guide.html">setup guide</a>.</p></div>
