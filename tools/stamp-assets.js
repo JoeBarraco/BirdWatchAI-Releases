@@ -65,6 +65,7 @@ const HTML_FILES = [
     'docs/live.html',
     'docs/slideshow.html',
     'faq.html',
+    'feeder-year.html',
     'gift.html',
     'holiday.html',
     'home-assistant.html',
