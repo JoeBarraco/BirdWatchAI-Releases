@@ -347,6 +347,20 @@ detailModal.addEventListener('click', e => {
     if (e.target === detailModal) closeDetailModal();
 });
 
+/**
+ * What food was out at the feeder, one line per tray, cage or dish. From
+ * d.foods (supabase/setup-community-foods.sql), which only newer feeders send
+ * and only when the owner filled in the Feeder food card. It is what was OUT,
+ * not what this bird was eating, so say no more than that. The text is typed
+ * by owners: escape it.
+ */
+function foodRows(d) {
+    if (!Array.isArray(d.foods)) return [];
+    return d.foods
+        .filter(f => f && typeof f.food === 'string' && f.food && typeof f.spot === 'string')
+        .map(f => `<span>🌻 ${esc(f.spot)}: ${esc(f.food)}</span>`);
+}
+
 function openDetailModal(id) {
     const d = allDetections.find(x => String(x.id) === String(id));
     if (!d) return;
@@ -392,6 +406,7 @@ function openDetailModal(id) {
         d.feeders?.display_name ? `<span>${feederMark(d.feeders, 'inline')} ${esc(d.feeders.display_name)}</span>` : '',
         locHtml,
         d.temperature != null   ? `<span>🌡️ ${d.temperature}°F</span>` : '',
+        ...foodRows(d),
     ].filter(Boolean).join('');
     document.getElementById('detail-meta').innerHTML = metaRows;
 
