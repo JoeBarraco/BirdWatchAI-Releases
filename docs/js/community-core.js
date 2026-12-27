@@ -78,7 +78,8 @@ function getFilters() {
     const loc    = parseLocationFilter(locRaw);
     const radius = parseFloat(document.getElementById('radius-filter')?.value || '25') || 25;
     return {
-        period:        document.querySelector('.period-btn.active')?.dataset.period ?? '',
+        // Scoped to the filter bar: the map's layer buttons and the Trend tab share the class.
+        period:        document.querySelector('.filter-bar .period-btn.active')?.dataset.period ?? '',
         species:       selectedSpecies,
         rarity:        document.getElementById('rarity-filter').value,
         kind:          document.getElementById('kind-filter')?.value || '',
@@ -110,7 +111,8 @@ async function commitSpecies(name) {
 // changes we need a new query; when it doesn't, the rows in memory are still
 // the right rows and only the client-side pass has to re-run.
 function serverFilterSig() {
-    return serverFilterParams().params + '|' + (getFilters().period || '');
+    // Oldest First is a different query too: the server has to start from the other end.
+    return serverFilterParams().params + '|' + periodKey() + (oldestFirst() ? '|oldest' : '');
 }
 let loadedFilterSig = null;
 
@@ -170,6 +172,7 @@ async function refilter() {
     } finally {
         refiltering = false;
     }
+    queueFeedCheck();
     // Same drain as loadFeed: a filter change that landed while this pass was
     // awaiting must not be lost.
     if (reloadPending) {
@@ -219,8 +222,77 @@ function useMyLocation() {
     );
 }
 
+// ── Chosen dates (Period → Dates) ────────────────────────
+// The From / To boxes, as the viewer's own calendar days. Either may be blank, which
+// leaves that end open. A backwards pair is read the right way round rather than
+// returning an empty feed that looks like missing data.
+function customDates() {
+    let from = document.getElementById('date-from')?.value || '';
+    let to   = document.getElementById('date-to')?.value || '';
+    if (from && to && from > to) [from, to] = [to, from];
+    return { from, to };
+}
+
+// Local midnight at the start of a YYYY-MM-DD day, `addDays` later. Built from parts
+// because new Date('2026-01-05') is midnight UTC, which is the evening before in the US.
+function localDayStart(ymd, addDays = 0) {
+    const [y, m, d] = ymd.split('-').map(Number);
+    return new Date(y, m - 1, d + addDays);
+}
+
+// Exclusive upper bound for the period, or null when it runs up to now (every period but Dates).
+function periodEndISO(period) {
+    if (period !== 'custom') return null;
+    const { to } = customDates();
+    return to ? localDayStart(to, 1).toISOString() : null;
+}
+
+// The detected_at conditions for the current period, shared by the feed and the dropdown roster.
+function periodBounds(period) {
+    const since = periodToISO(period);
+    const until = periodEndISO(period);
+    return (since ? `&detected_at=gte.${encodeURIComponent(since)}` : '')
+         + (until ? `&detected_at=lt.${encodeURIComponent(until)}` : '');
+}
+
+// Identifies the period for caching. 'custom' alone would not change when its dates do.
+function periodKey() {
+    const { period } = getFilters();
+    if (period !== 'custom') return period;
+    const { from, to } = customDates();
+    return `custom:${from}:${to}`;
+}
+
+// Select a period button and show or hide the date boxes to match. Every place that changes the
+// period goes through here, so the boxes can't be left showing dates that aren't in effect.
+function setPeriod(period) {
+    document.querySelectorAll('.filter-bar .period-btn').forEach(b => {
+        const on = b.dataset.period === period;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    const box = document.getElementById('custom-dates');
+    if (box) box.hidden = period !== 'custom';
+}
+
+function oldestFirst() {
+    return document.getElementById('sort-filter')?.value === 'oldest';
+}
+
+// True when what's loaded is old on purpose. The new-arrival effects (rare-bird notifications,
+// confetti, the chime) must stay quiet then, or paging through January announces every rare
+// bird from January as if it had just landed.
+function feedIsHistorical() {
+    const until = periodEndISO(getFilters().period);
+    return oldestFirst() || (!!until && until < new Date().toISOString());
+}
+
 function periodToISO(period) {
     const now = new Date();
+    if (period === 'custom') {
+        const { from } = customDates();
+        return from ? localDayStart(from).toISOString() : null;
+    }
     if (period === 'today') {
         return new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
     }
@@ -335,6 +407,7 @@ function saveFeedFilters() {
             feeder: document.getElementById('feeder-filter')?.value || '',
             sort:   document.getElementById('sort-filter')?.value || 'recent',
         };
+        if (f.period === 'custom') Object.assign(f, customDates());
         const empty = !f.period && !f.kind && !f.rarity && !f.feeder && f.sort === 'recent';
         if (empty) localStorage.removeItem(FEED_FILTERS_KEY);
         else       localStorage.setItem(FEED_FILTERS_KEY, JSON.stringify(f));
@@ -552,10 +625,9 @@ function hasClientOnlyFilter() {
 // bound and the pushed-down filters can't drift between callers.
 function detectionsUrl(offset, limit) {
     const { params, feederScoped } = serverFilterParams();
-    const since = periodToISO(getFilters().period);
     let url = `${SUPABASE_URL}/rest/v1/community_detections?${detectionSelect(feederScoped)}`
-            + `&limit=${limit}&offset=${offset}&order=detected_at.desc${params}`;
-    if (since) url += `&detected_at=gte.${encodeURIComponent(since)}`;
+            + `&limit=${limit}&offset=${offset}&order=detected_at.${oldestFirst() ? 'asc' : 'desc'}${params}`;
+    url += periodBounds(getFilters().period);
     return url;
 }
 
@@ -653,8 +725,34 @@ function deduplicateDetections() {
 // the dropdown would show the new value over a feed that never re-queried.
 let reloadPending = false;
 
-async function loadFeed(append = false) {
+// Rows are kept newest first in memory whatever the feed is showing, because Stats, the Gallery
+// and the slideshow all read allDetections that way. Oldest First is applied by renderFeed().
+function sortNewestFirst() {
+    allDetections.sort((a, b) => (b.detected_at || '').localeCompare(a.detected_at || ''));
+}
+
+// The first `depth` rows of the feed, for a reload that must not lose the reader's place.
+async function fetchFeedRows(depth) {
+    const first = await fetchDetectionPage(0, Math.min(depth, MAX_ROWS), true);
+    if (depth <= MAX_ROWS || first.rows.length < MAX_ROWS) return first;
+    const rest = await mapConcurrent(Math.ceil(depth / MAX_ROWS) - 1, BULK_CONCURRENCY, async i => {
+        const offset = (i + 1) * MAX_ROWS;
+        return (await fetchDetectionPage(offset, Math.min(MAX_ROWS, depth - offset), false)).rows;
+    });
+    return { rows: first.rows.concat(...rest), total: first.total };
+}
+
+// keepDepth: reload what is already loaded instead of going back to the first page. The automatic
+// refresh uses it. Going back to 60 rows shortened the page under whoever was reading it, so one
+// late-arriving sighting could throw a reader hundreds of cards deep back to the top.
+async function loadFeed(append = false, { keepDepth = false } = {}) {
     if (append && feedExhausted) return;
+    // The filters moved without a reload (opening a shared sighting resets them in place), so the
+    // next page of the new filters would not follow on from these rows.
+    if (append && !feedLoading && !refiltering && serverFilterSig() !== loadedFilterSig) {
+        append = false;
+        keepDepth = true;
+    }
     // Neither path may overlap itself. The refresh path used to be unguarded,
     // so the 1s ticker could stack a second full load on top of one already
     // 20s deep — each resetting feedOffset and allDetections under the other.
@@ -663,6 +761,25 @@ async function loadFeed(append = false) {
         return;
     }
     feedLoading = true;
+    let loaded = false;
+
+    const sortOrder = document.getElementById('sort-filter')?.value || 'recent';
+    // Which cases still need the entire period in memory. Species, rarity
+    // and feeder are NOT in this list any more — the server filters those,
+    // so the paged feed is already complete and infinite scroll handles the
+    // rest. Only genuinely client-side work forces a full load.
+    // 'map' belongs here for the same reason as stats/gallery/clips: it
+    // summarises the whole period rather than paging through it. It was
+    // missing, so renderMap() plotted whatever the feed happened to hold —
+    // one page, 60 rows — and every marker's count was wrong by orders of
+    // magnitude with nothing on screen to say so.
+    const needsAll = sortOrder === 'liked' || sortOrder === 'commented'
+        || hasClientOnlyFilter()
+        || currentView === 'stats' || currentView === 'gallery'
+        || currentView === 'clips' || currentView === 'map';
+    // needsAll fetches everything below anyway, so asking for the depth first would be wasted.
+    const pageSize = keepDepth && !needsAll ? Math.max(PAGE_SIZE, feedOffset) : PAGE_SIZE;
+    const before = { feedOffset, feedExhausted };
 
     const indicator = document.getElementById('refresh-indicator');
     if (!append) {
@@ -670,21 +787,30 @@ async function loadFeed(append = false) {
         document.getElementById('countdown').textContent = 'Refreshing…';
         feedOffset = 0;
         feedExhausted = false;
-        feedRenderLimit = FEED_RENDER_STEP;
+        if (!keepDepth) feedRenderLimit = FEED_RENDER_STEP;
     }
 
     try {
-        const { rows: page, total } = await fetchDetectionPage(feedOffset, PAGE_SIZE, !append);
+        // Read before the request: the filters can change while it is in flight.
+        const sig = serverFilterSig();
+        const { rows: page, total } = append
+            ? await fetchDetectionPage(feedOffset, PAGE_SIZE, false)
+            : await fetchFeedRows(pageSize);
         if (total !== null) serverTotal = total;
-        if (!append) loadedFilterSig = serverFilterSig();
+        if (!append) loadedFilterSig = sig;
 
         if (append) {
             allDetections = [...allDetections, ...page];
             deduplicateDetections();
+            // Show what was just fetched. The render cap grows in 120s and pages arrive in 60s, so
+            // without this every second page loaded without appearing: the page grew no taller, the
+            // sentinel never moved, and scrolling stalled until the reader went up and back down.
+            feedRenderLimit = Math.max(feedRenderLimit, feedVisibleCount + page.length);
         } else {
             allDetections = page;
         }
-        if (page.length < PAGE_SIZE) feedExhausted = true;
+        if (oldestFirst()) sortNewestFirst();
+        if (page.length < pageSize) feedExhausted = true;
         feedOffset += page.length;
 
         // Private feeders' media arrives as private:// markers rather than a
@@ -715,20 +841,6 @@ async function loadFeed(append = false) {
         // no community is selected.
         if (typeof scopeDropdownsToCommunity === 'function') await scopeDropdownsToCommunity(false);
 
-        // Which cases still need the entire period in memory. Species, rarity
-        // and feeder are NOT in this list any more — the server filters those,
-        // so the paged feed is already complete and infinite scroll handles the
-        // rest. Only genuinely client-side work forces a full load.
-        const sortOrder = document.getElementById('sort-filter')?.value || 'recent';
-        // 'map' belongs here for the same reason as stats/gallery/clips: it
-        // summarises the whole period rather than paging through it. It was
-        // missing, so renderMap() plotted whatever the feed happened to hold —
-        // one page, 60 rows — and every marker's count was wrong by orders of
-        // magnitude with nothing on screen to say so.
-        const needsAll = sortOrder === 'liked' || sortOrder === 'commented'
-            || hasClientOnlyFilter()
-            || currentView === 'stats' || currentView === 'gallery'
-            || currentView === 'clips' || currentView === 'map';
         if (!append && !feedExhausted && needsAll) {
             await loadAllDetections();
         }
@@ -759,10 +871,11 @@ async function loadFeed(append = false) {
         if (currentView === 'stats')   renderFullStats();
         if (typeof refreshSlideshowPhotos === 'function') refreshSlideshowPhotos();
         if (typeof refreshClipTheater === 'function') refreshClipTheater();
-        checkForRareNotifications(allDetections);
+        const historical = feedIsHistorical();
+        if (!historical) checkForRareNotifications(allDetections);
         renderBirdOfTheDay(allDetections);
         // Confetti for brand-new Very Rare detections (even without notifications)
-        if (hadDetections && prevTop !== allDetections[0]?.id) {
+        if (hadDetections && !historical && prevTop !== allDetections[0]?.id) {
             const newVeryRare = allDetections.find(d => d.id !== prevTop && d.rarity === 'Very Rare' && !seenRareIds.has(d.id));
             if (newVeryRare) {
                 seenRareIds.add(newVeryRare.id);
@@ -770,10 +883,14 @@ async function loadFeed(append = false) {
                 launchConfetti();
             }
         }
-        if (hadDetections) playChime();
+        if (hadDetections && !historical) playChime();
+        loaded = true;
 
     } catch (err) {
-        if (!append) {
+        if (keepDepth) {
+            // A failed automatic refresh is not worth blanking the feed someone is reading.
+            ({ feedOffset, feedExhausted } = before);
+        } else if (!append) {
             document.getElementById('feed-view').innerHTML =
                 `<div class="feed-error">Error loading feed: ${err.message}</div>`;
         }
@@ -793,6 +910,8 @@ async function loadFeed(append = false) {
             return loadFeed();
         }
     }
+    // Not after a failure: that would retry in a tight loop. The next scroll or poll tries again.
+    if (loaded) queueFeedCheck();
 }
 
 // Puts the auto-refresh countdown back to a full interval. Every exit from the
@@ -820,12 +939,14 @@ async function refreshFeed() {
     // Nothing loaded yet, or a view that wants the whole set in memory anyway —
     // fall back to the full path.
     const sortOrder = document.getElementById('sort-filter')?.value || 'recent';
-    if (!allDetections.length || sortOrder !== 'recent'
+    if (!allDetections.length || (sortOrder !== 'recent' && sortOrder !== 'oldest')
         || currentView === 'stats' || currentView === 'gallery') {
-        return loadFeed();
+        return loadFeed(false, { keepDepth: true });
     }
+    if (sortOrder === 'oldest') return refreshOldestFirst();
 
     feedLoading = true;
+    let loaded = false;
     const indicator = document.getElementById('refresh-indicator');
     indicator.classList.add('refreshing');
     document.getElementById('countdown').textContent = 'Refreshing…';
@@ -836,10 +957,13 @@ async function refreshFeed() {
             (m, d) => (d.detected_at && d.detected_at > m ? d.detected_at : m), '');
         const { params, feederScoped } = serverFilterParams();
         // detected_at=gt.<newest> replaces the period's gte bound: anything
-        // newer than a row we already hold is inside the period by definition.
+        // newer than a row we already hold is past the start by definition. A
+        // chosen To date still has to be applied.
+        const until = periodEndISO(getFilters().period);
+        const untilBound = until ? `&detected_at=lt.${encodeURIComponent(until)}` : '';
         const newUrl = `${SUPABASE_URL}/rest/v1/community_detections?${detectionSelect(feederScoped)}`
                      + `&limit=${PAGE_SIZE}&order=detected_at.desc${params}`
-                     + `&detected_at=gt.${encodeURIComponent(newest)}`;
+                     + `&detected_at=gt.${encodeURIComponent(newest)}${untilBound}`;
 
         // Two small requests in parallel: the new rows, and the exact total for
         // the filter set. The total is how a poll notices a moderator delete or
@@ -856,7 +980,7 @@ async function refreshFeed() {
         if (await maybeRetryWithoutLogo(newRes)) {
             const retryUrl = `${SUPABASE_URL}/rest/v1/community_detections?${detectionSelect(feederScoped)}`
                            + `&limit=${PAGE_SIZE}&order=detected_at.desc${params}`
-                           + `&detected_at=gt.${encodeURIComponent(newest)}`;
+                           + `&detected_at=gt.${encodeURIComponent(newest)}${untilBound}`;
             [newRes, countRes] = await Promise.all([
                 fetch(retryUrl, { headers: sbHeaders(sbAuthed()) }),
                 fetch(detectionsUrl(0, 1), { headers: countHeaders }),
@@ -878,7 +1002,7 @@ async function refreshFeed() {
             || (actualTotal !== null && expected !== null && actualTotal !== expected)) {
             feedLoading = false;
             indicator.classList.remove('refreshing');
-            return loadFeed();
+            return loadFeed(false, { keepDepth: true });
         }
         if (actualTotal !== null) serverTotal = actualTotal;
 
@@ -905,9 +1029,10 @@ async function refreshFeed() {
         if (typeof refreshSlideshowPhotos === 'function') refreshSlideshowPhotos();
         if (typeof refreshClipTheater === 'function') refreshClipTheater();
         if (fresh.length) {
-            checkForRareNotifications(allDetections);
+            const historical = feedIsHistorical();
+            if (!historical) checkForRareNotifications(allDetections);
             renderBirdOfTheDay(allDetections);
-            if (hadDetections && prevTop !== allDetections[0]?.id) {
+            if (hadDetections && !historical && prevTop !== allDetections[0]?.id) {
                 const newVeryRare = allDetections.find(
                     d => freshIds.includes(d.id) && d.rarity === 'Very Rare' && !seenRareIds.has(d.id));
                 if (newVeryRare) {
@@ -916,8 +1041,9 @@ async function refreshFeed() {
                     launchConfetti();
                 }
             }
-            if (hadDetections) playChime();
+            if (hadDetections && !historical) playChime();
         }
+        loaded = true;
     } catch (err) {
         /* a failed poll is not worth blanking the feed the user is reading */
     }
@@ -925,6 +1051,37 @@ async function refreshFeed() {
     feedLoading = false;
     indicator.classList.remove('refreshing');
     resetCountdown();
+    // A filter change or a scroll to the bottom that landed during the poll was turned away.
+    if (reloadPending) { reloadPending = false; return loadFeed(); }
+    if (loaded) queueFeedCheck();
+}
+
+// The poll for Oldest First. New sightings belong at the far end of that order, usually well past
+// what is loaded, so there is nothing to add on screen: only the total and the like / comment
+// counts move. The rows are reloaded only when something in them may have changed: a sighting
+// was removed, or everything is loaded and the new one belongs at the end of the list.
+async function refreshOldestFirst() {
+    feedLoading = true;
+    let reload = false;
+    let loaded = false;
+    try {
+        const { total } = await fetchDetectionPage(0, 1, true);
+        if (total !== null && total !== serverTotal) {
+            reload = feedExhausted || (serverTotal !== null && total < serverTotal);
+            if (!reload) { serverTotal = total; updateFeedCount(); }
+        }
+        if (!reload) {
+            const ids = allDetections.map(d => d.id);
+            loadReactionCounts(ids).then(() => renderFeed());
+            loadCommentCounts(ids).then(() => renderFeed());
+        }
+        loaded = true;
+    } catch (err) { /* same as any failed poll: leave the feed alone */ }
+    feedLoading = false;
+    resetCountdown();
+    if (reloadPending) { reloadPending = false; return loadFeed(); }
+    if (reload) return loadFeed(false, { keepDepth: true });
+    if (loaded) queueFeedCheck();
 }
 
 // ── Load all species/feeder names for complete dropdowns ──
@@ -963,7 +1120,7 @@ function invalidateDropdownCache() {
 }
 
 async function loadAllDropdownOptions(force = false) {
-    const cacheKey = getFilters().period || 'all';
+    const cacheKey = periodKey() || 'all';
     if (!force && dropdownsReady && dropdownCacheKey === cacheKey) return;
     dropdownCacheKey = cacheKey;
 
@@ -976,9 +1133,7 @@ async function loadAllDropdownOptions(force = false) {
     specSel.innerHTML = '<option value="">Loading species…</option>';
     specSel.disabled = true;
 
-    const { period } = getFilters();
-    const since = periodToISO(period);
-    const bound = since ? `&detected_at=gte.${encodeURIComponent(since)}` : '';
+    const bound = periodBounds(getFilters().period);
     try {
         // `limit=50000` was a no-op: the server caps every response at MAX_ROWS.
         // Combined with order=species that truncated the roster mid-alphabet —
@@ -1048,18 +1203,42 @@ async function loadAllDropdownOptions(force = false) {
 
 // ── Infinite scroll via IntersectionObserver ─────────────
 const feedSentinel = document.getElementById('feed-sentinel');
-const scrollObserver = new IntersectionObserver(entries => {
-    if (!entries[0].isIntersecting || currentView !== 'feed') return;
+const FEED_LOOKAHEAD_PX = 200;
+
+function feedLoadMore() {
+    if (currentView !== 'feed') return;
     // Rows already in memory but held back by the render cap come first — no
     // point fetching more from the server while we're still not showing what
     // we have.
     if (feedVisibleCount > feedRenderLimit) {
         feedRenderLimit += FEED_RENDER_STEP;
         renderFeed();
+        queueFeedCheck();
         return;
     }
     loadFeed(true);
-}, { rootMargin: '200px' });
+}
+
+// The observer only speaks when the sentinel comes INTO view. If it is still in view after a load
+// (a short page, or a scroll that arrived while a refresh was running and was turned away), nothing
+// more is ever said, and the feed sits at the bottom looking finished. So look again after each load.
+let feedCheckQueued = false;
+function queueFeedCheck() {
+    if (feedCheckQueued) return;
+    feedCheckQueued = true;
+    setTimeout(() => {
+        feedCheckQueued = false;
+        // A browser-side filter has already loaded the whole period, so there is nothing to page.
+        if (document.hidden || currentView !== 'feed' || feedLoading || refiltering) return;
+        if (feedVisibleCount <= feedRenderLimit && (feedExhausted || hasClientOnlyFilter())) return;
+        if (feedSentinel.getBoundingClientRect().top > window.innerHeight + FEED_LOOKAHEAD_PX) return;
+        feedLoadMore();
+    }, 0);
+}
+
+const scrollObserver = new IntersectionObserver(entries => {
+    if (entries[0].isIntersecting) feedLoadMore();
+}, { rootMargin: `${FEED_LOOKAHEAD_PX}px` });
 scrollObserver.observe(feedSentinel);
 
 // ── Species dropdown badges ──────────────────────────────

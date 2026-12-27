@@ -24,7 +24,7 @@
             } catch (e) {}
         })();
     </script>
-    <link rel="stylesheet" href="css/community.css?v=138f0131">
+    <link rel="stylesheet" href="css/community.css?v=c5a54e11">
     <link rel="stylesheet" href="css/admin-activations.css?v=507b5626">
 </head>
 <body>
@@ -148,7 +148,15 @@
                 <button class="period-btn" data-period="week" aria-pressed="false">This Week</button>
                 <button class="period-btn" data-period="month" aria-pressed="false">This Month</button>
                 <button class="period-btn" data-period="year" aria-pressed="false">This Year</button>
+                <button class="period-btn" data-period="custom" aria-pressed="false" title="Choose a start and end date">Dates…</button>
             </div>
+            <!-- Shown only while Dates… is the chosen period (setPeriod in community-core.js). -->
+            <span id="custom-dates" class="custom-dates" hidden>
+                <label class="filter-label" for="date-from">From</label>
+                <input id="date-from" class="filter-input" type="date">
+                <label class="filter-label" for="date-to">To</label>
+                <input id="date-to" class="filter-input" type="date">
+            </span>
         </div>
 
         <div class="filter-group">
@@ -205,6 +213,7 @@
             <label class="filter-label" for="sort-filter">Sort</label>
             <select id="sort-filter" class="filter-select" onchange="refilter()">
                 <option value="recent">Most Recent</option>
+                <option value="oldest">Oldest First</option>
                 <option value="liked">Most Liked</option>
                 <option value="commented">Most Commented</option>
             </select>
@@ -867,7 +876,8 @@
 
         <section class="admin-tab-panel" role="tabpanel" data-admin-panel="plans">
         <p style="font-size:0.8rem;color:var(--color-gray-500);margin-bottom:0.5rem;">
-            Every feeder, with its owners and when it last checked in. "Owners" adds an owner by
+            Every feeder, with its owners, when it last checked in and how much of the last 7 days it
+            was online here (hover for 30 days). "Owners" adds an owner by
             email (they must have signed in once) or removes one.
             "Set plan" with no end date gives a free plan from
             BirdWatchAI; with an end date it lapses like a paid one. Paid plans are kept in step
@@ -876,8 +886,8 @@
         <div id="admin-plans-head" style="margin-bottom:0.5rem;"></div>
         <input type="search" class="admin-filter" data-admin-filter="admin-plans-list"
                placeholder="Filter by feeder or owner" aria-label="Filter feeders">
-        <div class="aa-tablewrap"><table class="aa-table admin-table"><thead><tr><th data-sort="feeder">Feeder</th><th data-sort="plan">Plan</th><th data-sort="ends">Ends</th><th data-sort="source">Source</th><th data-sort="vis">Visibility</th><th data-sort="owner">Owner</th><th data-sort="checkin" title="Last heartbeat from the feeder, and its app version">Checked in</th><th data-sort="kept">Kept</th><th data-sort="last">Last sighting</th><th data-sort="note">Note</th><th></th></tr></thead>
-            <tbody id="admin-plans-list"><tr><td colspan="11" class="aa-empty">Loading…</td></tr></tbody></table></div>
+        <div class="aa-tablewrap"><table class="aa-table admin-table"><thead><tr><th data-sort="feeder">Feeder</th><th data-sort="plan">Plan</th><th data-sort="ends">Ends</th><th data-sort="source">Source</th><th data-sort="vis">Visibility</th><th data-sort="owner">Owner</th><th data-sort="checkin" title="Last heartbeat from the feeder, and its app version">Checked in</th><th data-sort="uptime" title="Share of the last 7 days the feeder was online on this site">Online, 7 days</th><th data-sort="kept">Kept</th><th data-sort="last">Last sighting</th><th data-sort="note">Note</th><th></th></tr></thead>
+            <tbody id="admin-plans-list"><tr><td colspan="12" class="aa-empty">Loading…</td></tr></tbody></table></div>
         </section>
 
         <section class="admin-tab-panel" role="tabpanel" data-admin-panel="remote">
@@ -1591,12 +1601,12 @@
      now exists, so it hides every view, matches none, and leaves a blank page under the tab bar.
      Bump these whenever a change to the view list or the render hooks must land immediately. -->
 <script src="../js/shop-stripe.js?v=41827830"></script>
-<script src="js/community-core.js?v=93954d5d"></script>
+<script src="js/community-core.js?v=993a7ae3"></script>
 <!-- ?v=2: renderFeeders() now emits a badge strip per card and the Leaderboard
      grew four badge columns. A stale copy would leave the new badges modal and
      community-badges.js loaded but never called, so the feature would silently
      not appear. -->
-<script src="js/community-views.js?v=ef89a485"></script>
+<script src="js/community-views.js?v=797ed49e"></script>
 <!-- Live view: the player (shared with the relay's /demo/ page) and the "Watch live" button.
      Both optional — community-views.js checks for them with typeof. -->
 <script src="js/live-view.js?v=248aae56"></script>
@@ -1605,7 +1615,7 @@
      call. Every one of those must be re-fetched with it — a cached social.js
      leaves escJs undefined and the handlers throw. -->
 <script src="js/share-card.js?v=b6f962de"></script>
-<script src="js/community-social.js?v=2144ef92"></script>
+<script src="js/community-social.js?v=6c5cb6ae"></script>
 <!-- "Frame 87 / 210" on paused clips, for the video pop-up and the Clips player. -->
 <script src="js/frame-number.js?v=65f75199"></script>
 <!-- Clips tab. Must load before community-auth.js: the theater's key handler calls
@@ -1620,7 +1630,7 @@
 <!-- Canvas re-burn of the photo's caption strip, used by the moderator edit
      modal. Must load before community-auth.js, which calls into window.bwOverlay. -->
 <script src="js/community-overlay.js?v=81687514"></script>
-<script src="js/community-auth.js?v=bc4fda08"></script>
+<script src="js/community-auth.js?v=9bef8fb2"></script>
 <script src="js/community-navbar.js?v=c6f0216c"></script>
 <script src="js/community-admin-tabs.js?v=23a574b0"></script>
 <script src="js/community-feeder-food.js?v=59668bea"></script>
@@ -1630,7 +1640,7 @@
 <script src="js/community-remote.js?v=93b7c109"></script>
 <script src="js/admin-activations.js?v=2443ea7c"></script>
 <script src="js/community-admin-users.js?v=74c900c2"></script>
-<script src="js/community-admin-plans.js?v=cc17e79e"></script>
+<script src="js/community-admin-plans.js?v=8aa0f76e"></script>
 <script src="js/community-admin-staff.js?v=0774fa2c"></script>
 <script src="js/community-admin-installs.js?v=75386354"></script>
 <!-- ?v=5: the panel gained the tier picker, the redeem form and the bulk

@@ -19,10 +19,12 @@
         if (typeof saved.period === 'string') {
             const btn = document.querySelector(`.filter-bar .period-btn[data-period="${CSS.escape(saved.period)}"]`);
             if (btn) {
-                document.querySelectorAll('.filter-bar .period-btn').forEach(b => {
-                    b.classList.toggle('active', b === btn);
-                    b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
-                });
+                // A date box ignores a value that isn't a real date, so a damaged one just stays blank.
+                if (saved.period === 'custom') {
+                    document.getElementById('date-from').value = saved.from || '';
+                    document.getElementById('date-to').value   = saved.to || '';
+                }
+                setPeriod(saved.period);
             }
         }
         if (setSelectIfOption('kind-filter', normalizeKind(saved.kind))) syncKindFilterToUrl();
@@ -115,8 +117,7 @@ async function handleSharedId() {
     // Resets filter UI and re-renders WITHOUT re-fetching
     // (clearFilters() calls loadFeed() async which would clobber allDetections)
     function resetFiltersAndRender() {
-        document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
-        document.querySelector('.period-btn[data-period=""]').classList.add('active');
+        setPeriod('');
         selectedSpecies = '';
         document.getElementById('species-filter').value = '';
         document.getElementById('rarity-filter').value  = '';

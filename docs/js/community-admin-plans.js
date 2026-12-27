@@ -32,6 +32,17 @@
     const owners = f => Array.isArray(f.owner_list) ? f.owner_list
         : (f.owners ? String(f.owners).split(', ').filter(Boolean) : []);
 
+    // How much of the last 7 days the feeder was online here, with 30 days on hover. The server
+    // can't tell "its internet was down" from "it was switched off"; the feeder's own Stats page can.
+    const pct = v => v >= 99.95 ? '100%' : `${Number(v).toFixed(1)}%`;
+    function uptimeCell(u) {
+        if (!u || u.pct_7d == null) return '<td data-v="-1"><span class="aa-dim">—</span></td>';
+        const since = new Date(u.since);
+        // A feeder watched for two days shouldn't pass for one watched for thirty.
+        const young = Date.now() - since < 30 * 86400000;
+        return `<td data-v="${e(u.pct_7d)}" title="${e(`Last 30 days: ${pct(u.pct_30d)}${young ? `. Recorded since ${since.toLocaleDateString()}` : ''}`)}">${e(pct(u.pct_7d))}</td>`;
+    }
+
     // The Set plan and Owners forms share the feeder's one sub-row. Clicking the button for the
     // form already open closes it; clicking the other swaps it in.
     function openSub(feederId, mode) {
@@ -51,16 +62,23 @@
         if (!list) return;
         const token = typeof getModToken === 'function' && getModToken();
         if (!token || !(typeof isAdmin === 'function' && isAdmin())) { list.innerHTML = ''; return; }
-        list.innerHTML = '<tr><td colspan="11" class="aa-empty">Loading…</td></tr>';
+        list.innerHTML = '<tr><td colspan="12" class="aa-empty">Loading…</td></tr>';
         let data, error;
         try {
             ({ data, error } = await sbRpc('admin_list_feeder_plans', { p_token: token }, false));
         } catch (err) { error = err; }
         if (error) {
-            list.innerHTML = `<tr><td colspan="11" class="aa-empty aa-error">${e(error.message || 'Failed to load')}</td></tr>`;
+            list.innerHTML = `<tr><td colspan="12" class="aa-empty aa-error">${e(error.message || 'Failed to load')}</td></tr>`;
             return;
         }
         state = data || { feeders: [] };
+        // Its own call, so the list still loads if it fails or before setup-feeder-uptime.sql is
+        // applied. The column shows a dash then.
+        const uptime = new Map();
+        try {
+            const up = await sbRpc('admin_feeder_uptime', { p_token: token }, false);
+            if (Array.isArray(up.data)) up.data.forEach(u => uptime.set(u.feeder_id, u));
+        } catch { /* the rest of the list is still worth showing */ }
         const pin = state.pin;
         const pinned = pin && state.feeders.find(f => f.feeder_id === pin.feeder_id);
         head.innerHTML = `
@@ -83,7 +101,7 @@
             }).catch(() => {});
         }
         const rows = state.feeders || [];
-        if (!rows.length) { list.innerHTML = '<tr><td colspan="11" class="aa-empty">No feeders.</td></tr>'; return; }
+        if (!rows.length) { list.innerHTML = '<tr><td colspan="12" class="aa-empty">No feeders.</td></tr>'; return; }
         // One row per feeder; the Set plan form opens in a row underneath (tr.admin-subrow, kept with
         // its feeder when the table is sorted).
         const ts = iso => iso ? new Date(iso).getTime() : 0;
@@ -111,6 +129,7 @@
                 <td data-v="${ts(f.last_heartbeat_at)}" title="${e(f.last_heartbeat_at ? new Date(f.last_heartbeat_at).toLocaleString() : '')}">${f.last_heartbeat_at
                     ? `${day(f.last_heartbeat_at)}${f.app_version ? ` <span class="aa-dim">· ${e(f.app_version)}</span>` : ''}`
                     : '<span class="aa-dim">—</span>'}</td>
+                ${uptimeCell(uptime.get(f.feeder_id))}
                 <td data-v="${f.kept || 0}">${f.kept || '<span class="aa-dim">—</span>'}</td>
                 <td data-v="${ts(f.last_detection_at)}">${f.last_detection_at ? day(f.last_detection_at) : '<span class="aa-dim">—</span>'}</td>
                 <td class="wrap aa-note-cell">${f.note ? e(f.note) : ''}</td>
@@ -118,7 +137,7 @@
                     <button type="button" class="aa-btn small" onclick="adminFeederOwners('${e(f.feeder_id)}')">Owners</button>
                     <button type="button" class="aa-btn small" onclick="adminPlansEdit('${e(f.feeder_id)}')">Set plan</button></td>
             </tr>
-            <tr class="admin-subrow" data-form-for="${e(f.feeder_id)}" hidden><td colspan="11"><div class="ap-form"></div></td></tr>`;
+            <tr class="admin-subrow" data-form-for="${e(f.feeder_id)}" hidden><td colspan="12"><div class="ap-form"></div></td></tr>`;
         }).join('');
     }
 

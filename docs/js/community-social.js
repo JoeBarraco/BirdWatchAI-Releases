@@ -1,11 +1,19 @@
 // BirdWatchAI Community Feed - Social (reactions, gallery, slideshow, UI helpers)
 // ── Filter event wiring ──────────────────────────────────
-document.querySelectorAll('.period-btn').forEach(btn => {
+// Only the filter bar's buttons. The map's Pins / Heatmap buttons share the class, and wiring
+// them here too meant choosing a map layer quietly reset the period to All.
+document.querySelectorAll('.filter-bar .period-btn').forEach(btn => {
     btn.addEventListener('click', () => {
-        document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
+        setPeriod(btn.dataset.period);
         saveFeedFilters();
+        updateFilterSummary();
         loadFeed();
+    });
+});
+['date-from', 'date-to'].forEach(id => {
+    document.getElementById(id)?.addEventListener('change', () => {
+        saveFeedFilters();
+        refilter();
     });
 });
 
@@ -41,8 +49,8 @@ document.getElementById('search-input').addEventListener('input', () => {
 
 function clearFilters() {
     clearStatsContext();
-    document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
-    document.querySelector('.period-btn[data-period=""]').classList.add('active');
+    setPeriod('');
+    ['date-from', 'date-to'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
     selectedSpecies = '';
     document.getElementById('species-filter').value = '';
     document.getElementById('rarity-filter').value  = '';
@@ -85,7 +93,15 @@ function updateFilterSummary() {
         if (c) parts.push(c);
     }
     if (f.search) parts.push('“' + document.getElementById('search-input').value.trim() + '”');
-    if (f.period) parts.push(document.querySelector('.period-btn.active')?.textContent.trim() || f.period);
+    if (f.period === 'custom') {
+        const { from, to } = customDates();
+        const day = ymd => localDayStart(ymd).toLocaleDateString();
+        if (from && to)  parts.push(from === to ? day(from) : `${day(from)} – ${day(to)}`);
+        else if (from)   parts.push('From ' + day(from));
+        else if (to)     parts.push('Up to ' + day(to));
+    } else if (f.period) {
+        parts.push(document.querySelector('.filter-bar .period-btn.active')?.textContent.trim() || f.period);
+    }
     if (f.species) parts.push(f.species);
     if (f.rarity) parts.push(f.rarity);
     if (f.kind) parts.push(selectedOptionText('kind-filter'));

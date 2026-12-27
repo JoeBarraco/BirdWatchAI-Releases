@@ -144,10 +144,13 @@ function renderFeed() {
         visible = [...visible].sort((a, b) => getReactionTotal(b.id) - getReactionTotal(a.id));
     } else if (sortOrder === 'commented') {
         visible = [...visible].sort((a, b) => (commentCounts[b.id] || 0) - (commentCounts[a.id] || 0));
+    } else if (sortOrder === 'oldest') {
+        visible = [...visible].sort((a, b) => (a.detected_at || '').localeCompare(b.detected_at || ''));
     }
 
     const newTopId = visible[0]?.id ?? null;
-    const hasNew   = lastTopId !== null && newTopId !== lastTopId;
+    // The top card of an oldest-first feed, or of a past date range, is never a new arrival.
+    const hasNew   = lastTopId !== null && newTopId !== lastTopId && !feedIsHistorical();
     lastTopId      = newTopId;
 
     feedVisibleCount = visible.length;
@@ -1198,6 +1201,7 @@ async function loadAllDetections() {
         // that partial-page starts would otherwise require.
         allDetections = rows;
         deduplicateDetections();
+        if (oldestFirst()) sortNewestFirst();
         feedOffset = allDetections.length;
         feedExhausted = complete;
     } catch (e) {

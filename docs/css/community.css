@@ -365,6 +365,15 @@
             color: white;
         }
 
+        .custom-dates {
+            display: inline-flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+        /* The display above would otherwise beat the hidden attribute. */
+        .custom-dates[hidden] { display: none; }
+
         /* Community scope picker.
            Set apart from the filters that follow it because it is a different
            kind of control: it decides WHICH SET everything after it describes,
