@@ -268,14 +268,15 @@
         <p>Open <span class="ui">Settings → Identification</span>.</p>
         <table>
             <tr><th>Setting</th><th>Default</th><th>Purpose</th></tr>
-            <tr><td>Species model</td><td>Standard (AIY, 964 species, built in)</td><td>Or
-                <strong>BioCLIP 2</strong>: 9,244 bird species from every continent, a 306 MB
-                download the first time you choose it. In our test on 190 real feeder photos it
+            <tr><td>Species model</td><td>BioCLIP 2 (Standard on computers with
+                less than 1.5 GB of memory)</td><td><strong>BioCLIP 2</strong> knows 9,244 bird species
+                from every continent and is a 306 MB download the first time it's used. <strong>Standard</strong>
+                (AIY) knows 964 species and is built in. In our test on 190 real feeder photos, BioCLIP 2
                 named 98.4% correctly with the location filter on, against 84.7% for the standard
                 model. It takes about a quarter of a second per bird on a PC and needs roughly 1 GB
-                of free memory; it hasn't been tested on a Raspberry Pi. Until it's downloaded, or
+                of free memory. It also runs on a Raspberry Pi 4 with 2 GB, more slowly. Until it's downloaded, or
                 if it ever fails to load, the feeder keeps using the standard model.</td></tr>
-            <tr><td>Only consider species expected at this feeder's location and time of year</td><td>Off</td>
+            <tr><td>Only consider species expected at this feeder's location and time of year</td><td>On</td>
                 <td>The <strong>location filter</strong>. Uses the BirdNET range model and your
                 feeder location (Location tab) to rule out birds that don't occur there this week,
                 for example Black-capped Chickadee in Florida. Works with either model; has no
@@ -285,7 +286,8 @@
                 missed.</td></tr>
             <tr><td>Use object detector</td><td>On</td><td>Crops to the bird and filters
                 non-bird motion before identifying.</td></tr>
-            <tr><td>Also identify non-bird visitors</td><td>Off</td><td>BioCLIP 2 only. Names
+            <tr><td>Also identify non-bird visitors</td><td>On (Off on computers with
+                less than 1.5 GB of memory)</td><td>BioCLIP 2 only. Names
                 86 kinds of animal (squirrels, raccoons, deer, cats…) instead of ignoring frames
                 without a bird. Visitors get their own filter and never count toward bird
                 statistics, the life list or badges.</td></tr>
