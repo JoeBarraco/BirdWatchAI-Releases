@@ -32,6 +32,8 @@
         .status { background: var(--color-gray-100); border-radius: 12px; padding: 1rem 1.25rem; margin: 1.5rem 0; }
         .again { font: inherit; font-weight: 600; padding: .6rem 1.1rem; border-radius: 10px; border: 1px solid var(--color-gray-300);
             background: transparent; color: var(--color-gray-900); cursor: pointer; }
+        .setup ul { list-style: disc; padding-left: 1.25rem; margin: 0; }
+        .setup li { margin: 0 0 .6rem; }
         .lights { width: 100%; border-collapse: collapse; margin: .75rem 0; }
         .lights td { padding: .5rem .5rem; border-bottom: 1px solid var(--color-gray-200); color: var(--color-gray-700); vertical-align: top; }
         .lights td:first-child { font-weight: 600; color: var(--color-gray-900); white-space: nowrap; }
@@ -50,17 +52,19 @@
 </nav>
 
 <main class="setup">
-    <h1>Finish setting up your feeder</h1>
-    <p class="lede">Your Pi is on your Wi-Fi. Open its dashboard to connect the camera and choose what it watches for.</p>
+    <h1>Open your feeder</h1>
+    <p class="lede">Feeders on your Wi-Fi show up here. Open yours to finish setting it up or see its dashboard.</p>
 
     <!-- Filled by the script below: the feeders announced from this network. -->
     <div id="found" class="found" hidden></div>
     <div id="status" class="status">Looking for your feeder on this network…</div>
 
+    <button class="again" type="button" onclick="findFeeders()">Look again</button>
+
     <h2>Not found?</h2>
     <ul>
-        <li>Make sure this phone or computer is on the <strong>same Wi-Fi as the Pi</strong>, not on mobile data.</li>
-        <li>Give it a minute after the Pi's light turns steady, then <button class="again" type="button" onclick="findFeeders()">Look again</button></li>
+        <li>Make sure this phone or computer is on the <strong>same Wi-Fi as the feeder</strong>, not on mobile data.</li>
+        <li>New Pi? Give it a minute after its light turns steady, then press <strong>Look again</strong>.</li>
         <li>Or try <a href="http://birdwatchai.local:8080">birdwatchai.local:8080</a>. It works on most phones and computers on the same network.</li>
         <li>If the Pi's light is <strong>blinking slowly</strong>, it isn't on your Wi-Fi yet. Join the network called
             <code>BirdWatchAI-Setup-</code>… from your phone; a page opens where you pick your Wi-Fi.</li>
@@ -115,8 +119,8 @@
             return;
         }
         found.innerHTML = feeders.map(f => `
-            <a class="open" href="${escapeHtml(f.local_url)}/setup">Open my feeder
-                <small>${escapeHtml(f.hostname || 'BirdWatchAI')} · ${escapeHtml(f.local_url.replace('http://', ''))} · seen ${escapeHtml(ago(f.seen_at))}</small></a>`).join('');
+            <a class="open" href="${escapeHtml(f.local_url)}">Open ${feeders.length > 1 ? escapeHtml(f.hostname || 'feeder') : 'my feeder'}
+                <small>${feeders.length > 1 ? '' : escapeHtml(f.hostname || 'BirdWatchAI') + ' · '}${escapeHtml(f.local_url.replace('http://', ''))} · seen ${escapeHtml(ago(f.seen_at))}</small></a>`).join('');
         found.hidden = false;
         status.hidden = true;
     }

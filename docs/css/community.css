@@ -7525,10 +7525,35 @@ body.ch-home #classroom-panel-brand .classroom-stage-school { display: none; }
     justify-content: center; align-items: center;
 }
 #my-feeders-modal.open { display: flex; }
-.mf-row .mf-name { display: inline-flex; align-items: center; gap: 6px; }
-.mf-row { flex-wrap: wrap; }
-.mf-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.mf-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+#my-feeders-modal .mod-admin-box { padding-left: 1.25rem; padding-right: 1.25rem; padding-bottom: 1.25rem; }
+#my-feeders-modal .mod-panel-head { --head-pad: 1.25rem; }
+#my-feeders-list { margin-bottom: 0.5rem; }
+/* One card per feeder, everything on the same left edge. */
+#my-feeders-list .mf-row {
+    display: flex; flex-direction: column; align-items: stretch; gap: 8px;
+    padding: 14px; margin-bottom: 12px;
+    border: 1px solid var(--border); border-radius: 10px;
+}
+.mf-head { display: flex; flex-direction: column; gap: 2px; }
+.mf-name { font-size: 1rem; font-weight: 600; color: var(--color-gray-900); overflow-wrap: anywhere; }
+.mf-state, .mf-note { font-size: 0.8rem; line-height: 1.45; color: var(--color-gray-500); }
+.mf-note a { color: var(--color-primary); }
+.mf-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.mf-row > .mf-actions > * { flex: 1 1 0; }
+.mf-row > .mf-actions > *, .mf-more-list > * {
+    box-sizing: border-box; min-height: 44px; padding: 8px 10px;
+    font-size: 0.85rem; line-height: 1.3; border-radius: 8px;
+}
+.mf-row > .mf-actions > * { display: flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; }
+.mf-row .classroom-btn[disabled] { opacity: 0.45; cursor: not-allowed; }
+.mf-row .classroom-btn[disabled]:hover { border-color: var(--border); color: var(--color-gray-700); }
+.mf-more > summary, .mf-link > summary {
+    padding: 6px 0; font-size: 0.85rem; font-weight: 600; color: var(--color-gray-700); cursor: pointer;
+}
+.mf-more-list { display: flex; flex-direction: column; gap: 6px; padding-top: 4px; }
+.mf-more-list > * { width: 100%; text-align: left; }
+.mf-more-list small { display: block; margin-top: 1px; font-size: 0.75rem; font-weight: 400; color: var(--color-gray-500); }
+.mf-link > .mf-note { margin: 0 0 6px; }
 .mf-plan { font-size: 0.78rem; font-weight: 600; color: var(--color-gray-700); }
 .mf-plan-plus { color: #2e7d5b; }
 .mf-plan-pro  { color: #7b4bb7; }
@@ -7576,7 +7601,6 @@ body.ch-home #classroom-panel-brand .classroom-stage-school { display: none; }
 .featured-name { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 1rem; }
 .featured-logo { max-height: 22px; max-width: 60px; object-fit: contain; }
 .featured-stats { font-size: 0.8rem; color: var(--color-gray-500); }
-.mf-history-btn { padding: 5px 10px; font-size: 0.78rem; }
 .ap-row { display: flex; flex-direction: column; gap: 4px; }
 .ap-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; justify-content: space-between; }
 .ap-meta { font-size: 0.78rem; color: var(--color-gray-500); }
@@ -7655,7 +7679,7 @@ body:has(#mod-admin-modal.open) { overflow: hidden; }
 
 /* My feeders: food (community-feeder-food.js) */
 .mf-actions a.classroom-btn { text-decoration: none; }
-.ff-panel { flex: 1 1 100%; margin-top: 6px; padding: 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.85rem; color: var(--color-gray-900); }
+.ff-panel { order: 1; padding: 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.85rem; color: var(--color-gray-900); }
 .ff-panel p { margin: 0 0 8px; }
 .ff-spot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; padding: 6px 0; }
 .ff-spot + .ff-spot { border-top: 1px solid var(--border); }

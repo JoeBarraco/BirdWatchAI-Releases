@@ -23,23 +23,28 @@ async function loadFeederLinks() {
 // The database only keeps home-network addresses; checked again here because it becomes a link.
 const FF_HOME_URL = /^http:\/\/((10(\.\d{1,3}){3}|192\.168(\.\d{1,3}){2}|172\.(1[6-9]|2\d|3[01])(\.\d{1,3}){2})|[A-Za-z0-9-]{1,63}(\.(local|lan|home))?):\d{2,5}$/;
 
+function ffHomeUrls(f) {
+    return ((ffLinks.get(f.feeder_id) || {}).local_urls || []).filter(u => FF_HOME_URL.test(u));
+}
+
+// Always both buttons, greyed out when the feeder can't do it yet; feederHomeLine says why.
 function feederLinkButtons(f) {
-    const link = ffLinks.get(f.feeder_id);
-    if (!link) return '';
-    const urls = (link.local_urls || []).filter(u => FF_HOME_URL.test(u));
-    const home = urls.length
-        ? `<a class="classroom-btn" href="${esc(urls[0])}" target="_blank" rel="noopener"
-              title="Works on the same Wi-Fi as the feeder">🏠 Open at home</a>` : '';
-    const food = link.has_food
-        ? `<button type="button" class="classroom-btn" data-ff-toggle="${esc(f.feeder_id)}" aria-expanded="false">🌻 Food</button>` : '';
-    return food + home;
+    const home = ffHomeUrls(f)[0];
+    const hasFood = !!(ffLinks.get(f.feeder_id) || {}).has_food;
+    return (home
+        ? `<a class="classroom-btn" href="${esc(home)}" target="_blank" rel="noopener">🏠 Open at home</a>`
+        : '<button type="button" class="classroom-btn" disabled>🏠 Open at home</button>')
+        + `<button type="button" class="classroom-btn" data-ff-toggle="${esc(f.feeder_id)}" aria-expanded="false" ${hasFood ? '' : 'disabled'}>🌻 Food</button>`;
 }
 
 function feederHomeLine(f) {
-    const urls = ((ffLinks.get(f.feeder_id) || {}).local_urls || []).filter(u => FF_HOME_URL.test(u));
+    const urls = ffHomeUrls(f);
+    const line = html => `<span class="mf-note">${html}</span>`;
+    if (!ffLinks.has(f.feeder_id)) return line('Update this feeder to use these buttons.');
+    if (!urls.length) return line("This feeder hasn't found its home address yet. Open its dashboard once on your Wi-Fi and the button turns on within a minute.");
     if (urls.length < 2) return '';
-    return `<span class="mf-plan classroom-muted">At home, also try ${urls.slice(1)
-        .map(u => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace('http://', ''))}</a>`).join(' or ')}</span>`;
+    return line(`Not opening? Try ${urls.slice(1)
+        .map(u => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace('http://', ''))}</a>`).join(' or ')}`);
 }
 
 function ffPanel(id) { return document.querySelector(`[data-ff-panel="${CSS.escape(id)}"]`); }

@@ -52,31 +52,40 @@ async function loadMyFeeders() {
     renderMyPlans(showPlans ? plans : []);
     if (!rows.length) {
         list.innerHTML = '<li class="classroom-muted">No feeders linked yet.</li>';
+        document.getElementById('my-feeders-link').open = true;
         return;
     }
     const livePlan = plans.find(p => p.live) || null;
     const online = iso => iso && (Date.now() - new Date(iso).getTime()) < 10 * 60 * 1000;
-    list.innerHTML = rows.map(f => `
+    // Every feeder gets the same card: the two everyday buttons side by side in the same
+    // order, and the rest behind More, so the cards line up whatever plan a feeder is on.
+    list.innerHTML = rows.map(f => {
+        const id = escJs(f.feeder_id);
+        const isOnline = online(f.last_heartbeat_at);
+        const planButtons = showPlans ? feederPlanActions(f, livePlan) : '';
+        return `
         <li class="mf-row">
-            <div class="mf-main">
-                <span class="mf-name">
-                    <span class="classroom-dot ${online(f.last_heartbeat_at) ? 'on' : 'off'}"></span>
-                    ${esc(f.display_name || 'Feeder')}
-                    <span class="classroom-muted">· ${f.is_public ? 'public' : 'private'}</span>
-                </span>
-                ${showPlans ? feederPlanLine(f) : ''}
-                ${canRestore ? `<span class="mf-plan classroom-muted">${backupAt.get(f.feeder_id)
-                    ? `Settings backed up ${esc(planDate(backupAt.get(f.feeder_id)))}` : 'Settings not backed up'}</span>` : ''}
-                ${typeof feederHomeLine === 'function' ? feederHomeLine(f) : ''}
+            <div class="mf-head">
+                <strong class="mf-name">${esc(f.display_name || 'Feeder')}</strong>
+                <span class="mf-state"><span class="classroom-dot ${isOnline ? 'on' : 'off'}"></span>${isOnline ? 'Online' : 'Offline'} · ${f.is_public ? 'Public' : 'Private'}</span>
             </div>
-            <div class="mf-actions">
-                ${typeof feederLinkButtons === 'function' ? feederLinkButtons(f) : ''}
-                ${showPlans ? feederPlanActions(f, livePlan) : ''}
-                ${showPlans && ['plus', 'pro'].includes(f.effective_tier) ? `<button type="button" class="classroom-btn mf-history-btn" onclick="downloadFeederHistory('${escJs(f.feeder_id)}', '${escJs(f.display_name || 'feeder')}', this)" title="Every sighting this feeder has ever shared, as a spreadsheet">⬇ Full history</button>` : ''}
-                ${canRestore ? `<button type="button" class="classroom-btn" onclick="createRestoreCode('${escJs(f.feeder_id)}', '${escJs(f.display_name || 'this feeder')}', ${backupAt.get(f.feeder_id) ? 'true' : 'false'}, this)" title="Replace a feeder device that died">Restore to a new device</button>` : ''}
-                <button type="button" class="classroom-btn" onclick="unclaimMyFeeder('${escJs(f.feeder_id)}', '${escJs(f.display_name || 'this feeder')}')">Unlink</button>
-            </div>
-        </li>`).join('');
+            ${showPlans ? feederPlanLine(f) : ''}
+            ${typeof feederLinkButtons === 'function' ? `<div class="mf-actions">${feederLinkButtons(f)}</div>${feederHomeLine(f)}` : ''}
+            ${planButtons && !f.subscription_id ? `<div class="mf-actions">${planButtons}</div>` : ''}
+            <details class="mf-more">
+                <summary>More</summary>
+                <div class="mf-more-list">
+                    ${showPlans && ['plus', 'pro'].includes(f.effective_tier) ? `<button type="button" class="classroom-btn" onclick="downloadFeederHistory('${id}', '${escJs(f.display_name || 'feeder')}', this)">Download full history
+                        <small>Every sighting it has shared, as a spreadsheet</small></button>` : ''}
+                    ${canRestore ? `<button type="button" class="classroom-btn" onclick="createRestoreCode('${id}', '${escJs(f.display_name || 'this feeder')}', ${backupAt.get(f.feeder_id) ? 'true' : 'false'}, this)">Restore to a new device
+                        <small>${backupAt.get(f.feeder_id) ? `Settings backed up ${esc(planDate(backupAt.get(f.feeder_id)))}` : 'Settings not backed up yet'}</small></button>` : ''}
+                    ${f.subscription_id ? planButtons : ''}
+                    <button type="button" class="classroom-btn" onclick="unclaimMyFeeder('${id}', '${escJs(f.display_name || 'this feeder')}')">Unlink from my account
+                        <small>The feeder keeps working</small></button>
+                </div>
+            </details>
+        </li>`;
+    }).join('');
     // Keep the feed's ⭐ Keep buttons in step with what was just claimed or unlinked.
     if (typeof loadOwnedFeeders === 'function') loadOwnedFeeders();
 }
@@ -125,7 +134,8 @@ function feederPlanActions(f, livePlan) {
     const id = escJs(f.feeder_id);
     if (f.comped) return '';
     if (f.subscription_id) {
-        return `<button type="button" class="classroom-btn" onclick="removeFeederFromPlan('${id}')">Remove from plan</button>`;
+        return `<button type="button" class="classroom-btn" onclick="removeFeederFromPlan('${id}')">Remove from plan
+                    <small>Photos stay online for 30 more days</small></button>`;
     }
     if (livePlan) {
         const full = livePlan.feeders_used >= livePlan.feeder_limit;
@@ -324,6 +334,7 @@ function handleClaimLink() {
         }
         clearInterval(timer);
         openMyFeeders();
+        document.getElementById('my-feeders-link').open = true;
         const input = document.getElementById('my-feeders-code');
         const status = document.getElementById('my-feeders-status');
         if (input) input.value = c;
