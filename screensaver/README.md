@@ -125,6 +125,12 @@ binary. It used to be compiled on the user's machine at install time, which mean
 could never carry a signature; `install.bat` still compiles one as a fallback if the
 package does not contain it.
 
+### Building without a Windows PC
+
+`.github/workflows/screensaver.yml` does the same build on a GitHub Windows runner. With
+the new version on `main`, run `git push -f origin main:screensaver-release`. It attaches
+the zip to a **draft** release; check it, write the notes, then publish it.
+
 ## Code signing
 
 Neither the `.scr` nor the launcher is signed by default, so Windows SmartScreen
