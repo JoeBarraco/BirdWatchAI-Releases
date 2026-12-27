@@ -15831,6 +15831,46 @@ function openClassroomIdeaStandalone() {
     if (t) t.focus();
 }
 
+/**
+ * ?suggest=1 opens the suggestion box. It is the link in the thank-you email
+ * a new owner gets, so most people arriving on it are not signed in yet, and
+ * the sign-in link returns to the page without its query string. The request
+ * is therefore remembered for 15 minutes, as handleClaimLink does.
+ */
+const SUGGEST_KEY = 'bw-suggest-until';
+
+function handleSuggestLink() {
+    const u = new URL(location.href);
+    let until = 0;
+    if (u.searchParams.get('suggest') === '1') {
+        until = Date.now() + 15 * 60000;
+        try { localStorage.setItem(SUGGEST_KEY, String(until)); } catch { /* storage blocked */ }
+        u.searchParams.delete('suggest');
+        history.replaceState(null, '', u.toString());
+    } else {
+        try { until = Number(localStorage.getItem(SUGGEST_KEY)) || 0; } catch { /* no */ }
+    }
+    if (until < Date.now()) return;
+
+    let tries = 0, asked = false;
+    const timer = setInterval(() => {
+        if (Date.now() > until) { clearInterval(timer); return; }
+        if (typeof hasAuthSession !== 'function' || !hasAuthSession()) {
+            // Sign-in is restored asynchronously: give it a few seconds before asking.
+            if (!asked && ++tries > 6) {
+                asked = true;
+                showToast('Sign in or create an account to send a suggestion.');
+                if (typeof openUserLogin === 'function') openUserLogin();
+            }
+            return;
+        }
+        clearInterval(timer);
+        try { localStorage.removeItem(SUGGEST_KEY); } catch { /* no */ }
+        openClassroomIdeaStandalone();
+    }, 500);
+}
+window.addEventListener('load', handleSuggestLink);
+
 function closeClassroomIdeaStandalone() {
     const modal = document.getElementById('classroom-idea-modal');
     const t = document.getElementById('cc-idea-text');
