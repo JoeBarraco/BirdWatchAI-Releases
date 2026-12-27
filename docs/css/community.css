@@ -7652,3 +7652,26 @@ body:has(#mod-admin-modal.open) { overflow: hidden; }
     #mod-admin-modal .admin-tabs [role="tab"] { white-space: nowrap; }
     #mod-admin-modal .admin-content { padding: 1rem; }
 }
+
+/* My feeders: food (community-feeder-food.js) */
+.mf-actions a.classroom-btn { text-decoration: none; }
+.ff-panel { flex: 1 1 100%; margin-top: 6px; padding: 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.85rem; color: var(--color-gray-900); }
+.ff-panel p { margin: 0 0 8px; }
+.ff-spot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; padding: 6px 0; }
+.ff-spot + .ff-spot { border-top: 1px solid var(--border); }
+.ff-what { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.ff-spot > p, .ff-form { flex: 1 1 100%; }
+.ff-waiting { margin: 0 !important; color: var(--color-gray-700); }
+.ff-link { background: none; border: none; padding: 0; font: inherit; color: var(--color-primary); text-decoration: underline; cursor: pointer; }
+.ff-form { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--border); border-radius: 8px; }
+.ff-form p { margin: 0; }
+.ff-form label { display: flex; flex-direction: column; gap: 3px; }
+.ff-form label[hidden] { display: none; }
+.ff-form input, .ff-form select { width: 100%; box-sizing: border-box; min-width: 0; font: inherit; font-size: 16px; padding: 7px 9px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-input); color: var(--color-gray-900); }
+.ff-inline { display: flex; gap: 6px; }
+.ff-error { color: #c0392b; }
+.ff-history ul { list-style: none; margin: 6px 0 0; padding: 0; }
+.ff-scan { position: fixed; inset: 0; z-index: 9600; background: #000; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 12px; padding: 20px; }
+.ff-scan video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ff-scan p, .ff-scan .mf-actions { position: relative; margin: 0; text-align: center; text-shadow: 0 1px 4px #000; }
+.ff-guide { position: absolute; left: 8%; right: 8%; top: 32%; height: 28%; border: 3px solid #fff; border-radius: 12px; box-shadow: 0 0 0 100vmax rgba(0,0,0,0.35); }

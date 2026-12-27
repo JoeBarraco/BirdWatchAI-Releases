@@ -106,7 +106,9 @@
         } catch (_) { /* shown as not found */ }
 
         // Only private-network dashboard addresses are ever returned, but check anyway before linking.
-        feeders = feeders.filter(f => /^http:\/\/(10|192\.168|172\.(1[6-9]|2\d|3[01]))\.[\d.]+:8080$/.test(f.local_url || ''));
+        feeders = feeders.filter(f => /^http:\/\/(10|192\.168|172\.(1[6-9]|2\d|3[01]))\.[\d.]+:8080$/.test(f.local_url || ''))
+            // The Pi and the feeder software both report in: list each address once.
+            .filter((f, i, all) => all.findIndex(x => x.local_url === f.local_url) === i);
         if (!feeders.length) {
             found.hidden = true;
             status.textContent = "We couldn't find a feeder on this network yet. See below.";

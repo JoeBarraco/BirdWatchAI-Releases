@@ -27,16 +27,19 @@ function openMyFeeders() {
 
 function closeMyFeeders() {
     document.getElementById('my-feeders-modal').classList.remove('open');
+    if (typeof closeAllFeederFood === 'function') closeAllFeederFood();
 }
 
 async function loadMyFeeders() {
     const list = document.getElementById('my-feeders-list');
+    if (typeof closeAllFeederFood === 'function') closeAllFeederFood();
     list.innerHTML = '<li class="classroom-muted">Loading…</li>';
     const showPlans = storagePlansVisible();
     const [feedersRes, plansRes, backupsRes] = await Promise.all([
         sbRpc('my_feeders', {}, true),
         showPlans ? sbRpc('my_storage_plans', {}, true) : Promise.resolve({ data: [] }),
         sbRpc('my_feeder_backups', {}, true),
+        typeof loadFeederLinks === 'function' ? loadFeederLinks() : null,
     ]);
     // `available` is false until some feeder has saved a backup, so the button
     // can't appear before there is an app release that knows what to do with it.
@@ -64,8 +67,10 @@ async function loadMyFeeders() {
                 ${showPlans ? feederPlanLine(f) : ''}
                 ${canRestore ? `<span class="mf-plan classroom-muted">${backupAt.get(f.feeder_id)
                     ? `Settings backed up ${esc(planDate(backupAt.get(f.feeder_id)))}` : 'Settings not backed up'}</span>` : ''}
+                ${typeof feederHomeLine === 'function' ? feederHomeLine(f) : ''}
             </div>
             <div class="mf-actions">
+                ${typeof feederLinkButtons === 'function' ? feederLinkButtons(f) : ''}
                 ${showPlans ? feederPlanActions(f, livePlan) : ''}
                 ${showPlans && ['plus', 'pro'].includes(f.effective_tier) ? `<button type="button" class="classroom-btn mf-history-btn" onclick="downloadFeederHistory('${escJs(f.feeder_id)}', '${escJs(f.display_name || 'feeder')}', this)" title="Every sighting this feeder has ever shared, as a spreadsheet">⬇ Full history</button>` : ''}
                 ${canRestore ? `<button type="button" class="classroom-btn" onclick="createRestoreCode('${escJs(f.feeder_id)}', '${escJs(f.display_name || 'this feeder')}', ${backupAt.get(f.feeder_id) ? 'true' : 'false'}, this)" title="Replace a feeder device that died">Restore to a new device</button>` : ''}
