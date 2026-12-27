@@ -415,13 +415,17 @@ function copyWidgetCode() {
 
 // Show unsubscribe confirmation if redirected back from unsubscribe function
 if (new URLSearchParams(location.search).get('unsubscribed') === '1') {
-    const msg = document.getElementById('newsletter-msg');
-    const form = document.getElementById('newsletter-form');
+    // The function redirects to the home page, which only has the inline form;
+    // sightings.html has the main one. Use whichever this page has.
+    const mainMsg = document.getElementById('newsletter-msg');
+    const msg  = mainMsg || document.getElementById('inline-newsletter-msg');
+    const form = document.getElementById('newsletter-form') || document.querySelector('.inline-newsletter-form');
     if (msg && form) {
         form.style.display = 'none';
         msg.textContent = "You've been unsubscribed. Sorry to see you go!";
-        msg.style.color = '#888';
+        if (mainMsg) msg.style.color = '#888';  // the inline box is white on green
         msg.style.display = 'block';
+        msg.scrollIntoView({ block: 'center' });
     }
     // Clean URL without reloading
     history.replaceState(null, '', location.pathname);
