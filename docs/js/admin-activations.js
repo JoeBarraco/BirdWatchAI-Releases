@@ -239,11 +239,11 @@
             <td>${r.feeder ? esc(r.feeder)
                 : (r.feederId === null && r.status !== 'none' ? '<span class="aa-dim" title="This key\'s feeder has not shared to the community">not sharing</span>' : '')}</td>
             <td>${pill}</td>
+            <td>${r.last ? `${esc(ago(r.last))}<span class="aa-sub">${esc(fmt(r.last))}</span>` : ''}</td>
             <td>${esc(platformLabel(r.platform))}</td>
             <td>${r.version ? 'v' + esc(r.version) : ''}</td>
             <td>${r.first ? `<span title="${esc(fmt(r.first))}">${esc(fmt(r.first))}</span>`
                           : (r.issued ? `<span class="aa-dim" title="Issued">issued ${esc(fmt(r.issued))}</span>` : '')}</td>
-            <td>${r.last ? `<span title="${esc(fmt(r.last))}">${esc(ago(r.last))}</span>` : ''}</td>
         </tr>`;
     }
 
