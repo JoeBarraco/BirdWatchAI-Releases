@@ -257,6 +257,15 @@ videoModal.addEventListener('click', e => {
 });
 videoPlayer.addEventListener('click', e => e.stopPropagation());
 document.getElementById('video-modal-close').addEventListener('click', closeVideoPlayer);
+// Clicking the browser's own time bar or pause button leaves it focused, and Chrome then keeps the
+// keyboard to itself: on the bar the arrows jump 1% of the clip (about three frames), and the handler
+// below never hears them. So once the bar is let go, or the clip pauses, move the focus to the video.
+// (Losing the pointer capture is the only sign of letting go that the controls pass on to the page.)
+['lostpointercapture', 'pause'].forEach(type => videoPlayer.addEventListener(type, () => {
+    if (!videoModal.classList.contains('open') || document.activeElement !== videoPlayer) return;
+    videoPlayer.blur();
+    videoPlayer.focus({ preventScroll: true });
+}));
 // Paused, the arrow keys step a frame at a time; comma and period do it any time. Capture phase, so
 // neither the player's own arrow keys (skip 5 s) nor the page's shortcuts act on the same press.
 document.addEventListener('keydown', e => {
