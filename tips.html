@@ -1,0 +1,238 @@
+<!DOCTYPE html> 
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bird Feeder Camera Tips and Tricks | BirdWatchAI</title>
+    <link rel="canonical" href="https://www.birdwatchai.com/tips.html">
+    <meta name="description" content="Get sharper photos, better bird identification and more visitors: camera placement, the settings we use on our own feeders, and how to get more from BirdWatchAI.">
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&family=Source+Sans+3:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- ?v= is a cache buster. Bump it whenever style.css or main.js changes:
+         GitHub Pages serves these with a 10-minute max-age, so without it a
+         browser can pair new HTML with the previous JS, and a mismatch there
+         silently breaks anything scripted (the pricing configurator especially). -->
+    <link rel="stylesheet" href="css/style.css?v=e18f0a5d">
+    <link rel="icon" type="image/png" href="images/favicon.png">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#2d5a3d">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="BirdWatchAI">
+    <link rel="apple-touch-icon" href="images/icon-192.png">
+    <!-- Apply saved theme before first paint to prevent flash -->
+    <script>
+        (function() {
+            const t = localStorage.getItem('bwai-theme');
+            if (t) document.documentElement.setAttribute('data-theme', t);
+        })();
+    </script>
+    <style>
+        /* Page-only: one readable column in two groups, instead of the shared two-column cards. */
+        .faq .faq-grid { display: block; max-width: 760px; margin: 0 auto; }
+        .faq .faq-item { margin-bottom: 18px; scroll-margin-top: 100px; }
+        .faq .faq-item p + p, .faq .faq-item ul + p { margin-top: 10px; }
+        .faq .faq-item ul { list-style: disc; padding-left: 1.2rem; margin: 8px 0; color: var(--color-gray-700); font-size: .9375rem; line-height: 1.7; }
+        .faq .faq-item p { color: var(--color-gray-700); }
+        .faq .faq-item a { text-decoration: underline; }
+        .faq-group { font-size: 1.6rem; margin: 48px 0 16px; }
+        .faq-group:first-child { margin-top: 0; }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="nav" aria-label="Main navigation">
+        <div class="nav-container">
+            <a href="./" class="nav-logo">
+                <img src="images/logo.png" alt="BirdWatchAI" class="nav-logo-img">
+                <span>BirdWatchAI</span>
+            </a>
+            <div class="nav-links" role="menubar">
+                <a href="./#features" role="menuitem">Features</a>
+                <a href="./#how-it-works" role="menuitem">How It Works</a>
+                <a href="shop.html" role="menuitem">Pricing</a>
+                <a href="home-assistant.html" role="menuitem">Home Assistant</a>
+                <a href="./#home-classroom" role="menuitem">Home Classroom</a>
+                <!-- The builder is the buying path, and it sits at the bottom of the
+                     pricing section — too far down to find by scrolling. It gets its
+                     own nav entry rather than hiding behind "Pricing". -->
+                <a href="shop.html#build" role="menuitem">Build Yours</a>
+                <a href="print-your-own.html" role="menuitem">Downloads</a>
+                <a href="docs/manual/" role="menuitem">Manual</a>
+                <!-- Name first, "live" as a modifier: the label has to predict
+                     the destination, and that page is headed "Community Feed".
+                     "Live Community Feed" read as a different page. -->
+                <a href="docs/community.html" class="nav-live" role="menuitem">🔴 Community Feed (LIVE!)</a>
+                <!-- "Start", not "Download": the server edition is installed with
+                     Docker rather than fetched as a .exe, so a download label
+                     promises a button that doesn't exist. -->
+                <a href="install.html" class="btn btn-nav" role="menuitem">Start Free Trial</a>
+            </div>
+            <button id="theme-toggle-main" onclick="toggleMainTheme()" aria-label="Toggle dark mode" style="background:none;border:none;cursor:pointer;font-size:1rem;padding:4px 8px;line-height:1;margin-right:4px;color:inherit;" title="Toggle dark mode">🌙 Theme</button>
+            <button class="nav-mobile-toggle" aria-label="Toggle menu" aria-expanded="false">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Live Detection Ticker -->
+    <div id="live-ticker" style="display:none;background:var(--color-primary);color:white;font-size:0.8125rem;padding:6px 0;overflow:hidden;white-space:nowrap;">
+        <div id="ticker-inner" style="display:inline-block;animation:ticker-scroll 30s linear infinite;"></div>
+    </div>
+
+    <main class="subpage">
+    <!-- Tips. The thank-you email for a new license links here
+         (supabase/functions/license-activation/welcome.ts in BirdWatchAI). -->
+    <section id="tips" class="faq" aria-labelledby="tips-heading">
+        <div class="container">
+            <div class="section-header">
+                <h1 id="tips-heading">Tips and Tricks</h1>
+                <p>What we've learned from running our own feeders.</p>
+            </div>
+
+            <div class="faq-grid">
+                <h2 class="faq-group">Sharper photos</h2>
+                <div class="faq-item" id="distance">
+                    <h3>Put the camera about 5 inches from the birds</h3>
+                    <p>That's the distance we like best. Add a macro lens, a small lens that helps the camera focus up close. It's well worth it. You can get one when you <a href="shop.html#build">build your kit</a>.</p>
+                </div>
+
+                <div class="faq-item" id="tapo-logo">
+                    <h3>Turn off the Tapo logo</h3>
+                    <p>The camera stamps its logo on the video, so it ends up in every bird photo. In the Tapo app, open the camera's settings, then <strong>Video and Display → On-Screen Display Info → Display Logo</strong>, and switch it off.</p>
+                </div>
+
+                <div class="faq-item" id="stream">
+                    <h3>Match the video stream to your Wi-Fi</h3>
+                    <p>With a strong Wi-Fi signal at the camera, use <strong>stream1</strong> for the sharpest picture. If the video freezes or breaks up, use <strong>stream2</strong>. It's the last part of the camera address in <strong>Settings → Camera</strong>. <a href="docs/tapo-setup.html">The Tapo guide explains both</a>.</p>
+                </div>
+
+                <div class="faq-item" id="camera-power">
+                    <h3>Use the power adapter that came with the camera</h3>
+                    <p>When we tried a USB-C charger with a USB-C to USB-C cable, it didn't work.</p>
+                </div>
+
+                <h2 class="faq-group">Better identification</h2>
+                <div class="faq-item" id="our-settings">
+                    <h3>Use the settings we use on our own feeders</h3>
+                    <p>In <strong>Settings → Identification</strong>:</p><ul><li><strong>Species model:</strong> BioCLIP 2. It needs a PC, or a Raspberry Pi with 2 GB of memory or more.</li><li><strong>Only consider species expected at this feeder's location and time of year:</strong> on. Set your location in <strong>Settings → Location</strong> first, or it has no effect.</li><li><strong>Birds on camera:</strong> 50% confidence</li><li><strong>Extra samples per sighting:</strong> 9. BirdWatchAI looks at more frames of each visit and keeps the best one.</li></ul>
+                </div>
+
+                <div class="faq-item" id="correct">
+                    <h3>Correct a wrong bird, and let it learn</h3>
+                    <p>In <strong>History</strong>, edit the sighting, pick the right bird and leave <strong>Remember this correction</strong> checked. Next time you edit that kind of mix-up, BirdWatchAI suggests the right bird. To have it fix repeat mix-ups by itself, turn on <strong>Apply strong learned corrections automatically</strong> in Settings → Identification.</p>
+                </div>
+
+                <div class="faq-item" id="animals">
+                    <h3>Find out who else is visiting</h3>
+                    <p>Turn on <strong>Also identify non-bird visitors</strong> in Settings → Identification to have squirrels, raccoons, deer and more named too. It needs BioCLIP 2.</p>
+                </div>
+
+                <div class="faq-item" id="birdsong">
+                    <h3>Listen as well as look</h3>
+                    <p>If your camera has a microphone, turn on <strong>Listen for birdsong</strong> in <strong>Settings → Camera</strong>. Birds it hears are saved in History with a recording you can play. It's still marked experimental, and it's best with louder, lower voices such as crows, jays and woodpeckers.</p>
+                </div>
+
+                <h2 class="faq-group">More birds</h2>
+                <div class="faq-item" id="dense-bush">
+                    <h3>Put the feeder near a dense bush</h3>
+                    <p>Birds like to have cover close by. Keep an outdoor feeder at least 7 feet from the bush, so squirrels can't jump across.</p>
+                </div>
+
+                <div class="faq-item" id="squirrels">
+                    <h3>Try seed coated with red pepper</h3>
+                    <p>Birds can't taste the heat, but many squirrels don't like it. <a href="faq.html#keep-squirrels-off">See our other squirrel advice</a>.</p>
+                </div>
+
+                <div class="faq-item" id="wifi">
+                    <h3>Check the Wi-Fi before you pick a spot</h3>
+                    <p>Stand where the feeder will go and play a video on your phone with mobile data turned off. If it struggles, move the feeder closer to the house or add a Wi-Fi extender.</p>
+                </div>
+
+                <h2 class="faq-group">Get more from BirdWatchAI</h2>
+                <div class="faq-item" id="community">
+                    <h3>Join the community</h3>
+                    <p>It's included with your license. Turn on sharing in <strong>Settings → Community</strong> and you can see your feeder from any phone, <a href="docs/community.html">watch other people's feeders</a>, and help each other name birds. Photos and clips stay online for 30 days, and your sightings never expire.</p>
+                </div>
+
+                <div class="faq-item" id="backup">
+                    <h3>Turn on Online backup</h3>
+                    <p>If your computer or memory card dies, you can bring your feeder's settings and license back. Turn it on in <strong>Settings → Config</strong>, and link the feeder to your account in <strong>Settings → Community</strong>, because only its owner can restore it. Passwords are never sent.</p>
+                </div>
+
+                <div class="faq-item" id="home-assistant">
+                    <h3>Connect it to Home Assistant</h3>
+                    <p>Show who's at the feeder on your TV, or run a sprinkler when a squirrel turns up. <a href="home-assistant.html">See the ready-made automations</a>.</p>
+                </div>
+
+                <div class="faq-item" id="suggest">
+                    <h3>Tell us your idea</h3>
+                    <p>Have a tip of your own, or an idea to make BirdWatchAI better? <a href="docs/community.html?suggest=1">Send us a suggestion</a>. You'll need to sign in with a free account.</p>
+                </div>
+
+            </div>
+        </div>
+    </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer" role="contentinfo">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-brand">
+                    <img src="images/logo.png" alt="BirdWatchAI" class="footer-logo">
+                    <p>Automatic bird detection and identification for backyard bird enthusiasts.</p>
+                </div>
+                
+                <div class="footer-links">
+                    <div class="footer-column">
+                        <h4>Product</h4>
+                        <a href="./#features">Features</a>
+                        <a href="shop.html">Pricing</a>
+                        <a href="shop.html#build">Build Yours</a>
+                        <a href="print-your-own.html">Free 3D Print Files</a>
+                        <a href="install.html">Install It</a>
+                        <a href="install.html#requirements">Requirements</a>
+                    </div>
+                    
+                    <div class="footer-column">
+                        <h4>Resources</h4>
+                        <a href="docs/manual/">User Manual</a>
+                        <a href="docs/setup-guide.html">Setup Guide</a>
+                        <a href="docs/tapo-setup.html">TAPO C113 Guide</a>
+                        <a href="home-assistant.html">Home Assistant</a>
+                        <a href="tips.html">Tips and Tricks</a>
+                        <a href="faq.html">FAQ</a>
+                        <a href="docs/community.html">Community Feed</a>
+                        <a href="sightings.html">Community Sightings</a>
+                    </div>
+                    
+                    <div class="footer-column">
+                        <h4>Support</h4>
+                        <a href="mailto:support@birdwatchai.com">Contact Us</a>
+                        <a href="#">License Agreement</a>
+                        <a href="privacy.html">Privacy Policy</a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="footer-bottom">
+                <p>&copy; 2024&ndash;2026 Bird Brain Solutions LLC. Made with ❤️ for bird lovers everywhere.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="js/main.js?v=80b3d952"></script>
+    <script src="js/site.js?v=48d6c103"></script>
+<!-- Visit counts (GoatCounter: no cookies, no personal data) + where visitors came from, passed on to Gumroad. See privacy.html. -->
+<script src="/js/source-tag.js?v=ea21e971" defer></script>
+<script>/* GoatCounter: count each page once — drop ?query and /index.html so /, /index.html and /docs/community.html?id=… are not split */ window.goatcounter = { path: function (p) { return p.replace(/[?#].*$/, "").replace(/\/index\.html$/, "/") || "/"; } };</script>
+<script data-goatcounter="https://birdwatchai.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
