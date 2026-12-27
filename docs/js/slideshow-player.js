@@ -257,7 +257,7 @@ function tickClock() {
     cornerTimeEl.textContent = now.toLocaleTimeString(undefined,
         { hour: 'numeric', minute: '2-digit' });
     cornerDateEl.textContent = now.toLocaleDateString(undefined,
-        { weekday: 'long', month: 'long', day: 'numeric' });
+        { weekday: 'short', month: 'short', day: 'numeric' });
 }
 
 // ── Playback ───────────────────────────────────────────────
