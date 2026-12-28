@@ -377,8 +377,12 @@
             <tr>
                 <td>Out of disk on the host</td>
                 <td>
-                    Snapshots and clips grow without bound by default. In Settings → Storage,
-                    set a retention policy (e.g. delete snapshots older than 30 days). Then
+                    Snapshots and clips grow without bound by default. To free up
+                    space, delete sightings you don't need in History, which removes their
+                    photos and clips. To have old sightings deleted automatically, go to
+                    Settings → Detection and set <strong>Snapshot retention (days)</strong>, for
+                    example 30. In version 0.5.607 and earlier, that setting removes the photos
+                    but leaves the clips on the disk. Then run
                     <code>docker system prune -af</code> to reclaim old image layers.
                 </td>
             </tr>
