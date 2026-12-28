@@ -1545,7 +1545,7 @@ function toggleNotifications() {
 function checkForRareNotifications(detections) {
     if (!notificationsEnabled || Notification.permission !== 'granted') return;
     const rare = detections.filter(d =>
-        (d.rarity === 'Rare' || d.rarity === 'Very Rare') && !seenRareIds.has(d.id)
+        (d.rarity === 'Rare' || d.rarity === 'Very Rare') && !isPendingId(d) && !seenRareIds.has(d.id)
     );
     rare.forEach(d => {
         seenRareIds.add(d.id);

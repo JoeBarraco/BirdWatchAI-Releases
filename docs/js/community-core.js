@@ -322,6 +322,18 @@ function isBirdDetection(d) {
     return !d || d.is_bird !== false;
 }
 
+// A correction to a rare bird, or to one that is new for its feeder, that nobody but the owner has
+// agreed with yet (supabase/setup-id-corrections.sql in the BirdWatchAI repo). It is in the feed so
+// people can look at it, and in nothing that counts.
+function isPendingId(d) {
+    return !!d && d.id_pending === true;
+}
+
+// What the Stats tabs count.
+function countsInStats(d) {
+    return isBirdDetection(d) && !isPendingId(d);
+}
+
 // A bird identified by its song ("Listen for birdsong", server 0.5.477+; supabase/
 // setup-community-heard.sql). Its image_url is a spectrogram of the song, not a photo, and
 // audio_url is the recording. It is a bird — it counts in Stats and life lists like any other —
@@ -353,6 +365,7 @@ function birdPhotoUrl(d) {
 //             This one is the site's own: the server's History page does not have it yet, so a
 //             ?kind=oncamera link opened there falls back to everything. Add it there to match.
 //   "sweeps"  videos the Squirrel Sweep is in; the same value works on the server's History and Clips
+//   "confirm" corrections waiting for somebody else to agree. The site's own.
 // Also pushed down to PostgREST (serverFilterParams); this keeps rows already in memory honest.
 function matchesKind(d, kind) {
     if (kind === 'birds')   return isBirdDetection(d);
@@ -361,6 +374,7 @@ function matchesKind(d, kind) {
     if (kind === 'animals') return !isBirdDetection(d);
     if (kind === 'oncamera') return !isHeardDetection(d);
     if (kind === 'sweeps')  return isSweepVideo(d);
+    if (kind === 'confirm') return isPendingId(d);
     return true;
 }
 
@@ -368,7 +382,7 @@ function matchesKind(d, kind) {
 // Nov 2026; anything unknown means everything.
 function normalizeKind(kind) {
     if (kind === 'seen') return 'camera';
-    return ['birds', 'camera', 'oncamera', 'heard', 'animals', 'sweeps'].includes(kind) ? kind : '';
+    return ['birds', 'camera', 'oncamera', 'heard', 'animals', 'sweeps', 'confirm'].includes(kind) ? kind : '';
 }
 
 // The Gallery shows photos only, so it never has heard birds. There the Type filter offers just
@@ -507,7 +521,7 @@ async function loadSeasonEarliest() {
         // badge.
         const rows = await fetchAllRows(
             `${SUPABASE_URL}/rest/v1/community_detections?select=id,species,detected_at`
-            + `&detected_at=gte.${encodeURIComponent(yearStart)}&order=detected_at.asc`,
+            + `&id_pending=eq.false&detected_at=gte.${encodeURIComponent(yearStart)}&order=detected_at.asc`,
             sbAuthed());
         if (!rows) return;
         const earliest = {};
@@ -566,6 +580,7 @@ function serverFilterParams() {
     if (kind === 'animals') params += '&is_bird=eq.false';
     if (kind === 'oncamera') params += '&is_heard=eq.false';
     if (kind === 'sweeps')  params += '&has_sweep=eq.true&video_url=not.is.null';
+    if (kind === 'confirm') params += '&id_pending=eq.true';
     if (feeder)          params += `&feeders.display_name=eq.${encodeURIComponent(feeder)}`;
     return { params, feederScoped: !!feeder };
 }
@@ -876,7 +891,7 @@ async function loadFeed(append = false, { keepDepth = false } = {}) {
         renderBirdOfTheDay(allDetections);
         // Confetti for brand-new Very Rare detections (even without notifications)
         if (hadDetections && !historical && prevTop !== allDetections[0]?.id) {
-            const newVeryRare = allDetections.find(d => d.id !== prevTop && d.rarity === 'Very Rare' && !seenRareIds.has(d.id));
+            const newVeryRare = allDetections.find(d => d.id !== prevTop && d.rarity === 'Very Rare' && !isPendingId(d) && !seenRareIds.has(d.id));
             if (newVeryRare) {
                 seenRareIds.add(newVeryRare.id);
                 localStorage.setItem('bwai-seen-rare', JSON.stringify([...seenRareIds]));
@@ -1034,7 +1049,7 @@ async function refreshFeed() {
             renderBirdOfTheDay(allDetections);
             if (hadDetections && !historical && prevTop !== allDetections[0]?.id) {
                 const newVeryRare = allDetections.find(
-                    d => freshIds.includes(d.id) && d.rarity === 'Very Rare' && !seenRareIds.has(d.id));
+                    d => freshIds.includes(d.id) && d.rarity === 'Very Rare' && !isPendingId(d) && !seenRareIds.has(d.id));
                 if (newVeryRare) {
                     seenRareIds.add(newVeryRare.id);
                     localStorage.setItem('bwai-seen-rare', JSON.stringify([...seenRareIds]));

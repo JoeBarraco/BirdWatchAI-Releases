@@ -172,7 +172,7 @@ function renderFeed() {
     if (seasonEarliestBySpecies) {
         visible.forEach(d => {
             // Birds only: a season of squirrels is not news.
-            if (isBirdDetection(d) && d.detected_at && seasonEarliestBySpecies[d.species] === d.detected_at) {
+            if (countsInStats(d) && d.detected_at && seasonEarliestBySpecies[d.species] === d.detected_at) {
                 firstOfSeason.add(d.id);
             }
         });
@@ -219,8 +219,10 @@ function renderFeed() {
                         ? ' <span class="badge-first-season">🌱 First of Season</span>' : ''}${isBirdDetection(d)
                         ? '' : ' <span class="badge-visitor" title="Not a bird: a visitor identified by the feeder">🐾 Visitor</span>'}${isHeardDetection(d)
                         ? ' <span class="badge-heard" title="Identified by its song. The picture is a spectrogram of the song.">🎵 Heard</span>' : ''}${isSweepVideo(d)
-                        ? ' <span class="badge-sweep" title="Squirrel Sweep, the BirdWatchAI squirrel arm, is in this video.">🧹 Squirrel Sweep</span>' : ''}
+                        ? ' <span class="badge-sweep" title="Squirrel Sweep, the BirdWatchAI squirrel arm, is in this video.">🧹 Squirrel Sweep</span>' : ''}${isPendingId(d)
+                        ? ' <span class="badge-pending-id" title="The owner corrected this one to a rare bird or one that is new for this feeder. It counts in the stats once somebody else agrees.">❓ Needs confirmation</span>' : ''}
                 </div>
+                ${idCorrectionHtml(d)}
                 <div class="card-meta">
                     ${d.feeders?.display_name ? `<span class="card-feeder">${feederMark(d.feeders)} ${esc(d.feeders.display_name)}${typeof feederPlanChip === 'function' ? feederPlanChip(d.feeders) : ''}</span>` : ''}${formatLocationChip(d)}
                 </div>
@@ -244,9 +246,12 @@ function renderFeed() {
                 <button class="card-comment-btn" onclick="openComments('${d.id}')" title="Comments">${commentBtnLabel(cCount)}</button>
                 ${typeof ownsFeeder === 'function' && ownsFeeder(feederId) ? ''
                     : `<button class="card-comment-btn" onclick="openSuggestSpecies('${d.id}')" title="Tell the owner which bird you think this is">🐦 Different bird?</button>`}
+                ${isPendingId(d) && !(typeof ownsFeeder === 'function' && ownsFeeder(feederId))
+                    ? `<button class="card-comment-btn card-confirm-btn" onclick="confirmSpeciesId('${d.id}', this)" title="You looked, and you agree with this name">✅ I agree: ${esc(d.species)}</button>` : ''}
                 <button class="card-flag-btn" onclick="openFlag('${d.id}')" title="Report this detection">🚩 Report</button>
                 ${isModLoggedIn() ? `<div class="mod-actions">
                     <button onclick="openModEdit('${d.id}')">✏️ Edit</button>
+                    ${isPendingId(d) ? `<button onclick="modConfirmSpeciesId('${d.id}', this)">✅ Confirm ID</button>` : ''}
                     <button class="mod-delete-btn" onclick="confirmModDelete('${d.id}')">🗑️ Delete</button>
                     ${typeof modSelecting === 'undefined' || !modSelecting ? `<button onclick="startModSelect('${d.id}')" title="Select several detections to delete at once">☑ Select</button>` : ''}
                 </div>` : ''}
@@ -257,6 +262,15 @@ function renderFeed() {
     if (typeof fillWikiPhotos === 'function') fillWikiPhotos(document.getElementById('feed-view'));
     // A shared link's card keeps its highlight through redraws (community-auth.js).
     if (typeof reapplySharedHighlight === 'function') reapplySharedHighlight();
+}
+
+// Who named it, when that wasn't the AI. The AI's own answer stays readable so anyone can judge.
+function idCorrectionHtml(d) {
+    if (!d.ai_species) return '';
+    const who = d.corrected_by === 'moderator' ? 'Corrected by a moderator'
+              : d.corrected_by === 'learned' ? 'Corrected automatically by the feeder' : 'Corrected by the owner';
+    const pct = Number.isFinite(d.ai_confidence) ? `, ${Math.round(d.ai_confidence)}%` : '';
+    return `<div class="card-meta card-id-correction">✏️ ${who}${d.id_confirmed_at && d.corrected_by !== 'moderator' ? ', confirmed' : ''} · AI said ${esc(d.ai_species)}${pct}</div>`;
 }
 
 // What a heard bird looks like, beside the picture of its song and the same size: the clearest
@@ -1225,8 +1239,8 @@ async function loadAllThenRenderStats() {
 function renderStats() {
     if (currentView !== 'stats') return;
     // Every Stats tab (here, Trend, Calendar, Records, Pairs) counts birds only: see
-    // isBirdDetection. The feed, map, gallery and CSV export still include visitors.
-    const visible = applyClientFilters(allDetections).filter(isBirdDetection);
+    // isBirdDetection, and countsInStats. The feed, map, gallery and CSV export still include visitors.
+    const visible = applyClientFilters(allDetections).filter(countsInStats);
     const total   = visible.length;
 
     // ── Month-over-month helpers ──────────────────────────
@@ -1235,8 +1249,8 @@ function renderStats() {
     const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1).toISOString();
     const lastMonthEnd   = thisMonthStart;
 
-    const thisMo = applyClientFilters(allDetections).filter(isBirdDetection).filter(d => d.detected_at >= thisMonthStart);
-    const lastMo = applyClientFilters(allDetections).filter(isBirdDetection).filter(d => d.detected_at >= lastMonthStart && d.detected_at < lastMonthEnd);
+    const thisMo = applyClientFilters(allDetections).filter(countsInStats).filter(d => d.detected_at >= thisMonthStart);
+    const lastMo = applyClientFilters(allDetections).filter(countsInStats).filter(d => d.detected_at >= lastMonthStart && d.detected_at < lastMonthEnd);
 
     function momDelta(curr, prev) {
         if (!prev) return '';
@@ -1806,7 +1820,7 @@ function toggleTrendSpecies(sp) {
 }
 
 function renderTrend() {
-    const visible = applyClientFilters(allDetections).filter(isBirdDetection);
+    const visible = applyClientFilters(allDetections).filter(countsInStats);
     const panel   = document.getElementById('stats-trend');
     if (!visible.length) {
         panel.innerHTML = '<div class="feed-empty">No data for the current filters.</div>';
@@ -2021,7 +2035,7 @@ function renderTrendChart() {
 function renderCalendar() {
     const panel = document.getElementById('stats-calendar');
     if (!panel) return;
-    const visible = applyClientFilters(allDetections).filter(isBirdDetection);
+    const visible = applyClientFilters(allDetections).filter(countsInStats);
     if (!visible.length) {
         panel.innerHTML = '<div class="feed-empty">No data for the current filters.</div>';
         return;
@@ -2178,7 +2192,7 @@ function renderCalendar() {
 function renderRecords() {
     const panel = document.getElementById('stats-records');
     if (!panel) return;
-    const visible = applyClientFilters(allDetections).filter(isBirdDetection);
+    const visible = applyClientFilters(allDetections).filter(countsInStats);
     if (!visible.length) {
         panel.innerHTML = '<div class="feed-empty">No data for the current filters.</div>';
         return;
@@ -2337,7 +2351,7 @@ function renderRecords() {
 function renderPairs() {
     const panel = document.getElementById('stats-pairs');
     if (!panel) return;
-    const visible = applyClientFilters(allDetections).filter(isBirdDetection);
+    const visible = applyClientFilters(allDetections).filter(countsInStats);
     if (!visible.length) {
         panel.innerHTML = '<div class="feed-empty">No data for the current filters.</div>';
         return;

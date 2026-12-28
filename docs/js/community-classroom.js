@@ -1611,7 +1611,7 @@ async function loadClassroomData(room) {
               // cats...) stores them with is_bird = false; every lesson here is about birds,
               // and a squirrel turning up as the answer to "which bird came most?" would be
               // wrong in front of a class.
-              + `&is_bird=eq.true`
+              + `&is_bird=eq.true&id_pending=eq.false`
               + `&is_heard=eq.false`   // seen birds: a heard one didn't visit, and its picture is a spectrogram
               + `&detected_at=gte.${encodeURIComponent(since)}`
               + `&order=detected_at.desc`;
@@ -1798,7 +1798,7 @@ async function cmFetchMonthRows(ids, untilIso) {
     const url = `${SUPABASE_URL}/rest/v1/community_detections`
               + `?select=feeder_id,species,detected_at`
               + `&feeder_id=in.(${ids.join(',')})`
-              + `&is_bird=eq.true`   // birds only, as above
+              + `&is_bird=eq.true&id_pending=eq.false`   // birds only, as above
               + `&is_heard=eq.false`   // seen birds: a heard one didn't visit, and its picture is a spectrogram
               + `&detected_at=gte.${encodeURIComponent(from)}`
               + `&detected_at=lt.${encodeURIComponent(untilIso)}`
@@ -12096,7 +12096,7 @@ function cmFetchPhotoWeek(feederId, at) {
         const url = `${SUPABASE_URL}/rest/v1/community_detections`
                   + `?select=feeder_id,species,detected_at,image_url,confidence`
                   + `&feeder_id=eq.${encodeURIComponent(feederId)}`
-                  + `&is_bird=eq.true`   // birds only: lessons are about birds
+                  + `&is_bird=eq.true&id_pending=eq.false`   // birds only: lessons are about birds
                   + `&is_heard=eq.false`   // seen birds: a heard one didn't visit, and its picture is a spectrogram
                   + `&detected_at=gte.${encodeURIComponent(from.toISOString())}`
                   + `&detected_at=lt.${encodeURIComponent(to.toISOString())}`
@@ -17472,7 +17472,7 @@ async function deleteClassroom(id) {
 // one row with an exact count and read the total off the content-range header.
 async function cmCountDetections(feederId, fromIso, toIso) {
     const url = `${SUPABASE_URL}/rest/v1/community_detections?select=id`
-              + `&is_bird=eq.true`   // predictions are about birds
+              + `&is_bird=eq.true&id_pending=eq.false`   // predictions are about birds
               + `&is_heard=eq.false`   // seen birds: a heard one didn't visit, and its picture is a spectrogram
               + `&feeder_id=eq.${feederId}`
               + `&detected_at=gte.${encodeURIComponent(fromIso)}`

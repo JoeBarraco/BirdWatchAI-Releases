@@ -1743,6 +1743,19 @@
         }
         /* The Squirrel Sweep is in this clip (isSweepVideo). Amber, as in the feeder's own History;
            dark text because white on amber is too faint to read at this size. */
+        .badge-pending-id {
+            display: inline-block;
+            font-size: 10px;
+            font-weight: 700;
+            background: #fff3e0;
+            color: #8a4b00;
+            border: 1px solid #ffb74d;
+            border-radius: 4px;
+            padding: 1px 5px;
+            margin-left: 4px;
+            vertical-align: middle;
+        }
+        .card-id-correction { font-size: 0.8125rem; color: var(--color-gray-500); }
         .badge-sweep {
             display: inline-block;
             font-size: 10px;

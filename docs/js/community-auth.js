@@ -204,7 +204,7 @@ function renderBirdOfTheDay(detections) {
     // UTC-sliced timestamps would miss morning detections in western timezones and
     // roll late-evening ones forward into "tomorrow" in eastern ones.
     const today = localDayKeyFromDate(new Date());
-    const todays = detections.filter(d => localDayKey(d.detected_at) === today);
+    const todays = detections.filter(d => localDayKey(d.detected_at) === today && !isPendingId(d));
     if (!todays.length) return;
 
     const byRarity = r => r === 'Very Rare' ? 3 : r === 'Rare' ? 2 : r === 'Uncommon' ? 1 : 0;
@@ -1409,6 +1409,14 @@ async function doModSave() {
         const d = allDetections.find(x => String(x.id) === String(detectionId));
         const oldSpecies = d?.species;
         if (d) {
+            if (d.species !== species) {
+                // As detection_id_guard does it: a moderator's name is settled.
+                d.ai_confidence = d.ai_species ? d.ai_confidence : d.confidence;
+                d.ai_species = d.ai_species || d.species;
+                d.corrected_by = 'moderator';
+                if (d.ai_species === species) d.ai_species = d.corrected_by = null;
+                d.id_pending = false;
+            }
             d.species = species;
             d.rarity = rarity;
             if (modEditDeletePhoto) d.image_url = null;
@@ -3169,6 +3177,56 @@ async function submitSuggestSpecies() {
     } finally {
         send.disabled = false;
     }
+}
+
+// ── Agree with a correction ──────────────────────────────
+// confirm_species_id / moderator_confirm_species, setup-id-corrections.sql. The name on the card is
+// sent along, so agreeing with a bird that has been renamed since is refused rather than counted.
+async function confirmSpeciesId(detectionId, btn) {
+    if (!currentUser) { openUserLogin(); return; }
+    if (isModAsCommunityUser) { showToast('As a moderator, use Confirm ID.'); return; }
+    const d = allDetections.find(x => String(x.id) === String(detectionId));
+    if (!d) return;
+    if (btn) btn.disabled = true;
+    try {
+        const { data, error } = await sbRpc('confirm_species_id', { p_detection_id: d.id, p_species: d.species }, true);
+        if (error) { showToast(error.message || 'Could not save that. Please try again.'); return; }
+        if (data && data.confirmed) {
+            markIdConfirmed(d);
+            showToast(`Thanks! This ${d.species} is confirmed.`);
+        } else {
+            showToast('Thanks! A very rare bird needs one more person to agree.');
+        }
+    } catch {
+        showToast('Could not save that. Please check your connection and try again.');
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+}
+
+async function modConfirmSpeciesId(detectionId, btn) {
+    const d = allDetections.find(x => String(x.id) === String(detectionId));
+    if (!d) return;
+    if (btn) btn.disabled = true;
+    try {
+        const { error } = await sbRpc('moderator_confirm_species', { p_token: getModToken(), p_detection_id: d.id });
+        if (error) {
+            if (!handleModSessionError(error)) showToast('Error: ' + (error.message || 'Could not confirm'));
+            return;
+        }
+        markIdConfirmed(d);
+        showToast(`${d.species} confirmed.`);
+    } catch {
+        showToast('Could not save that. Please check your connection and try again.');
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+}
+
+function markIdConfirmed(d) {
+    d.id_pending = false;
+    d.id_confirmed_at = new Date().toISOString();
+    renderFeed();
 }
 
 // ── Mod: flag queue ──────────────────────────────────────
