@@ -8,7 +8,7 @@
      'on'       everyone pays through Stripe (the flip). ?stripe=gumroad keeps one tab on Gumroad.
 
    How pages use it:
-     * Any <a data-shop-item="<shop_items key>"> keeps its Gumroad href. When Stripe is on for
+     * Any <a data-shop-item="<shop_items key>"> links to our own shop page (for new tabs). When Stripe is on for
        this visitor, a click starts Stripe checkout for that item instead. If Stripe checkout
        can't be started, the buyer sees the reason and the support address. (Gumroad was the
        backup until 2026-12-29; its products are unpublished, so rolling back to 'off' or

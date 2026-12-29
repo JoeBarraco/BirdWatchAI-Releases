@@ -996,7 +996,7 @@
             code you already have.
         </p>
 
-        <!-- Buy a community. Plain links to the Gumroad product pages, matching how
+        <!-- Buy a community. Plain links, matching how
              js/main.js does every purchase on the landing page — no overlay script.
              The code is emailed on purchase and redeemed in the form below; it isn't
              tied to the account that bought it, so a gift or a purchase made on a
@@ -1009,15 +1009,15 @@
             </p>
 
             <div class="community-tier-list">
-                <a class="community-tier" data-shop-item="community-small" href="https://birdbrainllc.gumroad.com/l/zrrzco?utm_source=birdwatchai.com&amp;utm_medium=website&amp;utm_campaign=community" target="_blank" rel="noopener">
+                <a class="community-tier" data-shop-item="community-small" href="/shop.html#opt-community" target="_blank" rel="noopener">
                     <span class="community-tier-size">Up to 5 feeders</span>
                     <span class="community-tier-price">$20</span>
                 </a>
-                <a class="community-tier" data-shop-item="community-medium" href="https://birdbrainllc.gumroad.com/l/ppbud?utm_source=birdwatchai.com&amp;utm_medium=website&amp;utm_campaign=community" target="_blank" rel="noopener">
+                <a class="community-tier" data-shop-item="community-medium" href="/shop.html#opt-community" target="_blank" rel="noopener">
                     <span class="community-tier-size">Up to 25 feeders</span>
                     <span class="community-tier-price">$50</span>
                 </a>
-                <a class="community-tier" data-shop-item="community-large" href="https://birdbrainllc.gumroad.com/l/vdhkakw?utm_source=birdwatchai.com&amp;utm_medium=website&amp;utm_campaign=community" target="_blank" rel="noopener">
+                <a class="community-tier" data-shop-item="community-large" href="/shop.html#opt-community" target="_blank" rel="noopener">
                     <span class="community-tier-size">Up to 100 feeders</span>
                     <span class="community-tier-price">$150</span>
                 </a>
@@ -1601,7 +1601,7 @@
      a stale community-views.js is the bad mix: the old switchView() has no branch for a tab that
      now exists, so it hides every view, matches none, and leaves a blank page under the tab bar.
      Bump these whenever a change to the view list or the render hooks must land immediately. -->
-<script src="../js/shop-stripe.js?v=58a18f9a"></script>
+<script src="../js/shop-stripe.js?v=12a00942"></script>
 <script src="js/community-core.js?v=ef4de715"></script>
 <!-- ?v=2: renderFeeders() now emits a badge strip per card and the Leaderboard
      grew four badge columns. A stale copy would leave the new badges modal and
@@ -1650,7 +1650,7 @@
      script renders buttons wired to functions that don't exist, and against a
      cached stylesheet renders the tier rows as bare links. css/community.css is
      pinned to v=7 for the same reason. -->
-<script src="js/community-communities.js?v=be6c27b8"></script>
+<script src="js/community-communities.js?v=65bd2054"></script>
 <!-- QR for the classroom lobby's join code. Same-origin on purpose: the
      lobby is the screen that must work when a lesson starts, and a CDN
      blocked by school wifi at that moment ends the lesson.
@@ -1682,7 +1682,7 @@
 <!-- Take-home card, class journal, certificate. After the classroom file, whose helpers it uses. -->
 <script src="js/classroom-keepsakes.js?v=d9fd40f3"></script>
 <!-- Home Classroom: Classroom for a family (setup-home-classroom.sql). -->
-<script src="js/classroom-home.js?v=85a7aa39"></script>
+<script src="js/classroom-home.js?v=1ae24913"></script>
 <!-- Class logos, and a Home Classroom's own (setup-classroom-logos.sql). -->
 <script src="js/classroom-logos.js?v=8289354d"></script>
 <!-- Drag the classes into your own order (setup-classroom-order.sql). -->
@@ -1713,7 +1713,7 @@
     <div style="margin-top:.5rem">&copy; 2024&ndash;2026 Bird Brain Solutions LLC</div>
 </footer>
 <!-- Visit counts (GoatCounter: no cookies, no personal data) + where visitors came from, passed on to Gumroad. See privacy.html. -->
-<script src="/js/source-tag.js?v=ea21e971" defer></script>
+<script src="/js/source-tag.js?v=107c2dc9" defer></script>
 <script>/* GoatCounter: count each page once — drop ?query and /index.html so /, /index.html and /docs/community.html?id=… are not split */ window.goatcounter = { path: function (p) { return p.replace(/[?#].*$/, "").replace(/\/index\.html$/, "/") || "/"; } };</script>
 <script data-goatcounter="https://birdwatchai.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>

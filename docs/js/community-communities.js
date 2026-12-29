@@ -813,10 +813,10 @@ function syncCommunitySchoolUI(cid) {
 
 // ── Where a school is bought ─────────────────────────────────────────────
 //
-// Everything on this site is bought through GUMROAD. Stripe handles the
-// desktop software licences and nothing else, so a community — school or
-// otherwise — is a Gumroad link, exactly like the three tier links written
-// into community.html and like every purchase on the landing page.
+// Everything on this site is bought through STRIPE (since 2026-12-04). A click
+// opens checkout for the entry's `key`, its shop_items key, via
+// js/shop-stripe.js. `url` is only where the link goes when opened in a new
+// tab: our own shop page, like the three tier links in community.html.
 //
 // The school products are listed HERE rather than in the markup because they
 // do not exist yet. An entry with no `url` renders nothing at all, so the
@@ -846,19 +846,19 @@ function syncCommunitySchoolUI(cid) {
 const SCHOOL_BUY = {
     community: [
         { key: 'school-5', classes: 5,    size: 'Up to 5 classes',   price: '$99',
-          url: 'https://birdbrainllc.gumroad.com/l/bwa-school-5?utm_source=birdwatchai.com&utm_medium=community-site&utm_campaign=school' },
+          url: '/shop.html#opt-community' },
         { key: 'school-25', classes: 25,   size: 'Up to 25 classes',  price: '$249',
-          url: 'https://birdbrainllc.gumroad.com/l/bwa-school-25?utm_source=birdwatchai.com&utm_medium=community-site&utm_campaign=school' },
+          url: '/shop.html#opt-community' },
         { key: 'school-unlimited', classes: null, size: 'Unlimited classes', price: '$499',
-          url: 'https://birdbrainllc.gumroad.com/l/bwa-school-unlimited?utm_source=birdwatchai.com&utm_medium=community-site&utm_campaign=school' },
+          url: '/shop.html#opt-community' },
     ],
     renewal: [
         { key: 'classroom-5', classes: 5,    price: '$49',
-          url: 'https://birdbrainllc.gumroad.com/l/bwa-classroom-5?utm_source=birdwatchai.com&utm_medium=community-site&utm_campaign=classroom-renewal' },
+          url: '/shop.html#opt-community' },
         { key: 'classroom-25', classes: 25,   price: '$199',
-          url: 'https://birdbrainllc.gumroad.com/l/bwa-classroom-25?utm_source=birdwatchai.com&utm_medium=community-site&utm_campaign=classroom-renewal' },
+          url: '/shop.html#opt-community' },
         { key: 'classroom-unlimited', classes: null, price: '$449',
-          url: 'https://birdbrainllc.gumroad.com/l/bwa-classroom-unlimited?utm_source=birdwatchai.com&utm_medium=community-site&utm_campaign=classroom-renewal' },
+          url: '/shop.html#opt-community' },
     ],
 };
 

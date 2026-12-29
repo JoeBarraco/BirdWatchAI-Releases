@@ -13,8 +13,9 @@
    3. When a Gumroad link is clicked, rewrites its utm_source to that source, so the
       sale in Gumroad shows "tiktok", "printables.com", etc. utm_medium / utm_campaign
       on the link stay as they are (they say which page and product it was bought from).
-   4. Counts each Gumroad click in GoatCounter as a "buy-<product>" event, so the
-      visit stats show which buy buttons get used (see privacy.html).
+   4. Counts each click on a buy button (data-shop-item, or a Gumroad link) in
+      GoatCounter as a "buy-<product>" event, so the visit stats show which buy
+      buttons get used (see privacy.html).
 
    Loaded on every page with a plain <script src="/js/source-tag.js" defer>. No build step. */
 (function () {
@@ -78,20 +79,36 @@
     //    data-goatcounter-click on each link because many buy links are built
     //    by scripts (shop configurator, classroom and school plans). Only real
     //    clicks count: left click / Enter ('click') and middle click ('auxclick').
-    function countBuy(ev) {
-        if (ev.type === 'auxclick' && ev.button !== 1) return;
-        var a = ev.target && ev.target.closest ? ev.target.closest('a[href]') : null;
-        if (!a) return;
-        var url;
-        try { url = new URL(a.href, location.href); } catch (e) { return; }
-        if (!/(^|\.)gumroad\.com$/i.test(url.hostname)) return;
-        var m = url.pathname.match(/^\/l\/([^/]+)/);
-        var product = clean(m ? m[1] : url.searchParams.get('product')) || 'checkout';
+    //    A data-shop-item button opens Stripe and links to our own shop page, so it
+    //    is counted by its item, under the name its Gumroad link used to have: the
+    //    stats read the same before and after. Its middle click only opens the shop
+    //    page, which is not a buy click.
+    var SHOP_ITEM_NAMES = { 'community-small': 'zrrzco', 'community-medium': 'ppbud', 'community-large': 'vdhkakw' };
+    function shopItemName(key) {
+        if (SHOP_ITEM_NAMES[key]) return SHOP_ITEM_NAMES[key];
+        return /^(school|classroom|home)-/.test(key) ? 'bwa-' + key : key;
+    }
+    function count(product) {
         var gc = window.goatcounter;
         if (!gc || typeof gc.count !== 'function') return;  // blocked or not loaded yet
         try {
             gc.count({ path: 'buy-' + product, title: 'Buy: ' + product, event: true });
         } catch (e) { /* counting must never get in the way of buying */ }
+    }
+    function countBuy(ev) {
+        if (ev.type === 'auxclick' && ev.button !== 1) return;
+        var a = ev.target && ev.target.closest ? ev.target.closest('a[href]') : null;
+        if (!a) return;
+        if (a.dataset.shopItem) {
+            if (ev.type === 'click') count(shopItemName(clean(a.dataset.shopItem)));
+            return;
+        }
+        var url;
+        try { url = new URL(a.href, location.href); } catch (e) { return; }
+        if (!/(^|\.)gumroad\.com$/i.test(url.hostname)) return;
+        var m = url.pathname.match(/^\/l\/([^/]+)/);
+        var product = clean(m ? m[1] : url.searchParams.get('product')) || 'checkout';
+        count(product);
     }
     document.addEventListener('click', countBuy, { capture: true, passive: true });
     document.addEventListener('auxclick', countBuy, { capture: true, passive: true });
