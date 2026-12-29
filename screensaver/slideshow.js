@@ -196,6 +196,7 @@ function emptyMessage(result) {
     if (result.offline) {
         return 'No connection, and no photos saved yet — check back soon.';
     }
+    if (settings.sweepsOnly) return 'No Squirrel Sweep videos yet — check back soon.';
     const filtered = (settings.feeders && settings.feeders.length) ||
         (settings.photoAge && settings.photoAge !== 'all');
     return filtered

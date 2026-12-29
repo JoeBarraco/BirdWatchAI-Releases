@@ -39,6 +39,7 @@
         clipSeconds:    12,
         showVisitors:   true,
         showHeard:      false,
+        sweepsOnly:     false,
         refreshMinutes: 5,
     };
 
@@ -64,7 +65,7 @@
     let refreshTimer = null;
 
     function rendererSettings() {
-        return Object.assign({}, settings, {
+        return Object.assign({}, window.BwSlideshowFeed.playbackSettings(settings), {
             monitorIndex: screenIndex,
             monitorCount: screenCount,
             // Offset each screen's changes so the wall does not flip in unison.
@@ -82,7 +83,7 @@
     };
 
     async function loadFeed() {
-        const result = await window.BwSlideshowFeed.load(settings, seed);
+        const result = await window.BwSlideshowFeed.load(window.BwSlideshowFeed.playbackSettings(settings), seed);
         // Keep the last good feed: a failed refresh must not empty a running show.
         if (result.photos.length || !lastResult) lastResult = result;
         return result;
@@ -290,7 +291,7 @@
 
     const SELECTS = ['transition', 'interval', 'sortMode', 'photoAge', 'clipEvery', 'clipSeconds', 'refreshMinutes'];
     const NUMERIC = new Set(['interval', 'clipEvery', 'clipSeconds', 'refreshMinutes']);
-    const CHECKS  = ['showCaption', 'showProgress', 'showClock', 'playClips', 'showVisitors', 'showHeard'];
+    const CHECKS  = ['showCaption', 'showProgress', 'showClock', 'playClips', 'showVisitors', 'showHeard', 'sweepsOnly'];
 
     function fillForm() {
         for (const id of SELECTS) form.elements[id].value = String(settings[id]);
@@ -298,11 +299,15 @@
         syncClipFields();
     }
     function syncClipFields() {
-        const on = form.elements.playClips.checked;
+        // Only Squirrel Sweep videos decides all of these itself; they keep their values.
+        const sweeps = form.elements.sweepsOnly.checked;
+        for (const id of ['playClips', 'showVisitors', 'showHeard']) form.elements[id].disabled = sweeps;
+        const on = form.elements.playClips.checked && !sweeps;
         form.elements.clipEvery.disabled = !on;
         form.elements.clipSeconds.disabled = !on;
     }
     form.elements.playClips.addEventListener('change', syncClipFields);
+    form.elements.sweepsOnly.addEventListener('change', () => { syncClipFields(); fillFeeders(); });
 
     async function fillFeeders() {
         feederList.innerHTML = '<p class="ss-hint">Loading feeders…</p>';
@@ -310,6 +315,7 @@
             const names = await window.BwSlideshowFeed.listFeeders({
                 showHeard: form.elements.showHeard.checked,
                 showVisitors: form.elements.showVisitors.checked,
+                sweepsOnly: form.elements.sweepsOnly.checked,
             });
             const chosen = new Set(settings.feeders || []);
             feederList.innerHTML = '';

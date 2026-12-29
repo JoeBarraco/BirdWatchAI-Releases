@@ -208,18 +208,29 @@
             (hasLogoCol ? ',logo_url' : '') +
             (hasLogoCol && hasPlanCols ? ',storage_tier,storage_renews_at' : '') + ')';
     }
-    function currentSelect() {
-        return BASE_SELECT + (hasHeardCol ? ',is_heard' : '') + (hasBirdCol ? ',is_bird' : '') +
+    function currentSelect(kinds) {
+        return BASE_SELECT + (kinds && kinds.sweeps ? ',has_sweep' : '') + (hasHeardCol ? ',is_heard' : '') + (hasBirdCol ? ',is_bird' : '') +
             `,${feederSelect()}`;
     }
     function kindsOf(s) {
         return {
             heard:    !!(s && s.showHeard === true),
             visitors: !(s && s.showVisitors === false),
+            sweeps:   !!(s && s.sweepsOnly === true),
         };
+    }
+    // "Only Squirrel Sweep videos" (1.4.8) decides several other settings: videos and no stills, and each
+    // one played to its end, because a visit with several sweeps can run for minutes and the last sweep is
+    // the punch line. The saved settings keep their own values for when the box is unticked again.
+    const SWEEP_CLIP_SECONDS = 330;
+    function playbackSettings(settings) {
+        if (!settings || settings.sweepsOnly !== true) return settings;
+        return { ...settings, playClips: true, clipEvery: 0, clipSeconds: SWEEP_CLIP_SECONDS };
     }
     function kindFilter(kinds) {
         const k = kinds || kindsOf(null);
+        // Only videos with the Squirrel Sweep in them, whatever the other two say.
+        if (k.sweeps) return '&has_sweep=is.true&video_url=not.is.null';
         return (hasHeardCol && !k.heard ? '&is_heard=not.is.true' : '') +
                (hasBirdCol && !k.visitors ? '&is_bird=not.is.false' : '');
     }
@@ -278,7 +289,7 @@
     async function queryDetections({ since, until, feederIds, kinds, limit, offset, order, wantCount }) {
         const build = () => {
             let url = `${SUPABASE_URL}/rest/v1/community_detections` +
-                `?select=${currentSelect()}` +
+                `?select=${currentSelect(kinds)}` +
                 `&image_url=not.is.null` + kindFilter(kinds) +
                 `&order=detected_at.${order === 'asc' ? 'asc' : 'desc'}` +
                 `&limit=${limit || ROW_LIMIT}`;
@@ -351,7 +362,7 @@
     // private rows that must not be shown after signing out, and vice versa.
     function sampleKey(period, feederIds, kinds) {
         return `${period}|${feederIds ? [...feederIds].sort().join(',') : 'all'}` +
-            `|${kinds && kinds.heard ? 'h' : ''}${!kinds || kinds.visitors ? 'v' : ''}` +
+            `|${kinds && kinds.heard ? 'h' : ''}${!kinds || kinds.visitors ? 'v' : ''}${kinds && kinds.sweeps ? 's' : ''}` +
             `|${auth.isSignedIn() ? auth.email() || 'in' : 'out'}`;
     }
 
@@ -597,5 +608,5 @@
             .sort((a, b) => a.localeCompare(b));
     }
 
-    window.BwSlideshowFeed = { load, listFeeders, auth };
+    window.BwSlideshowFeed = { load, listFeeders, playbackSettings, auth };
 })();

@@ -66,6 +66,7 @@ const DEFAULT_SETTINGS = {
     clipSeconds: 12,        // give up on a clip after this long
     checkUpdates: true,     // look for a newer release once a day
     showVisitors: true,     // non-bird visitors (squirrels, deer...), is_bird = false
+    sweepsOnly:  false,     // nothing but videos with the Squirrel Sweep in them
     showHeard:   false,     // birds heard by their song; the picture is a spectrogram
 };
 
@@ -76,6 +77,11 @@ function loadSettings() {
     } catch {
         return { ...DEFAULT_SETTINGS };
     }
+}
+
+// What the slideshow runs on. Settings itself uses loadSettings(), so it shows what was saved.
+function playbackSettings() {
+    return feed.playbackSettings(loadSettings());
 }
 
 function saveSettings(settings) {
@@ -157,7 +163,7 @@ ipcMain.handle('open-external', (_e, url) => {
 // ── Screensaver mode ───────────────────────────────────────
 function launchScreensaver() {
     const displays = screen.getAllDisplays();
-    const settings = loadSettings();
+    const settings = playbackSettings();
     const windows  = [];
     let   armed    = false; // Don't react to input until the grace period ends
     let   refreshTimer = null;
@@ -237,7 +243,7 @@ function launchScreensaver() {
 
     async function refreshFeed(initial) {
         try {
-            const result = await feed.load(loadSettings());
+            const result = await feed.load(playbackSettings());
             result.initial = !!initial;
             broadcast(result);
             // Warm the cache behind the slideshow so the next launch — or the
@@ -396,7 +402,7 @@ function launchPreview(parentHwnd) {
 // blacking out every monitor and quitting on the first mouse twitch. Reachable
 // only via `npm run start:preview`; Windows never passes this flag.
 function launchDevPreview() {
-    const settings = loadSettings();
+    const settings = playbackSettings();
 
     const win = new BrowserWindow({
         width: 1100,

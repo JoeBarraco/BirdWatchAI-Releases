@@ -22,6 +22,7 @@ const clipSecondsEl  = document.getElementById('clipSeconds');
 const checkUpdatesEl = document.getElementById('checkUpdates');
 const showVisitorsEl = document.getElementById('showVisitors');
 const showHeardEl    = document.getElementById('showHeard');
+const sweepsOnlyEl   = document.getElementById('sweepsOnly');
 const versionLineEl  = document.getElementById('version-line');
 const updateLineEl   = document.getElementById('update-line');
 
@@ -125,6 +126,7 @@ async function loadFeeders() {
         renderFeeders(await window.screensaverAPI.listFeeders({
             showVisitors: showVisitorsEl.checked,
             showHeard:    showHeardEl.checked,
+            sweepsOnly:   sweepsOnlyEl.checked,
         }));
     } catch (err) {
         console.error('Failed to load feeders:', err);
@@ -316,6 +318,8 @@ async function loadSettings() {
     // defaults for a settings file from before 1.4.4.
     showVisitorsEl.checked = settings.showVisitors !== false;
     showHeardEl.checked    = settings.showHeard === true;
+    sweepsOnlyEl.checked   = settings.sweepsOnly === true;
+    syncSweepsOnly();
     // Not `|| 5`: 0 is "only video clips", and falsy, so it would round-trip
     // back to "every 5 photos" the moment Settings was reopened.
     clipEveryEl.value      = String(Number.isFinite(settings.clipEvery) ? settings.clipEvery : 5);
@@ -345,6 +349,7 @@ document.getElementById('btn-save').addEventListener('click', async () => {
         checkUpdates:   checkUpdatesEl.checked,
         showVisitors:   showVisitorsEl.checked,
         showHeard:      showHeardEl.checked,
+        sweepsOnly:     sweepsOnlyEl.checked,
         refreshMinutes: parseInt(refreshEl.value, 10),
         cacheMB:        parseInt(cacheMBEl.value, 10),
         clipCacheMB:    parseInt(clipCacheMBEl.value, 10),
@@ -359,6 +364,14 @@ document.getElementById('btn-save').addEventListener('click', async () => {
 // The feeder list follows the Also Show boxes: it lists feeders that have something to show.
 showVisitorsEl.addEventListener('change', loadFeeders);
 showHeardEl.addEventListener('change', loadFeeders);
+
+// Only Squirrel Sweep videos decides these itself. They keep their values for when it is unticked.
+function syncSweepsOnly() {
+    for (const el of [showVisitorsEl, showHeardEl, playClipsEl, clipEveryEl, clipSecondsEl]) {
+        el.disabled = sweepsOnlyEl.checked;
+    }
+}
+sweepsOnlyEl.addEventListener('change', () => { syncSweepsOnly(); loadFeeders(); });
 
 // Cancel — close without saving
 document.getElementById('btn-cancel').addEventListener('click', () => {

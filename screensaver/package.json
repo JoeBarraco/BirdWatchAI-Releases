@@ -1,6 +1,6 @@
 {
   "name": "birdwatchai-screensaver",
-  "version": "1.4.7",
+  "version": "1.4.8",
   "description": "BirdWatchAI Community Feed screensaver for Windows with multi-monitor support",
   "main": "main.js",
   "scripts": {
