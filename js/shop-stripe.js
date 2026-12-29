@@ -10,8 +10,9 @@
    How pages use it:
      * Any <a data-shop-item="<shop_items key>"> keeps its Gumroad href. When Stripe is on for
        this visitor, a click starts Stripe checkout for that item instead. If Stripe checkout
-       can't be started for any reason, the buyer is offered the Gumroad link right there, so a
-       Stripe problem never costs a sale while both are live.
+       can't be started, the buyer sees the reason and the support address. (Gumroad was the
+       backup until 2026-12-29; its products are unpublished, so rolling back to 'off' or
+       'preview' means publishing them on Gumroad again first.)
      * The shop builder (js/main.js) calls BWShop.checkout() with its whole build.
      * Coming back from Stripe (?order=success / cancel) shows a short note.
 
@@ -80,7 +81,7 @@
         try { return localStorage.getItem('bwai-auth-token') || ''; } catch (e) { return ''; }
     }
 
-    /* items: [{ key, quantity }]. opts: { promo, returnPath, fallbackUrl }.
+    /* items: [{ key, quantity }]. opts: { promo, returnPath, gift }.
        Resolves after navigating away; rejects with an Error whose message is fit to show. */
     function checkout(items, opts) {
         opts = opts || {};
@@ -114,23 +115,22 @@
         });
     }
 
-    /* A small notice near the clicked element, offering Gumroad when Stripe fails. */
-    function showProblem(anchorEl, message, fallbackUrl) {
+    /* A small notice near the clicked element when Stripe checkout can't be opened. It used to
+       offer the Gumroad link instead; the Gumroad products are unpublished now, so it points
+       to support. */
+    function showProblem(anchorEl, message) {
         var box = document.createElement('div');
         box.className = 'shop-stripe-note shop-stripe-note-error';
         box.setAttribute('role', 'alert');
         box.style.cssText = 'margin:.5rem 0;padding:.6rem .8rem;border-radius:8px;font-size:.95rem;' +
             'background:#fff4e5;color:#5a3a00;border:1px solid #f0c27b;';
-        box.textContent = message + ' ';
-        if (fallbackUrl) {
-            var a = document.createElement('a');
-            a.href = fallbackUrl;
-            a.target = '_blank';
-            a.rel = 'noopener';
-            a.textContent = 'Pay with Gumroad instead';
-            a.style.fontWeight = '600';
-            box.appendChild(a);
-        }
+        box.textContent = message + ' If it keeps happening, email ';
+        var a = document.createElement('a');
+        a.href = 'mailto:support@birdwatchai.com?subject=' + encodeURIComponent('Trouble checking out');
+        a.textContent = 'support@birdwatchai.com';
+        a.style.fontWeight = '600';
+        box.appendChild(a);
+        box.appendChild(document.createTextNode(' and we’ll help you order.'));
         var old = anchorEl && anchorEl.parentNode && anchorEl.parentNode.querySelector('.shop-stripe-note-error');
         if (old) old.remove();
         if (anchorEl && anchorEl.parentNode) anchorEl.parentNode.insertBefore(box, anchorEl.nextSibling);
@@ -149,9 +149,8 @@
         if (a.dataset.shopBusy) return;
         a.dataset.shopBusy = '1';
         a.setAttribute('aria-busy', 'true');
-        var fallback = a.getAttribute('href');
-        checkout([{ key: a.dataset.shopItem, quantity: 1 }], { fallbackUrl: fallback, promo: urlPromo })
-            .catch(function (err) { showProblem(a, err.message, fallback); })
+        checkout([{ key: a.dataset.shopItem, quantity: 1 }], { promo: urlPromo })
+            .catch(function (err) { showProblem(a, err.message); })
             .then(function () { delete a.dataset.shopBusy; a.removeAttribute('aria-busy'); });
     });
 

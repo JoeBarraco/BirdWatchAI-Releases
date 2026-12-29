@@ -644,8 +644,8 @@ document.addEventListener('DOMContentLoaded', function () {
         els.soon.hidden = true;
         els.cart.hidden = true;
 
-        // The Gumroad link for this build when there is a single one — offered if Stripe
-        // checkout can't be opened, so a Stripe problem never costs the sale.
+        // The Gumroad link for this build when there is a single one. In Stripe mode it is only
+        // used to name the click for GoatCounter; it is never shown to the buyer.
         // Worked out as Gumroad mode would, whatever mode this visitor is in; a build that
         // needs several Gumroad items gets this page in Gumroad mode, with its cart.
         const gShipped = !!(shipped && shipped.permalink);
@@ -681,10 +681,10 @@ document.addEventListener('DOMContentLoaded', function () {
                     countBuyClick(gumroadUrl);
                     els.buy.textContent = 'Opening secure checkout…';
                     window.BWShop.checkout(stripeItems, {
-                        promo: stripeUi.promo(), returnPath: location.pathname, fallbackUrl: gumroadUrl,
+                        promo: stripeUi.promo(), returnPath: location.pathname,
                         gift: hasLicence ? stripeUi.gift() : null
                     }).catch(function (err) {
-                        window.BWShop.showProblem(els.buy, err.message, gumroadUrl);
+                        window.BWShop.showProblem(els.buy, err.message);
                     }).then(function () {
                         delete els.buy.dataset.busy;
                         els.buy.textContent = 'Buy now — ' + money(total);
