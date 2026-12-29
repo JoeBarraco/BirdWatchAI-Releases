@@ -213,8 +213,11 @@ function logoKeyOf(r) {
 let hasHeardCol = true;
 let hasBirdCol  = true;
 
-function currentSelect() {
+// `kinds.sweeps` asks for has_sweep too, so a feed saved to disk knows. Only then: a backend without
+// the column must not cost anyone the ordinary feed.
+function currentSelect(kinds) {
     return BASE_SELECT +
+        (kinds && kinds.sweeps ? ',has_sweep' : '') +
         (hasHeardCol ? ',is_heard' : '') +
         (hasBirdCol  ? ',is_bird'  : '') +
         `,${feederSelect()}`;
@@ -226,11 +229,23 @@ function kindsOf(settings) {
     return {
         heard:    !!(settings && settings.showHeard === true),
         visitors: !(settings && settings.showVisitors === false),
+        sweeps:   !!(settings && settings.sweepsOnly === true),
     };
+}
+
+// "Only Squirrel Sweep videos" (1.4.8) decides several other settings: videos and no stills, and each
+// one played to its end, because a visit with several sweeps can run for minutes and the last sweep is
+// the punch line. The saved settings keep their own values for when the box is unticked again.
+const SWEEP_CLIP_SECONDS = 330;
+function playbackSettings(settings) {
+    if (!settings || settings.sweepsOnly !== true) return settings;
+    return { ...settings, playClips: true, clipEvery: 0, clipSeconds: SWEEP_CLIP_SECONDS };
 }
 
 function kindFilter(kinds) {
     const k = kinds || kindsOf(null);
+    // Only videos with the Squirrel Sweep in them, whatever the other two say.
+    if (k.sweeps) return '&has_sweep=is.true&video_url=not.is.null';
     return (hasHeardCol && !k.heard    ? '&is_heard=not.is.true' : '') +
            (hasBirdCol  && !k.visitors ? '&is_bird=not.is.false' : '');
 }
@@ -277,7 +292,7 @@ async function queryDetections({ since, until, feederIds, kinds, limit, offset, 
     // Built afresh on each try: a retry below can drop a column from the select or the filter.
     const build = () => {
         let url = `${SUPABASE_URL}/rest/v1/community_detections` +
-            `?select=${currentSelect()}` +
+            `?select=${currentSelect(kinds)}` +
             `&image_url=not.is.null` + kindFilter(kinds) +
             `&order=detected_at.${order === 'asc' ? 'asc' : 'desc'}` +
             `&limit=${limit || ROW_LIMIT}`;
@@ -376,6 +391,7 @@ function bucketKey(b) {
 // The kinds are part of the key, so switching heard birds or visitors on or off re-samples
 // rather than waiting out the day on a sample taken under the old choice.
 function sampleKey(period, feederIds, kinds) {
+    if (kinds && kinds.sweeps) return `${period}|${feederIds ? [...feederIds].sort().join(',') : 'all'}|s`;
     return `${period}|${feederIds ? [...feederIds].sort().join(',') : 'all'}` +
         `|${kinds && kinds.heard ? 'h' : ''}${!kinds || kinds.visitors ? 'v' : ''}`;
 }
@@ -760,6 +776,7 @@ function saveCache(rows) {
             // have changed since this was saved.
             is_heard: r.is_heard === true,
             is_bird:  r.is_bird !== false,
+            has_sweep: r.has_sweep === true,
             // The tier as of this save. Offline, a chip that is a day stale beats none.
             pro: planTier(r.feeders) === 'pro',
             feeder: (r.feeders && r.feeders.display_name) || '',
@@ -791,8 +808,8 @@ function loadFromCache(settings) {
         if (names && !names.has(r.feeder)) continue;
         // A cache saved before 1.4.4 has neither flag; those rows were photos of birds or
         // visitors that nothing told apart, so they pass.
-        if (!kinds.heard && r.is_heard === true) continue;
-        if (!kinds.visitors && r.is_bird === false) continue;
+        if (kinds.sweeps ? r.has_sweep !== true
+            : (!kinds.heard && r.is_heard === true) || (!kinds.visitors && r.is_bird === false)) continue;
         const url = cache.cachedUrl(r.image_url);
         if (!url) continue;
         // A clip that made it to disk plays offline now. One that did not is
@@ -864,4 +881,4 @@ async function warmCache(photos, limit, clipLimit) {
     await cache.clips.prune();
 }
 
-module.exports = { init, load, warmCache, windowFor, kindsOf, kindFilter };
+module.exports = { init, load, warmCache, windowFor, kindsOf, kindFilter, playbackSettings };

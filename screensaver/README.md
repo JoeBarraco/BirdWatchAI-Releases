@@ -345,6 +345,12 @@ two boxes: it lists feeders that have something to show under the current
 choice. A backend with neither column still works — the filter is dropped, as
 with `logo_url`.
 
+### Only Squirrel Sweep videos
+
+From 1.4.8. One box that shows nothing but videos the Squirrel Sweep is in (`has_sweep`, set by the
+feeder), clips only, each played to its end. `feed.playbackSettings()` turns it into the ordinary clip
+settings when the slideshow starts; the saved ones are untouched, and Settings greys them out.
+
 ## Clips
 
 Detections carry a `video_url` as well as a still, and most of them have one. A
