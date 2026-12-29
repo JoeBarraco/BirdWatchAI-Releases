@@ -139,10 +139,10 @@ console.log('%cInterested in how this works? Check out the GitHub: https://githu
      software $50 with hardware / $75 alone
      feeder   indoor $20, outdoor $40
      camera   $40
-     computer standard $90 + storage, high performance $140 + storage
+     computer $120 + storage (a Pi 4; the cheaper Pi 3 "Standard" was dropped 2026-12-29)
      storage  32 GB $20, 256 GB $75
-   So Nest Indoor = 50+20+40 = $110, and a full Wren Indoor build =
-   50+20+40+(90+20) = $220. Change a number here and every total and
+   So Nest Indoor = 50+20+40 = $110, and a full Jay Indoor build =
+   50+20+40+(120+20) = $250. Change a number here and every total and
    every named build follows.
 
    On top of that, shipping: free at $100 or more, otherwise a flat $25,
@@ -157,16 +157,14 @@ document.addEventListener('DOMContentLoaded', function () {
         softwareAlone: 75,
         feeder: { none: 0, indoor: 20, outdoor: 40 },
         camera: { none: 0, yes: 40 },
-        computerBase: { none: 0, standard: 90, high: 140 },
+        computerBase: { none: 0, high: 120 },
         storage: { standard: 20, extended: 75 },
         macro: 25
     };
 
     // A complete build (software + feeder + camera + computer) is one of the
-    // four named tiers. Anything else is just a custom build.
+    // two named tiers. Anything else is just a custom build.
     const TIER_NAMES = {
-        'standard|standard': 'The Wren',
-        'standard|extended': 'The Finch',
         'high|standard': 'The Jay',
         'high|extended': 'The Cardinal'
     };
@@ -204,10 +202,8 @@ document.addEventListener('DOMContentLoaded', function () {
         feederOutdoor:   { permalink: 'pqwifk', price: 40,  label: 'Outdoor feeder' },
         camera:          { permalink: 'mnrvz',  price: 40,  label: 'Camera' },
         macro:           { permalink: 'ujgfpc', price: 25,  label: 'Macro lens' },
-        computerStdStd:  { permalink: 'icpxmz', price: 110, label: 'Standard computer, 32 GB' },
-        computerStdExt:  { permalink: 'mkvszs', price: 165, label: 'Standard computer, 256 GB' },
-        computerHighStd: { permalink: 'unfzhr', price: 160, label: 'High Performance computer, 32 GB' },
-        computerHighExt: { permalink: 'cnnotb', price: 215, label: 'High Performance computer, 256 GB' }
+        computerHighStd: { permalink: 'unfzhr', price: 140, label: 'Ready-to-run computer, 32 GB' },
+        computerHighExt: { permalink: 'cnnotb', price: 195, label: 'Ready-to-run computer, 256 GB' }
     };
 
     /* Bundles are single Gumroad products covering several components at a
@@ -224,21 +220,13 @@ document.addEventListener('DOMContentLoaded', function () {
           contains: ['software', 'feederIndoor', 'camera'] },
         { key: 'nest-outdoor', permalink: 'dtqrunq', price: 130, label: 'The Nest — Outdoor',
           contains: ['software', 'feederOutdoor', 'camera'] },
-        { key: 'wren-indoor', permalink: 'nbnqg',   price: 220, label: 'The Wren — Indoor',
-          contains: ['software', 'feederIndoor', 'camera', 'computerStdStd'] },
-        { key: 'finch-indoor', permalink: 'umvcj',   price: 275, label: 'The Finch — Indoor',
-          contains: ['software', 'feederIndoor', 'camera', 'computerStdExt'] },
-        { key: 'jay-indoor', permalink: 'tlvqwi',  price: 270, label: 'The Jay — Indoor',
+        { key: 'jay-indoor', permalink: 'tlvqwi',  price: 250, label: 'The Jay — Indoor',
           contains: ['software', 'feederIndoor', 'camera', 'computerHighStd'] },
-        { key: 'cardinal-indoor', permalink: 'nbtwam',  price: 325, label: 'The Cardinal — Indoor',
+        { key: 'cardinal-indoor', permalink: 'nbtwam',  price: 305, label: 'The Cardinal — Indoor',
           contains: ['software', 'feederIndoor', 'camera', 'computerHighExt'] },
-        { key: 'wren-outdoor', permalink: 'lyzizr',  price: 240, label: 'The Wren — Outdoor',
-          contains: ['software', 'feederOutdoor', 'camera', 'computerStdStd'] },
-        { key: 'finch-outdoor', permalink: 'zfgmyp',  price: 295, label: 'The Finch — Outdoor',
-          contains: ['software', 'feederOutdoor', 'camera', 'computerStdExt'] },
-        { key: 'jay-outdoor', permalink: 'fvypf',   price: 290, label: 'The Jay — Outdoor',
+        { key: 'jay-outdoor', permalink: 'fvypf',   price: 270, label: 'The Jay — Outdoor',
           contains: ['software', 'feederOutdoor', 'camera', 'computerHighStd'] },
-        { key: 'cardinal-outdoor', permalink: 'siqskd',  price: 345, label: 'The Cardinal — Outdoor',
+        { key: 'cardinal-outdoor', permalink: 'siqskd',  price: 325, label: 'The Cardinal — Outdoor',
           contains: ['software', 'feederOutdoor', 'camera', 'computerHighExt'] }
     ];
 
@@ -275,7 +263,7 @@ document.addEventListener('DOMContentLoaded', function () {
        is nothing to remove.
 
        Only builds BELOW the threshold need one, and only eleven exist — every
-       computer starts at $110, so any build with one already ships free, and
+       computer starts at $140, so any build with one already ships free, and
        the two feeders are mutually exclusive. The key is the build's component
        list, sorted and joined; the price is the discounted subtotal plus the
        fee. None of the eleven matches a bundle, so each replaces a pure
@@ -328,7 +316,7 @@ document.addEventListener('DOMContentLoaded', function () {
         footnote: document.getElementById('cfg-footnote')
     };
 
-    // The four Full Nest cards up in "What's Available". Each names the computer
+    // The two Full Nest cards up in "What's Available". Each names the computer
     // and drive that define its tier; they double as presets for the builder and
     // as a readout of which tier the builder currently holds.
     const nestCards = Array.from(document.querySelectorAll('[data-nest-computer]'));
@@ -476,7 +464,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
         // Each computer costs what it costs with the storage currently selected.
         relabel(els.selSoftware, 'yes', PRICES.softwareAlone);
-        relabel(els.selComputer, 'standard', PRICES.computerBase.standard + PRICES.storage[storage]);
         relabel(els.selComputer, 'high', PRICES.computerBase.high + PRICES.storage[storage]);
 
         // Every piece gets a line, in or out. Leaving the skipped ones off the
@@ -495,7 +482,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 ? ['Camera', PRICES.camera.yes]
                 : ['Camera', null],
             hasComputer
-                ? [(computer === 'standard' ? 'Standard' : 'High Performance') + ' computer, ' +
+                ? ['Ready-to-run computer, ' +
                    (storage === 'standard' ? '32 GB' : '256 GB'), computerCost]
                 : ['Computer', null],
             macro
@@ -512,9 +499,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (feeder === 'outdoor') parts.push('feederOutdoor');
         if (camera !== 'none') parts.push('camera');
         if (hasComputer) {
-            parts.push(computer === 'standard'
-                ? (storage === 'standard' ? 'computerStdStd' : 'computerStdExt')
-                : (storage === 'standard' ? 'computerHighStd' : 'computerHighExt'));
+            parts.push(storage === 'standard' ? 'computerHighStd' : 'computerHighExt');
         }
         if (macro) parts.push('macro');
 
@@ -585,7 +570,7 @@ document.addEventListener('DOMContentLoaded', function () {
             els.total.classList.add('cfg-total-bumped');
         }
 
-        // Name the build when it is one of the four complete tiers.
+        // Name the build when it is one of the two complete tiers.
         const complete = software !== 'none' && feeder !== 'none' && camera !== 'none' && hasComputer;
         const style = feeder === 'indoor' ? 'Indoor' : 'Outdoor';
 
@@ -798,6 +783,10 @@ document.addEventListener('DOMContentLoaded', function () {
         } catch (e) { /* private browsing, or storage full — not worth failing over */ }
     }
 
+    // Old links and saved builds may still ask for the Standard computer, which is no
+    // longer sold. They get the current computer instead of an empty choice.
+    const currentValue = (field, value) => field === 'computer' && value === 'standard' ? 'high' : value;
+
     function restoreState() {
         try {
             const raw = sessionStorage.getItem(STORE);
@@ -805,7 +794,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const s = JSON.parse(raw);
             Object.keys(s.cfg || {}).forEach(k => {
                 const el = form.elements[k];
-                if (el && s.cfg[k]) { el.disabled = false; el.value = s.cfg[k]; }
+                if (el && s.cfg[k]) { el.disabled = false; el.value = currentValue(k, s.cfg[k]); }
             });
             cartSignature = s.sig || '';
             (s.added || []).forEach(p => cartAdded.add(p));
@@ -826,7 +815,7 @@ document.addEventListener('DOMContentLoaded', function () {
         try { params = new URLSearchParams(location.search); } catch (e) { return; }
         let changed = false;
         ['software', 'feeder', 'camera', 'computer', 'storage', 'macro'].forEach(k => {
-            const v = params.get(k);
+            const v = currentValue(k, params.get(k));
             const el = form.elements[k];
             if (!v || !el || !Array.from(el.options).some(o => o.value === v)) return;
             el.disabled = false;   // storage is disabled without a computer; see the Full Nest handler
