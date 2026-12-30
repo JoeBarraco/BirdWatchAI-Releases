@@ -196,10 +196,11 @@ function renderFeed() {
         // split is why `+ Life List` and `☆ Follow` are no longer inline in the
         // text: they sat there for historical reasons, and buttons on both
         // sides made the card read as neither one thing nor the other.
-        const lifeListBtn = currentUser && isBirdDetection(d)
+        // Signed-out visitors see both too: they open the sign-in box, which says what for.
+        const lifeListBtn = isBirdDetection(d)
             ? `<button class="life-list-add-btn${onLifeList ? ' on-list' : ''}" onclick="toggleLifeListSpecies('${escJs(d.species)}', '${d.id}', this)" title="${onLifeList ? 'Remove from life list' : 'Add to life list'}">${onLifeList ? '✓ On life list' : '+ Life list'}</button>`
             : '';
-        const followBtn = currentUser && feederId
+        const followBtn = feederId
             ? `<button class="follow-feeder-btn${isFollowing ? ' following' : ''}" onclick="toggleFollowFeeder('${feederId}', this)" title="${isFollowing ? 'Stop following' : 'Follow'} ${esc(d.feeders?.display_name || 'this feeder')}">${isFollowing ? '★ Following' : '☆ Follow feeder'}</button>`
             : '';
         const likeCount = reactions['❤️'] || 0;

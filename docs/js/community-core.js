@@ -93,6 +93,8 @@ function getFilters() {
 }
 
 function toggleFavorites() {
+    // Likes belong to an account, so signed out this could only ever show an empty feed.
+    if (!currentUser && !favoritesOnly) { askToSignIn({ type: 'likes' }); return; }
     favoritesOnly = !favoritesOnly;
     document.getElementById('fav-toggle').classList.toggle('active', favoritesOnly);
     refilter();

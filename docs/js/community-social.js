@@ -602,8 +602,7 @@ async function toggleReaction(detectionId, emoji, btn) {
 
     // Require signed-in user
     if (!currentUser) {
-        showToast('Sign in to like detections');
-        openUserLogin();
+        askToSignIn({ type: 'like', id: detectionId });
         return;
     }
 

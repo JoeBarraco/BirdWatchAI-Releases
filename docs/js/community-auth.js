@@ -2436,8 +2436,11 @@ function userLoginSay(text, kind) {
 function showUserLoginStep(step) {
     userLoginStep = step;
     const el = id => document.getElementById(id);
+    el('user-login-title').textContent = userLoginReason || SIGNIN_TITLE;
     el('user-login-intro').textContent = {
-        send:   "Enter your email and we'll send you a magic link — no password needed.",
+        send:   userLoginReason
+            ? "It's free. Enter your email and we'll send you a sign-in link, no password needed. We'll bring you right back to this."
+            : "Enter your email and we'll send you a magic link — no password needed.",
         code:   `We've emailed ${userLoginSentTo}. Open the link in that email, or type the code from it here.`,
         finish: 'One more click and you are in.',
     }[step];
@@ -2447,7 +2450,128 @@ function showUserLoginStep(step) {
     el('user-login-code').value = '';
 }
 
-function openUserLogin(tokenHash) {
+// ── Asking for a sign-in at the moment it matters ────────
+// Browsing never needs an account. When a visitor taps something that does, the box says what it
+// is for, and the tap is remembered: signing in reloads the page (and may happen in the new tab the
+// email link opens), so resumeSignInAction finishes the job on the far side instead of leaving
+// them to find the same bird again.
+const SIGNIN_ACTION_KEY = 'bwai-signin-action';
+const SIGNIN_ACTION_TTL = 60 * 60 * 1000;   // an email link's lifetime, roughly
+const SIGNIN_TITLE = 'Sign In to BirdWatchAI';
+const SIGNIN_REASONS = {
+    like:     'Sign in to like this bird',
+    likes:    'Sign in to see your likes',
+    comment:  'Sign in to join the conversation',
+    life:     'Sign in to start your life list',
+    follow:   'Sign in to follow this feeder',
+    suggest:  'Sign in to suggest a different bird',
+    confirm:  'Sign in to confirm this bird',
+    flag:     'Sign in to report a detection',
+};
+let userLoginReason = null;
+
+function askToSignIn(action) {
+    try { localStorage.setItem(SIGNIN_ACTION_KEY, JSON.stringify({ ...action, at: Date.now() })); } catch (_) {}
+    openUserLogin(null, action.type);
+}
+
+function forgetSignInAction() {
+    try { localStorage.removeItem(SIGNIN_ACTION_KEY); } catch (_) {}
+}
+
+// Runs once the feed is up. Only ever switches things ON: the taps behind these are toggles, and
+// somebody who had already liked the bird from another device must not have that undone.
+async function resumeSignInAction() {
+    if (!currentUser) return;   // not signed in yet: keep it for when they are
+    let a = null;
+    try { a = JSON.parse(localStorage.getItem(SIGNIN_ACTION_KEY)); } catch (_) {}
+    forgetSignInAction();
+    if (!a || !(Date.now() - a.at < SIGNIN_ACTION_TTL) || isModAsCommunityUser) return;
+
+    const card = a.id ? document.querySelector(`.card[data-id="${CSS.escape(String(a.id))}"]`) : null;
+    if (card) card.scrollIntoView({ block: 'center' });
+
+    if (a.type === 'like') {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/detection_reactions?detection_id=eq.${encodeURIComponent(a.id)}`
+            + `&user_id=eq.${currentUser.id}&emoji=eq.liked&select=user_id`, { headers: sbHeaders(true) });
+        if (!res.ok || (await res.json()).length) return;
+        // The bird may have scrolled off the first page of the feed; the like still counts.
+        const btn = (card && card.querySelector('.reaction-btn')) || document.createElement('button');
+        btn.classList.remove('reacted');
+        await toggleReaction(a.id, '❤️', btn);
+        if (isReacted(a.id, '❤️')) showToast("You're signed in, and your like is saved.");
+    } else if (a.type === 'likes') {
+        if (!favoritesOnly) toggleFavorites();
+    } else if (a.type === 'comment') {
+        openComments(a.id);
+    } else if (a.type === 'life') {
+        if (userLifeList.includes(a.species)) return;
+        await toggleLifeListSpecies(a.species, a.id, null);
+        renderFeed();
+    } else if (a.type === 'follow') {
+        if (userFollowedFeeders.includes(a.feeder)) return;
+        await toggleFollowFeeder(a.feeder, null);
+        renderFeed();
+    } else if (a.type === 'suggest') {
+        openSuggestSpecies(a.id);
+    } else if (a.type === 'confirm') {
+        // They agreed with one particular name; if it has changed since, that is no longer their vote.
+        const d = allDetections.find(x => String(x.id) === String(a.id));
+        if (d && d.species === a.species) await confirmSpeciesId(a.id, null);
+    } else if (a.type === 'flag') {
+        openFlag(a.id);
+    }
+}
+
+// ── One gentle invitation ────────────────────────────────
+// After a couple of minutes of actually looking around, once per browser, ever. Nothing is blocked
+// and it never lands on top of an open dialog, the slideshow or the classroom.
+const SIGNIN_INVITE_KEY = 'bwai-signin-invited';
+const SIGNIN_INVITE_AFTER = 2 * 60;   // seconds with the tab in view
+
+(function signInInvite() {
+    let done = true;
+    try { done = !!localStorage.getItem(SIGNIN_INVITE_KEY); } catch (_) {}   // no storage: never, not every time
+    if (done) return;
+    let seen = 0;
+    const timer = setInterval(() => {
+        if (document.hidden) return;
+        seen += 5;
+        if (seen < SIGNIN_INVITE_AFTER) return;
+        // Signed in, or a saved sign-in still being restored.
+        if (currentUser || localStorage.getItem('bwai-auth-token')) { clearInterval(timer); return; }
+        const busy = [...document.querySelectorAll('[role="dialog"], [aria-modal="true"], #slideshow-modal')]
+            .some(el => {   // on screen, not merely in the page: the species panel waits off to one side
+                const r = el.getBoundingClientRect();
+                return r.width && r.height && r.left < innerWidth && r.right > 0 && r.top < innerHeight && r.bottom > 0;
+            });
+        if (busy || document.fullscreenElement) return;   // wait for them to finish
+        clearInterval(timer);
+        try {
+            if (localStorage.getItem(SIGNIN_INVITE_KEY)) return;   // another tab got there first
+            localStorage.setItem(SIGNIN_INVITE_KEY, '1');
+        } catch (_) { return; }
+        const box = document.createElement('div');
+        box.id = 'signin-invite';
+        box.setAttribute('role', 'region');
+        box.setAttribute('aria-label', 'Sign-in invitation');
+        box.innerHTML = `
+            <div class="signin-invite-text"><strong>Enjoying the birds?</strong>
+                Sign in free to like, comment and build your life list. No password needed.</div>
+            <div class="signin-invite-actions">
+                <button type="button" class="signin-invite-go">Sign in free</button>
+                <button type="button" class="signin-invite-no">No thanks</button>
+            </div>`;
+        box.querySelector('.signin-invite-go').onclick = () => { box.remove(); openUserLogin(); };
+        box.querySelector('.signin-invite-no').onclick = () => box.remove();
+        document.body.appendChild(box);
+    }, 5000);
+})();
+
+function openUserLogin(tokenHash, reason) {
+    userLoginReason = SIGNIN_REASONS[reason] || null;
+    const invite = document.getElementById('signin-invite');
+    if (invite) invite.remove();
     // Also used directly as a click handler, which passes an event.
     userLoginTokenHash = typeof tokenHash === 'string' ? tokenHash : null;
     document.getElementById('user-login-modal').classList.add('open');
@@ -2509,6 +2633,9 @@ async function redeemSignIn(body) {
 }
 
 function closeUserLogin() {
+    // Backing out means never mind, unless the email is already on its way: then closing the box is
+    // just tidying up before opening the link.
+    if (userLoginStep === 'send') forgetSignInAction();
     document.getElementById('user-login-modal').classList.remove('open');
     document.getElementById('user-login-email').value = '';
 }
@@ -2679,7 +2806,7 @@ async function loadUserLifeList() {
 }
 
 async function toggleLifeListSpecies(species, detectionId, btn) {
-    if (!currentUser) { openUserLogin(); return; }
+    if (!currentUser) { askToSignIn({ type: 'life', id: detectionId, species }); return; }
 
     const isOnList = userLifeList.includes(species);
     if (isOnList) {
@@ -2885,7 +3012,10 @@ async function loadUserFollowedFeeders() {
 }
 
 async function toggleFollowFeeder(feederId, btn) {
-    if (!currentUser) { openUserLogin(); return; }
+    if (!currentUser) {
+        askToSignIn({ type: 'follow', feeder: feederId, id: btn?.closest('.card')?.dataset.id });
+        return;
+    }
 
     let data;
     if (isModAsCommunityUser) {
@@ -2964,7 +3094,7 @@ async function loadAndRenderComments(detectionId) {
                 <button onclick="submitComment('${detectionId}')">Post</button>
             </div>`;
     } else {
-        compose.innerHTML = `<div class="comment-login-prompt"><a onclick="closeComments();openUserLogin();">Sign in</a> to post a comment.</div>`;
+        compose.innerHTML = `<div class="comment-login-prompt"><a onclick="closeComments();askToSignIn({ type: 'comment', id: '${detectionId}' });">Sign in free</a> to post a comment.</div>`;
     }
 }
 
@@ -3055,7 +3185,7 @@ async function deleteComment(commentId, detectionId) {
 
 // ── Flagging / reporting ─────────────────────────────────
 function openFlag(detectionId) {
-    if (!currentUser) { openUserLogin(); return; }
+    if (!currentUser) { askToSignIn({ type: 'flag', id: detectionId }); return; }
     document.getElementById('flag-detection-id').value = detectionId;
     document.getElementById('flag-reason').value = 'wrong_species';
     document.getElementById('flag-details').value = '';
@@ -3112,7 +3242,7 @@ async function submitFlag() {
 // answer is often a bird this community has never recorded, so typing one has
 // to be the normal path and not an "Other…" at the end of a list.
 function openSuggestSpecies(detectionId) {
-    if (!currentUser) { openUserLogin(); return; }
+    if (!currentUser) { askToSignIn({ type: 'suggest', id: detectionId }); return; }
     if (isModAsCommunityUser) {
         showToast('As a moderator you can correct the species with Edit.');
         return;
@@ -3183,7 +3313,11 @@ async function submitSuggestSpecies() {
 // confirm_species_id / moderator_confirm_species, setup-id-corrections.sql. The name on the card is
 // sent along, so agreeing with a bird that has been renamed since is refused rather than counted.
 async function confirmSpeciesId(detectionId, btn) {
-    if (!currentUser) { openUserLogin(); return; }
+    if (!currentUser) {
+        const seen = allDetections.find(x => String(x.id) === String(detectionId));
+        askToSignIn({ type: 'confirm', id: detectionId, species: seen?.species });
+        return;
+    }
     if (isModAsCommunityUser) { showToast('As a moderator, use Confirm ID.'); return; }
     const d = allDetections.find(x => String(x.id) === String(detectionId));
     if (!d) return;
@@ -3446,6 +3580,8 @@ initCommunityAuth()
     .then(() => maybeAutoEnterMod().catch(() => {}))
     .then(() => loadFeed())
     .then(handleSharedId)
+    .catch(() => {})
+    .then(resumeSignInAction)
     .catch(() => {});
 
 loadSeasonEarliest();

@@ -3109,6 +3109,27 @@
         .user-login-status.error { color: #e74c3c; }
         .user-login-status.success { color: #2eaa4f; }
 
+        /* The one-time "sign in free" invitation (community-auth.js) */
+        #signin-invite {
+            position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%);
+            z-index: 8000; width: 440px; max-width: calc(100vw - 2rem);
+            background: var(--bg-card); color: var(--color-gray-700);
+            border: 1px solid var(--border); border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.2); padding: 1rem;
+            font-size: 0.9rem; line-height: 1.45;
+        }
+        #signin-invite strong { color: var(--color-gray-900); }
+        .signin-invite-actions { display: flex; gap: 8px; margin-top: 0.75rem; }
+        .signin-invite-actions button {
+            flex: 1; min-height: 44px; padding: 8px 14px; border-radius: 6px;
+            border: 1px solid var(--border); cursor: pointer;
+            font-family: inherit; font-size: 0.875rem; font-weight: 600;
+            background: var(--bg-card); color: var(--color-gray-700);
+        }
+        .signin-invite-actions .signin-invite-go {
+            background: var(--color-primary); color: white; border-color: var(--color-primary);
+        }
+
         /* User profile modal */
         /* Above the classroom panel (9550) and its Suggest dialog (9600):
            the panel has its own Profile button, and at 9460 the dialog
