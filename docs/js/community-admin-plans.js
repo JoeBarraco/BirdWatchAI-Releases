@@ -87,7 +87,7 @@
             <div class="ap-meta">Featured feeder: ${pinned
                 ? `<strong>${e(pinned.display_name)}</strong>, pinned by ${e(pin.pinned_by)}${pin.until ? ` until ${day(pin.until)}` : ''}
                    <button type="button" class="classroom-btn" style="background:#2e7d32;color:#fff;border-color:#2e7d32;" onclick="adminPlansUnpin()" title="Go back to the weekly rotation">📌 Unpin</button>`
-                : `none pinned, so it rotates weekly among public Pro feeders with recent sightings.
+                : `none pinned, so it picks last week's award winner by itself (or, with weekly awards off, rotates among public Pro feeders).
                    <span id="admin-plans-rotation"></span>`}</div>
             <div class="ap-meta" id="admin-awards"></div>
             <div id="admin-awards-preview" class="weekly-awards" hidden></div>`;
@@ -237,7 +237,7 @@
         if (!line) return;
         const btn = (label, act) => `<button type="button" class="classroom-btn" onclick="${act}">${label}</button>`;
         line.innerHTML = `Weekly awards: <strong>${data.enabled ? 'ON' : 'off'}</strong>
-            ${data.enabled ? '(shown above the feed instead of the rotation; a pinned feeder replaces them)' : ''}
+            ${data.enabled ? '(🏆 beside the page title, and last week\'s winner is featured unless you pin a feeder)' : ''}
             ${btn(data.enabled ? 'Turn off' : '🏆 Turn on', `adminAwardsSet(${!data.enabled})`)}
             ${btn('Preview', 'adminAwardsPreview()')}`;
         const box = document.getElementById('admin-awards-preview');

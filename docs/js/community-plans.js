@@ -127,8 +127,8 @@ async function refreshDetectionMedia(d) {
 }
 
 // ── Featured feeder ─────────────────────────────────────────────────
-// community_featured_feeder(): a public Pro feeder with recent sightings, rotating weekly, or
-// the one an admin pinned. A strip above the feed; clicking it filters the feed to that feeder.
+// community_featured_feeder(): the feeder an admin pinned, else last week's award winner while the
+// weekly awards are on, else a public Pro feeder with recent sightings, rotating weekly. A strip above the feed; clicking it filters the feed to that feeder.
 async function loadFeaturedFeeder() {
     const box = document.getElementById('featured-feeder');
     if (!box) return;
@@ -137,15 +137,15 @@ async function loadFeaturedFeeder() {
         sbRpc('community_featured_feeder', {}, false),
         typeof fetchWeeklyAwards === 'function' ? fetchWeeklyAwards() : null,
     ]);
-    // A pinned feeder comes first, then the weekly awards when they are on, then the rotation.
-    const pinnedNow = !error && data && data.feeder_id && data.pinned;
-    if (typeof showWeeklyAwards === 'function' && showWeeklyAwards(pinnedNow ? null : awards)) { box.hidden = true; return; }
+    if (typeof showAwardsTrophy === 'function') showAwardsTrophy(awards);
     if (error || !data || !data.feeder_id) { box.hidden = true; return; }
     const f = data;
     const logo = f.logo_url ? `<img class="featured-logo" src="${esc(f.logo_url)}" alt="" loading="lazy" onerror="this.remove()">` : '';
     const photo = f.photo && f.photo.image_url
         ? `<img class="featured-photo" src="${esc(f.photo.image_url)}" alt="${esc(f.photo.species || '')}" loading="lazy">` : '';
-    const stats = [
+    // Last week's winner says what it won; any other featured feeder shows its week so far.
+    const won = f.award && typeof AWARDS !== 'undefined' ? AWARDS[f.award] : null;
+    const stats = won ? `${won.icon} ${won.name}: ${won.text(f.award_value, f.award_species)}` : [
         f.sightings_7d ? `${f.sightings_7d} sighting${f.sightings_7d === 1 ? '' : 's'} this week` : '',
         f.species_7d ? `${f.species_7d} species` : '',
     ].filter(Boolean).join(' · ');
@@ -154,8 +154,8 @@ async function loadFeaturedFeeder() {
                 title="Show only this feeder's sightings">
             ${photo}
             <span class="featured-text">
-                <span class="featured-kicker">🌟 Featured feeder</span>
-                <span class="featured-name">${logo}${esc(f.display_name || 'Feeder')} <span class="plan-chip">PRO</span></span>
+                <span class="featured-kicker">${won ? "🏆 Featured feeder · last week's winner" : '🌟 Featured feeder'}</span>
+                <span class="featured-name">${logo}${esc(f.display_name || 'Feeder')}${f.pro === false ? '' : ' <span class="plan-chip">PRO</span>'}</span>
                 ${stats ? `<span class="featured-stats">${esc(stats)}</span>` : ''}
             </span>
         </button>`;

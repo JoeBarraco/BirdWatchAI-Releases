@@ -1,12 +1,13 @@
-// BirdWatchAI Community — 🏆 Weekly awards, above the feed.
+// BirdWatchAI Community — 🏆 Weekly awards: a trophy beside the page title that opens them.
+//
+// It was a panel above the feed for one evening; the owner found it took far too much room.
 //
 // Two halves: last week's winners, and who is ahead this week. The rules (camera sightings only,
 // one award per feeder, no repeat of the same award, Monday to Sunday 7 PM Eastern) all live in
 // setup-weekly-awards.sql; this file only draws what community_weekly_awards() returns, which is
 // null while the awards are off.
 //
-// It shares its spot with the Featured feeder: loadFeaturedFeeder() (community-plans.js) shows a
-// pinned feeder if there is one, otherwise the awards if they are on, otherwise the weekly rotation.
+// The Featured feeder strip (community-plans.js) shows last week's winner unless a feeder is pinned.
 //
 // Depends on: sbRpc, esc, escJs, showFeaturedFeeder.
 
@@ -94,15 +95,34 @@ function weeklyAwardsHtml(w) {
         </details>`;
 }
 
-// True when the awards took the spot.
-function showWeeklyAwards(w) {
-    const box = document.getElementById('weekly-awards');
-    if (!box) return false;
-    if (!w) { box.hidden = true; box.innerHTML = ''; return false; }
-    box.innerHTML = weeklyAwardsHtml(w);
-    box.hidden = false;
-    return true;
+// The 🏆 beside the page title. It pulses until this browser has opened the current results, so it
+// starts again when a new week's winners are in. Storage can be missing or throw; then it just pulses.
+const AWARDS_SEEN = 'bw-awards-seen';
+
+function showAwardsTrophy(w) {
+    const btn = document.getElementById('awards-trophy');
+    if (!btn) return;
+    btn.hidden = !w;
+    if (!w) return;
+    let seen = null;
+    try { seen = localStorage.getItem(AWARDS_SEEN); } catch (_) { /* pulses */ }
+    btn.classList.toggle('is-new', seen !== String(w.last?.week_end));
 }
+
+function openWeeklyAwards() {
+    const dlg = document.getElementById('awards-dialog');
+    if (!dlg || !weeklyAwards) return;
+    document.getElementById('weekly-awards').innerHTML = weeklyAwardsHtml(weeklyAwards);
+    dlg.showModal();
+    document.getElementById('awards-trophy')?.classList.remove('is-new');
+    try { localStorage.setItem(AWARDS_SEEN, String(weeklyAwards.last?.week_end)); } catch (_) { /* fine */ }
+}
+
+// Closes on a click outside the box (the backdrop belongs to the dialog itself), or on a feeder's
+// name, whose own click has already filtered the feed behind it.
+document.getElementById('awards-dialog')?.addEventListener('click', ev => {
+    if (ev.target === ev.currentTarget || ev.target.closest('.award-feeder')) ev.currentTarget.close();
+});
 
 // The chip on a winner's card in the Feeders view, for the week after the win.
 function awardChipHtml(feederId) {

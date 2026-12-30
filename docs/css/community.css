@@ -7656,6 +7656,40 @@ body.ch-home #classroom-panel-brand .classroom-stage-school { display: none; }
     border: 1px solid var(--border); border-left: 4px solid #c98a00; border-radius: 8px; color: var(--color-gray-900);
 }
 .weekly-awards[hidden] { display: none; }
+.feed-title-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin-bottom: 0.5rem; padding-bottom: 1rem; border-bottom: 3px solid var(--color-primary);
+}
+.feed-title-row h1 { margin: 0; padding: 0; border: 0; min-width: 0; }
+.awards-trophy {
+    display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; padding: 6px 14px;
+    border: 1px solid #c98a00; border-radius: 999px; background: var(--bg-card); color: var(--color-gray-900);
+    font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer;
+}
+.awards-trophy[hidden] { display: none; }
+.awards-trophy:hover { background: rgba(201, 138, 0, 0.15); }
+.awards-cup { font-size: 1.25rem; line-height: 1; }
+.awards-trophy.is-new { animation: awards-glow 1.8s ease-in-out infinite; }
+.awards-trophy.is-new .awards-cup { animation: awards-cup 1.8s ease-in-out infinite; }
+@keyframes awards-glow { 50% { box-shadow: 0 0 0 5px rgba(201, 138, 0, 0.35); } }
+@keyframes awards-cup { 50% { transform: scale(1.25) rotate(-8deg); } }
+@media (prefers-reduced-motion: reduce) {
+    .awards-trophy.is-new, .awards-trophy.is-new .awards-cup { animation: none; }
+    .awards-trophy.is-new { box-shadow: 0 0 0 3px rgba(201, 138, 0, 0.35); }
+}
+@media (max-width: 520px) {
+    .awards-trophy { padding: 8px; }
+    .awards-trophy-text { display: none; }
+}
+.awards-dialog {
+    width: min(900px, calc(100vw - 24px)); max-height: calc(100vh - 48px); margin: auto; padding: 0; overflow: auto;
+    border: 1px solid var(--border); border-radius: 12px; background: var(--bg-card); color: var(--color-gray-900);
+}
+.awards-dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
+.awards-dialog-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+.awards-dialog-head h2 { font-size: 1.15rem; margin: 0; }
+.awards-close { width: 36px; height: 36px; border: none; background: none; color: inherit; font-size: 1.1rem; cursor: pointer; }
+.awards-dialog .weekly-awards { margin: 0; border: none; border-radius: 0; }
 .award-half { padding: 12px 14px; min-width: 0; }
 .award-last { border-left: 1px solid var(--border); }
 .award-half h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: 0.95rem; margin-bottom: 8px; }

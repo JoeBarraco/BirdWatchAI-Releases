@@ -24,7 +24,7 @@
             } catch (e) {}
         })();
     </script>
-    <link rel="stylesheet" href="css/community.css?v=fde3479c">
+    <link rel="stylesheet" href="css/community.css?v=b41b4948">
     <link rel="stylesheet" href="css/admin-activations.css?v=507b5626">
 </head>
 <body>
@@ -107,7 +107,17 @@
 
     <!-- The mark becomes the community's logo while one community is
          selected; see renderFeedTitleMark in community-communities.js. -->
-    <h1><span id="feed-title-mark" class="feed-title-mark">🐦</span> <span id="feed-title-name"></span>Community Feed</h1>
+    <div class="feed-title-row">
+        <h1><span id="feed-title-mark" class="feed-title-mark">🐦</span> <span id="feed-title-name"></span>Community Feed</h1>
+        <!-- Weekly awards (community-awards.js): hidden unless an admin has turned them on. -->
+        <button type="button" id="awards-trophy" class="awards-trophy" onclick="openWeeklyAwards()"
+                title="See last week's winners and this week's standings" aria-haspopup="dialog" aria-label="Weekly awards" hidden><span class="awards-cup" aria-hidden="true">🏆</span><span class="awards-trophy-text">Weekly Awards</span></button>
+    </div>
+    <dialog id="awards-dialog" class="awards-dialog" aria-label="Weekly awards">
+        <div class="awards-dialog-head"><h2>🏆 Weekly Awards</h2>
+            <button type="button" class="awards-close" onclick="document.getElementById('awards-dialog').close()" aria-label="Close">✕</button></div>
+        <div id="weekly-awards" class="weekly-awards"></div>
+    </dialog>
     <p class="page-subtitle">Live bird detections shared by BirdWatchAI users around the world.</p>
 
     <!-- Bird of the Day banner -->
@@ -302,8 +312,6 @@
 
     <!-- This week's Featured feeder (community-plans.js); hidden until plans go on sale. -->
     <div id="featured-feeder" class="featured-feeder" hidden></div>
-    <!-- Weekly awards (community-awards.js): same spot, when an admin has turned them on. -->
-    <div id="weekly-awards" class="weekly-awards" hidden></div>
 
     <!-- Feed view -->
     <div id="feed-view">
@@ -889,7 +897,7 @@
             email (they must have signed in once) or removes one.
             "Set plan" with no end date gives a free plan from
             BirdWatchAI; with an end date it lapses like a paid one. Paid plans are kept in step
-            by Stripe. "Feature" pins a public feeder above the feed. With none pinned, weekly awards can go there instead.
+            by Stripe. "Feature" pins a public feeder above the feed. With none pinned, last week's award winner is featured automatically while weekly awards are on.
         </p>
         <div id="admin-plans-head" style="margin-bottom:0.5rem;"></div>
         <input type="search" class="admin-filter" data-admin-filter="admin-plans-list"
@@ -1644,12 +1652,12 @@
 <script src="js/community-feeder-food.js?v=59668bea"></script>
 <script src="js/community-my-feeders.js?v=113a1f29"></script>
 <script src="js/community-owner-activity.js?v=efb69f0e"></script>
-<script src="js/community-awards.js?v=d333b800"></script>
-<script src="js/community-plans.js?v=3725ef3d"></script>
+<script src="js/community-awards.js?v=28463c44"></script>
+<script src="js/community-plans.js?v=a68db286"></script>
 <script src="js/community-remote.js?v=93b7c109"></script>
 <script src="js/admin-activations.js?v=2443ea7c"></script>
 <script src="js/community-admin-users.js?v=74c900c2"></script>
-<script src="js/community-admin-plans.js?v=5dea15f6"></script>
+<script src="js/community-admin-plans.js?v=915d4591"></script>
 <script src="js/community-admin-staff.js?v=0774fa2c"></script>
 <script src="js/community-admin-installs.js?v=75386354"></script>
 <!-- ?v=5: the panel gained the tier picker, the redeem form and the bulk
