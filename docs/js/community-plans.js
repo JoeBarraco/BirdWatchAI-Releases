@@ -133,7 +133,13 @@ async function loadFeaturedFeeder() {
     const box = document.getElementById('featured-feeder');
     if (!box) return;
     if (!plansShown()) { box.hidden = true; return; }
-    const { data, error } = await sbRpc('community_featured_feeder', {}, false);
+    const [{ data, error }, awards] = await Promise.all([
+        sbRpc('community_featured_feeder', {}, false),
+        typeof fetchWeeklyAwards === 'function' ? fetchWeeklyAwards() : null,
+    ]);
+    // A pinned feeder comes first, then the weekly awards when they are on, then the rotation.
+    const pinnedNow = !error && data && data.feeder_id && data.pinned;
+    if (typeof showWeeklyAwards === 'function' && showWeeklyAwards(pinnedNow ? null : awards)) { box.hidden = true; return; }
     if (error || !data || !data.feeder_id) { box.hidden = true; return; }
     const f = data;
     const logo = f.logo_url ? `<img class="featured-logo" src="${esc(f.logo_url)}" alt="" loading="lazy" onerror="this.remove()">` : '';

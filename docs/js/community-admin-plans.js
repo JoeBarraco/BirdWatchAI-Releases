@@ -88,7 +88,10 @@
                 ? `<strong>${e(pinned.display_name)}</strong>, pinned by ${e(pin.pinned_by)}${pin.until ? ` until ${day(pin.until)}` : ''}
                    <button type="button" class="classroom-btn" style="background:#2e7d32;color:#fff;border-color:#2e7d32;" onclick="adminPlansUnpin()" title="Go back to the weekly rotation">📌 Unpin</button>`
                 : `none pinned, so it rotates weekly among public Pro feeders with recent sightings.
-                   <span id="admin-plans-rotation"></span>`}</div>`;
+                   <span id="admin-plans-rotation"></span>`}</div>
+            <div class="ap-meta" id="admin-awards"></div>
+            <div id="admin-awards-preview" class="weekly-awards" hidden></div>`;
+        awardsLine();
         if (!pinned) {
             // Show which feeder the rotation is showing right now, so "I unpinned it and it's
             // still featured" reads as the rotation's pick, not a failed unpin.
@@ -223,6 +226,31 @@
         showToast('Featured feeder pinned');
         refresh();
         if (typeof loadFeaturedFeeder === 'function') loadFeaturedFeeder();
+    };
+
+    // Weekly awards: on or off, and a preview that works while they are off. The line stays empty
+    // until setup-weekly-awards.sql is applied.
+    async function awardsLine(on = null) {
+        const line = document.getElementById('admin-awards');
+        const { data, error } = await sbRpc('admin_weekly_awards', { p_token: getModToken(), p_on: on }, false);
+        if (error || !data) { if (on !== null) showToast(error?.message || 'Could not change it.'); return; }
+        if (!line) return;
+        const btn = (label, act) => `<button type="button" class="classroom-btn" onclick="${act}">${label}</button>`;
+        line.innerHTML = `Weekly awards: <strong>${data.enabled ? 'ON' : 'off'}</strong>
+            ${data.enabled ? '(shown above the feed instead of the rotation; a pinned feeder replaces them)' : ''}
+            ${btn(data.enabled ? 'Turn off' : '🏆 Turn on', `adminAwardsSet(${!data.enabled})`)}
+            ${btn('Preview', 'adminAwardsPreview()')}`;
+        const box = document.getElementById('admin-awards-preview');
+        if (box) box.innerHTML = weeklyAwardsHtml(data.awards);
+        if (on !== null) {
+            showToast(on ? 'Weekly awards are on' : 'Weekly awards are off');
+            if (typeof loadFeaturedFeeder === 'function') loadFeaturedFeeder();
+        }
+    }
+    window.adminAwardsSet = on => awardsLine(on);
+    window.adminAwardsPreview = () => {
+        const box = document.getElementById('admin-awards-preview');
+        if (box) box.hidden = !box.hidden;
     };
 
     window.adminPlansUnpin = async function () {

@@ -7651,6 +7651,39 @@ body.ch-home #classroom-panel-brand .classroom-stage-school { display: none; }
 .featured-name { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 1rem; }
 .featured-logo { max-height: 22px; max-width: 60px; object-fit: contain; }
 .featured-stats { font-size: 0.8rem; color: var(--color-gray-500); }
+.weekly-awards {
+    display: grid; grid-template-columns: 1fr 1fr; margin: 0 0 12px; overflow: hidden;
+    border: 1px solid var(--border); border-left: 4px solid #c98a00; border-radius: 8px; color: var(--color-gray-900);
+}
+.weekly-awards[hidden] { display: none; }
+.award-half { padding: 12px 14px; min-width: 0; }
+.award-last { border-left: 1px solid var(--border); }
+.award-half h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: 0.95rem; margin-bottom: 8px; }
+.award-when { font-size: 0.75rem; font-weight: 400; color: var(--color-gray-500); }
+.award-half ul { list-style: none; display: grid; gap: 8px; }
+.award-half li { display: flex; gap: 8px; font-size: 0.85rem; }
+.award-icon { flex: 0 0 1.4em; text-align: center; }
+.award-body { display: flex; flex-wrap: wrap; gap: 0 8px; align-items: baseline; min-width: 0; }
+.award-name { flex: 1 0 100%; font-size: 0.72rem; color: var(--color-gray-500); }
+.award-feeder {
+    background: none; border: none; padding: 0; font: inherit; font-weight: 700; color: inherit;
+    text-align: left; cursor: pointer;
+}
+.award-feeder:hover { color: var(--color-primary); text-decoration: underline; }
+.award-next { flex: 1 0 100%; font-size: 0.75rem; color: var(--color-gray-500); }
+.award-empty { font-size: 0.85rem; color: var(--color-gray-500); }
+.award-last figure { float: right; width: 38%; max-width: 170px; margin: 0 0 8px 12px; }
+.award-last figure img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 6px; }
+.award-last figcaption { font-size: 0.72rem; color: var(--color-gray-500); margin-top: 3px; }
+.award-rules { grid-column: 1 / -1; padding: 6px 14px; border-top: 1px solid var(--border); font-size: 0.75rem; color: var(--color-gray-500); }
+.award-rules summary { cursor: pointer; }
+.award-chip { font-size: 0.75rem; font-weight: 600; color: #8a5a00; margin: 4px 0; }
+[data-theme="dark"] .award-chip { color: #ffb74d; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .award-chip { color: #ffb74d; } }
+@media (max-width: 700px) {
+    .weekly-awards { grid-template-columns: 1fr; }
+    .award-last { border-left: none; border-top: 1px solid var(--border); }
+}
 .ap-row { display: flex; flex-direction: column; gap: 4px; }
 .ap-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; justify-content: space-between; }
 .ap-meta { font-size: 0.78rem; color: var(--color-gray-500); }

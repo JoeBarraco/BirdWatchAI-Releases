@@ -24,7 +24,7 @@
             } catch (e) {}
         })();
     </script>
-    <link rel="stylesheet" href="css/community.css?v=2fb83c1e">
+    <link rel="stylesheet" href="css/community.css?v=6fdb11dd">
     <link rel="stylesheet" href="css/admin-activations.css?v=507b5626">
 </head>
 <body>
@@ -302,6 +302,8 @@
 
     <!-- This week's Featured feeder (community-plans.js); hidden until plans go on sale. -->
     <div id="featured-feeder" class="featured-feeder" hidden></div>
+    <!-- Weekly awards (community-awards.js): same spot, when an admin has turned them on. -->
+    <div id="weekly-awards" class="weekly-awards" hidden></div>
 
     <!-- Feed view -->
     <div id="feed-view">
@@ -887,7 +889,7 @@
             email (they must have signed in once) or removes one.
             "Set plan" with no end date gives a free plan from
             BirdWatchAI; with an end date it lapses like a paid one. Paid plans are kept in step
-            by Stripe. "Feature" pins a public feeder above the feed.
+            by Stripe. "Feature" pins a public feeder above the feed. With none pinned, weekly awards can go there instead.
         </p>
         <div id="admin-plans-head" style="margin-bottom:0.5rem;"></div>
         <input type="search" class="admin-filter" data-admin-filter="admin-plans-list"
@@ -1612,7 +1614,7 @@
      grew four badge columns. A stale copy would leave the new badges modal and
      community-badges.js loaded but never called, so the feature would silently
      not appear. -->
-<script src="js/community-views.js?v=0414a195"></script>
+<script src="js/community-views.js?v=bf4502d6"></script>
 <!-- Live view: the player (shared with the relay's /demo/ page) and the "Watch live" button.
      Both optional — community-views.js checks for them with typeof. -->
 <script src="js/live-view.js?v=248aae56"></script>
@@ -1642,11 +1644,12 @@
 <script src="js/community-feeder-food.js?v=59668bea"></script>
 <script src="js/community-my-feeders.js?v=113a1f29"></script>
 <script src="js/community-owner-activity.js?v=efb69f0e"></script>
-<script src="js/community-plans.js?v=0d41bd15"></script>
+<script src="js/community-awards.js?v=0287a909"></script>
+<script src="js/community-plans.js?v=3725ef3d"></script>
 <script src="js/community-remote.js?v=93b7c109"></script>
 <script src="js/admin-activations.js?v=2443ea7c"></script>
 <script src="js/community-admin-users.js?v=74c900c2"></script>
-<script src="js/community-admin-plans.js?v=8aa0f76e"></script>
+<script src="js/community-admin-plans.js?v=5dea15f6"></script>
 <script src="js/community-admin-staff.js?v=0774fa2c"></script>
 <script src="js/community-admin-installs.js?v=75386354"></script>
 <!-- ?v=5: the panel gained the tier picker, the redeem form and the bulk

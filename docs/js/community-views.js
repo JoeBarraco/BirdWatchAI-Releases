@@ -946,6 +946,7 @@ function renderFeeders() {
                 <div><dt>Last seen</dt><dd title="${hb ? esc(new Date(hb).toLocaleString()) : ''}">${esc(fmtFeederHeartbeat(f))}</dd></div>
                 <div><dt>Version</dt><dd class="feeder-version">${f.app_version ? esc(String(f.app_version).split('+')[0]) : '—'}</dd></div>
             </dl>
+            ${typeof awardChipHtml === 'function' ? awardChipHtml(f.id || f.feeder_id) : ''}
             ${typeof feederBadgeStripHtml === 'function' ? feederBadgeStripHtml(f.id || f.feeder_id) : ''}
             <div class="feeder-actions">
                 <div class="feeder-actions-main">
