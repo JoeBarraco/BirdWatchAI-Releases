@@ -38,8 +38,8 @@
             <li data-part="1"><a href="part-1-introduction.html">Introduction</a>
                 <ul>
                     <li><a href="part-1-introduction.html#what">What BirdWatchAI is</a></li>
-                    <li><a href="part-1-introduction.html#editions">Desktop vs. Server</a></li>
-                    <li><a href="part-1-introduction.html#features">Feature matrix</a></li>
+                    <li><a href="part-1-introduction.html#editions">Windows, Pi or Docker?</a></li>
+                    <li><a href="part-1-introduction.html#features">Features</a></li>
                     <li><a href="part-1-introduction.html#requirements">System requirements</a></li>
                     <li><a href="part-1-introduction.html#how-it-works">How a detection happens</a></li>
                 </ul>
@@ -55,11 +55,11 @@
             </li>
             <li data-part="3"><a href="part-3-installation.html">Installation</a>
                 <ul>
-                    <li><a href="part-3-installation.html#windows-desktop">Windows desktop app</a></li>
+                    <li><a href="part-3-installation.html#windows-desktop">Windows app</a></li>
                     <li><a href="part-3-installation.html#raspberry-pi">Raspberry Pi (BirdWatchAI image)</a></li>
                     <li><a href="part-3-installation.html#raspberry-pi-manual">Raspberry Pi (manual install)</a></li>
-                    <li><a href="part-3-installation.html#windows-docker">Windows + Docker server</a></li>
-                    <li><a href="part-3-installation.html#macos-docker">macOS + Docker server</a></li>
+                    <li><a href="part-3-installation.html#windows-docker">Windows + Docker</a></li>
+                    <li><a href="part-3-installation.html#macos-docker">macOS + Docker</a></li>
                     <li><a href="part-3-installation.html#linux-x86">Other Linux (x86_64)</a></li>
                     <li><a href="part-3-installation.html#licensing">Licensing &amp; the free trial</a></li>
                 </ul>
@@ -76,8 +76,7 @@
             </li>
             <li data-part="5"><a href="part-5-configuration.html">Configuration Reference</a>
                 <ul>
-                    <li><a href="part-5-configuration.html#desktop-settings">Desktop app settings</a></li>
-                    <li><a href="part-5-configuration.html#server-settings">Server settings</a></li>
+                    <li><a href="part-5-configuration.html#server-settings">Settings, tab by tab</a></li>
                     <li><a href="part-5-configuration.html#notifications">Notification channels</a></li>
                     <li><a href="part-5-configuration.html#community">Community sharing</a></li>
                 </ul>
@@ -97,7 +96,7 @@
                     <li><a href="part-7-troubleshooting.html#camera">Camera won't connect</a></li>
                     <li><a href="part-7-troubleshooting.html#detection">No / wrong detections</a></li>
                     <li><a href="part-7-troubleshooting.html#notifications">Notifications</a></li>
-                    <li><a href="part-7-troubleshooting.html#server">Server / Docker</a></li>
+                    <li><a href="part-7-troubleshooting.html#server">Docker</a></li>
                     <li><a href="part-7-troubleshooting.html#timezone">Wrong timestamps</a></li>
                 </ul>
             </li>
@@ -129,7 +128,7 @@
         <table>
             <tr><th>Symptom</th><th>Things to try</th></tr>
             <tr>
-                <td>Camera shows "Disconnected" in the dashboard or main window</td>
+                <td>The dashboard doesn't show the camera as Connected</td>
                 <td>
                     Verify the RTSP URL is exactly right (including the port and stream path);
                     the camera is powered on; camera and PC are on the same network;
@@ -161,8 +160,8 @@
                     Improve Wi-Fi at the camera; reserve a static IP
                     (<a href="part-2-camera-hardware.html#dhcp-reservation">Part 2</a>);
                     reduce simultaneous streams (cloud recording / SD recording / NVR);
-                    enable periodic reconnect; set Tapo cloud credentials so the app can
-                    auto-reboot the camera (desktop only).
+                    keep <strong>Switch to the lighter stream2</strong> on in
+                    Settings → Camera.
                 </td>
             </tr>
             <tr>
@@ -210,26 +209,27 @@
             <tr>
                 <td>No detections at all, but the camera shows live video</td>
                 <td>
-                    Make sure you clicked <span class="ui">Start Monitoring</span>; check
-                    that it's within daylight hours (or disable that limit in Settings →
-                    Monitoring); lower the Motion Threshold; confirm Test Mode is off.
+                    Check that the dashboard shows monitoring as Running; if you turned on
+                    daylight-only monitoring (Settings → Detection), check that it's within those
+                    hours; lower the confidence threshold a little; confirm Test mode is off in
+                    Settings → Identification.
                 </td>
             </tr>
             <tr>
                 <td>Too many false detections (squirrels, wind, shadows)</td>
                 <td>
-                    Raise the Motion Threshold; increase the Cooldown; keep the object
-                    detector on; frame out swaying branches. Use the Telemetry viewer (desktop)
-                    to find a good threshold.
+                    Raise the confidence threshold (birds and non-bird visitors have separate
+                    ones); keep the object detector on; increase the cooldown; frame out swaying
+                    branches.
                 </td>
             </tr>
             <tr>
                 <td>Wrong species, or low confidence on obvious birds</td>
                 <td>
-                    Get the camera closer to the birds (about 5 inches, with a macro lens); use the HD stream; keep
-                    best-frame extraction on; raise the confidence threshold; use
-                    <span class="ui">Correct Identification…</span> to fix mistakes (the
-                    correction is saved and helps future training).
+                    Get the camera closer to the birds (about 5 inches, with a macro lens); set
+                    your location so the location filter can rule out unlikely birds; use
+                    BioCLIP 2 if your computer can run it; raise the confidence threshold. Fix
+                    mistakes with <span class="ui">✏️ Edit</span> on the History page.
                 </td>
             </tr>
             <tr>
@@ -247,8 +247,9 @@
             <tr>
                 <td>Squirrels / other animals are ignored</td>
                 <td>
-                    Expected — the object detector filters non-bird motion to keep your
-                    history clean. There's no setting to "save squirrels" by design.
+                    Turn on <strong>Also identify non-bird visitors</strong> in Settings →
+                    Identification. It needs the BioCLIP 2 model. With it off, motion without a
+                    bird is ignored on purpose.
                 </td>
             </tr>
             <tr>
@@ -281,7 +282,7 @@
                     Gmail rejects regular passwords for SMTP. Enable 2-Step Verification, then
                     create a 16-character <strong>App Password</strong> (Google Account →
                     Security → App passwords → Mail) and use that. Keep SSL on. Click
-                    <span class="ui">Send Test Email</span> to verify.
+                    <span class="ui">Save &amp; send test</span> to verify.
                 </td>
             </tr>
             <tr>
@@ -308,17 +309,12 @@
                     drop the snapshot resolution at the camera or accept text-only push.
                 </td>
             </tr>
-            <tr>
-                <td>Photo frame doesn't update (FTP)</td>
-                <td>
-                    Verify the host, port, username, password, and remote path; many frames
-                    require FTPS rather than plain FTP. The <span class="ui">🖼 Test Photo
-                    Frame</span> button surfaces the underlying error.
-                </td>
-            </tr>
         </table>
 
-        <h2 id="server">Server / Docker</h2>
+        <h2 id="server">Docker</h2>
+
+        <p>For installs on Docker, including the Raspberry Pi. For the Windows app, see
+            <a href="#windows-issues">Windows app</a> below.</p>
 
         <table>
             <tr><th>Symptom</th><th>Things to try</th></tr>
@@ -337,6 +333,14 @@
                     Docker isn't running. On Windows, open Docker Desktop from the Start menu
                     and wait for the whale icon to settle. On Linux, <code>sudo systemctl
                     start docker</code>.
+                </td>
+            </tr>
+            <tr>
+                <td>Docker Desktop's installer says "WSL 2 installation incomplete"
+                    (Windows)</td>
+                <td>
+                    Open PowerShell as Admin → <code>wsl --install</code> → reboot → re-run
+                    the Docker Desktop installer.
                 </td>
             </tr>
             <tr>
@@ -432,37 +436,47 @@
             </tr>
         </table>
 
-        <h2 id="windows-issues">Windows-specific</h2>
+        <h2 id="windows-issues">Windows app</h2>
 
         <table>
             <tr><th>Symptom</th><th>Things to try</th></tr>
             <tr>
-                <td>App seems gone but tray icon still showing</td>
+                <td>"Windows protected your PC" when you run the installer</td>
                 <td>
-                    It minimized to the tray. Double-click the tray bird icon to restore.
-                    Use tray → Exit to fully quit.
+                    The installer isn't code-signed yet, so Windows warns about it. Click
+                    <span class="ui">More info → Run anyway</span>.
                 </td>
             </tr>
             <tr>
-                <td>"Pick on Map" shows no map</td>
+                <td>The window is gone, but the icon is still by the clock</td>
                 <td>
-                    Install the Microsoft <strong>WebView2 Runtime</strong>. Manual
-                    latitude / longitude entry still works without it.
+                    Closing the window only hides it. Double-click the icon to open it again, or
+                    right-click it and choose <span class="ui">Exit</span> to quit.
                 </td>
             </tr>
             <tr>
-                <td>Installer says "WSL 2 installation incomplete" (server Docker)</td>
+                <td>Your phone or another computer can't open the dashboard</td>
                 <td>
-                    Open PowerShell as Admin → <code>wsl --install</code> → reboot → re-run
-                    the Docker Desktop installer.
+                    Turn on <span class="ui">Settings → Network → Let other devices on my network
+                    open the dashboard</span>, exit BirdWatchAI from its icon, and start it again.
+                    If it still doesn't answer, Windows Firewall is probably blocking it; the same
+                    page has the commands to fix that.
                 </td>
             </tr>
             <tr>
-                <td>App won't start: ".NET 8 Desktop Runtime missing"</td>
+                <td>The dashboard isn't on port 8080</td>
                 <td>
-                    Download and install the
-                    <strong>.NET 8 Desktop Runtime (x64)</strong> from microsoft.com, then
-                    re-launch BirdWatchAI.
+                    Another program was using 8080, so the app picked a free port. Settings →
+                    Network shows the one in use, and you can set a fixed port there.
+                </td>
+            </tr>
+            <tr>
+                <td>"BirdWatchAI needs the Microsoft Edge WebView2 runtime"</td>
+                <td>
+                    The installer normally adds it, but needs an internet connection to do so.
+                    Install it from
+                    <a href="https://developer.microsoft.com/microsoft-edge/webview2/">Microsoft</a>.
+                    Until then, <span class="ui">Open dashboard in browser</span> works.
                 </td>
             </tr>
         </table>
@@ -487,8 +501,8 @@ cd ~/birdwatch && docker compose restart birdwatch</code></pre>
             and replace <code>${TZ:-UTC}</code> with e.g. <code>America/New_York</code>,
             then <code>docker compose up -d</code>.</p>
 
-        <h3>On the desktop app</h3>
-        <p>The desktop app uses your Windows system clock and time zone directly, so this
+        <h3>In the Windows app</h3>
+        <p>The Windows app uses your Windows system clock and time zone directly, so this
             problem is rare. If you see it, check that Windows shows the right time and the
             right zone (Settings → Time &amp; Language → Date &amp; time).</p>
 
@@ -496,22 +510,20 @@ cd ~/birdwatch && docker compose restart birdwatch</code></pre>
 
         <p>If you've tried the above and need help, gather:</p>
 
-        <h3>Desktop</h3>
         <ol>
-            <li>In <span class="ui">Settings → Debug Logging</span>, raise component levels
-                (or "Set All to High"). Reproduce the problem.</li>
-            <li>Open the Debug Log panel or open the <code>Data\Logs</code> folder and grab
-                the most recent file.</li>
-            <li>Include the app version (Help → About) and a brief description of what you
-                did and what you expected.</li>
+            <li>In <span class="ui">Settings → Logging</span>, raise the log level for the part
+                that's misbehaving and save. Reproduce the problem.</li>
+            <li>On the same tab, under <strong>Log files</strong>, download the most recent
+                file.</li>
+            <li>Email it to
+                <a href="mailto:support@birdwatchai.com">support@birdwatchai.com</a> with your
+                version number (on the dashboard's License card), whether you use the Windows app, a
+                Raspberry Pi or Docker, what you did, and what you expected.</li>
         </ol>
-
-        <h3>Server</h3>
+        <p>On Docker, you can also get the log with:</p>
         <pre><code>docker logs --tail 200 birdwatch</code></pre>
-        <p>Plus the contents of <code>data/config.json</code> <strong>with passwords and
-            API keys redacted</strong>. Open an issue on the
-            <a href="https://github.com/JoeBarraco/birdwatchai-server-releases/issues">release
-            repo</a> with both.</p>
+        <p>Don't send <code>config.json</code> unless we ask for it. It contains your passwords
+            unencrypted, so remove them first.</p>
 
         <nav class="pager" aria-label="Manual navigation">
             <a class="prev" href="part-6-daily-use.html">

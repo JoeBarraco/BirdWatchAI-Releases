@@ -38,8 +38,8 @@
             <li data-part="1"><a href="part-1-introduction.html">Introduction</a>
                 <ul>
                     <li><a href="part-1-introduction.html#what">What BirdWatchAI is</a></li>
-                    <li><a href="part-1-introduction.html#editions">Desktop vs. Server</a></li>
-                    <li><a href="part-1-introduction.html#features">Feature matrix</a></li>
+                    <li><a href="part-1-introduction.html#editions">Windows, Pi or Docker?</a></li>
+                    <li><a href="part-1-introduction.html#features">Features</a></li>
                     <li><a href="part-1-introduction.html#requirements">System requirements</a></li>
                     <li><a href="part-1-introduction.html#how-it-works">How a detection happens</a></li>
                 </ul>
@@ -55,11 +55,11 @@
             </li>
             <li data-part="3"><a href="part-3-installation.html">Installation</a>
                 <ul>
-                    <li><a href="part-3-installation.html#windows-desktop">Windows desktop app</a></li>
+                    <li><a href="part-3-installation.html#windows-desktop">Windows app</a></li>
                     <li><a href="part-3-installation.html#raspberry-pi">Raspberry Pi (BirdWatchAI image)</a></li>
                     <li><a href="part-3-installation.html#raspberry-pi-manual">Raspberry Pi (manual install)</a></li>
-                    <li><a href="part-3-installation.html#windows-docker">Windows + Docker server</a></li>
-                    <li><a href="part-3-installation.html#macos-docker">macOS + Docker server</a></li>
+                    <li><a href="part-3-installation.html#windows-docker">Windows + Docker</a></li>
+                    <li><a href="part-3-installation.html#macos-docker">macOS + Docker</a></li>
                     <li><a href="part-3-installation.html#linux-x86">Other Linux (x86_64)</a></li>
                     <li><a href="part-3-installation.html#licensing">Licensing &amp; the free trial</a></li>
                 </ul>
@@ -76,8 +76,7 @@
             </li>
             <li data-part="5"><a href="part-5-configuration.html">Configuration Reference</a>
                 <ul>
-                    <li><a href="part-5-configuration.html#desktop-settings">Desktop app settings</a></li>
-                    <li><a href="part-5-configuration.html#server-settings">Server settings</a></li>
+                    <li><a href="part-5-configuration.html#server-settings">Settings, tab by tab</a></li>
                     <li><a href="part-5-configuration.html#notifications">Notification channels</a></li>
                     <li><a href="part-5-configuration.html#community">Community sharing</a></li>
                 </ul>
@@ -97,7 +96,7 @@
                     <li><a href="part-7-troubleshooting.html#camera">Camera won't connect</a></li>
                     <li><a href="part-7-troubleshooting.html#detection">No / wrong detections</a></li>
                     <li><a href="part-7-troubleshooting.html#notifications">Notifications</a></li>
-                    <li><a href="part-7-troubleshooting.html#server">Server / Docker</a></li>
+                    <li><a href="part-7-troubleshooting.html#server">Docker</a></li>
                     <li><a href="part-7-troubleshooting.html#timezone">Wrong timestamps</a></li>
                 </ul>
             </li>
@@ -123,7 +122,7 @@
             BirdWatchAI turns any camera pointed at your bird feeder into an automatic
             bird-watching station — identifying species on-device, saving photos and short
             video clips, and (optionally) sending you a notification when something rare shows
-            up. This Part introduces the project, the two editions you can choose between, and
+            up. This Part introduces the project, the ways you can run it, and
             the high-level picture of how a single detection happens.
         </p>
 
@@ -138,21 +137,18 @@
 
         <p>Key things it does:</p>
         <ul>
-            <li><strong>Identifies species automatically</strong> — the server edition
-                recognizes 964 mostly North American birds with its standard model, or 9,244
-                bird species from every continent with the optional <strong>BioCLIP 2</strong>
-                model. (The Windows desktop app has its own pair: 965 with the default model or
-                2,498 with SpeciesNet.)</li>
+            <li><strong>Identifies species automatically</strong> — 9,244 bird species from every
+                continent with the <strong>BioCLIP 2</strong> model, or 964 mostly North American
+                birds with the lighter standard model.</li>
             <li><strong>Captures the moment</strong> — high-resolution snapshot and a short
                 video clip with the species, confidence, timestamp, temperature, and location
                 burned in as an overlay.</li>
-            <li><strong>Tells you what's rare</strong> — compares each species against
-                regional / seasonal data so a Wood Thrush stands out from a House Sparrow.</li>
-            <li><strong>Notifies you</strong> — email, mobile push (Pushover or ntfy), Windows
-                toast, or even a digital photo frame.</li>
+            <li><strong>Tells you what's rare</strong> — rates each species against typical North
+                American feeder frequencies, so a rare visitor stands out from a House Sparrow.</li>
+            <li><strong>Notifies you</strong> — by email or mobile push (Pushover or ntfy), or
+                through Home Assistant.</li>
             <li><strong>Builds a journal</strong> — a searchable detection history, statistics
-                dashboards, a life list, and (in the desktop app) gamified achievement
-                badges.</li>
+                dashboards, a life list and badges.</li>
             <li><strong>Connects you to others</strong> — optionally publish sightings to the
                 worldwide
                 <a href="https://www.birdwatchai.com/docs/community.html">community feed</a>
@@ -166,117 +162,110 @@
             how much is published (see Part 5 → Community sharing).
         </div>
 
-        <h2 id="editions">Desktop vs. Server — which one should I run?</h2>
+        <h2 id="editions">Windows app, Raspberry Pi or Docker — which one should I run?</h2>
 
-        <p>BirdWatchAI ships in two flavors. They share the same AI models and the same
-            community backend; they differ mainly in where and how they run.</p>
+        <p>There is one BirdWatchAI. The Windows app, the Raspberry Pi image and the Docker
+            container all run <strong>the same software</strong>, with the same bird
+            identification, dashboard and settings and the same 30-day trial. They differ only in
+            how you install it and where you open it.</p>
 
         <table>
             <tr>
                 <th></th>
-                <th>Windows Desktop App</th>
-                <th>Server (Docker)</th>
+                <th>Windows app</th>
+                <th>Raspberry Pi or Docker</th>
             </tr>
             <tr>
                 <td><strong>Where it runs</strong></td>
-                <td>Windows 10 / 11 PC</td>
-                <td>A 64-bit Raspberry Pi, Linux x86_64, or Windows / macOS with Docker Desktop</td>
+                <td>A Windows 10 or 11 PC (64-bit)</td>
+                <td>A 64-bit Raspberry Pi, an x86_64 Linux box, or Windows / macOS with Docker
+                    Desktop</td>
             </tr>
             <tr>
-                <td><strong>Interface</strong></td>
-                <td>Native Windows Forms window</td>
-                <td>Web dashboard on port 8080 — open from any device on your network</td>
+                <td><strong>How you install it</strong></td>
+                <td>One installer. No Docker, no command line</td>
+                <td>Pi: flash the BirdWatchAI image to an SD card. Elsewhere: a few Docker
+                    commands</td>
+            </tr>
+            <tr>
+                <td><strong>Where you see it</strong></td>
+                <td>In its own window. Other devices at home can open it too once you allow that in
+                    <span class="ui">Settings → Network</span></td>
+                <td>In a browser on any device on your network, port 8080</td>
             </tr>
             <tr>
                 <td><strong>Best for</strong></td>
-                <td>A PC that's already on most of the day; people who want the full feature
-                    set with no command line</td>
-                <td>Always-on operation, low power draw, headless / remote access; people
-                    comfortable copy-pasting one or two commands</td>
+                <td>A PC that already stays on</td>
+                <td>A small, low-power box that does nothing else</td>
             </tr>
             <tr>
-                <td><strong>Camera types</strong></td>
-                <td>RTSP (any IP camera)</td>
-                <td>RTSP <em>or</em> wired Raspberry Pi Camera Module (CSI ribbon)</td>
+                <td><strong>Cameras</strong></td>
+                <td>RTSP (network) cameras</td>
+                <td>RTSP cameras, or on a Pi a wired Camera Module (CSI ribbon)</td>
             </tr>
             <tr>
                 <td><strong>Updates</strong></td>
-                <td>In-app update check; installer re-runs</td>
-                <td>One-click "Apply update" from the dashboard (via Watchtower sidecar)</td>
-            </tr>
-            <tr>
-                <td><strong>Status</strong></td>
-                <td>Mature (v2.1)</td>
-                <td>Newer port; tracks the desktop app feature set</td>
+                <td>One click on the dashboard. The app closes, updates and reopens by itself</td>
+                <td>One click on the dashboard (through the Watchtower sidecar)</td>
             </tr>
         </table>
 
-        <p>You can run <strong>either</strong> — never both pointing at the same camera at the
-            same time, since most cameras only allow a small handful of simultaneous RTSP
-            streams. Pick the one that fits your situation; the rest of this manual flags
-            instructions that apply to only one edition.</p>
-
-        <h2 id="features">Feature matrix</h2>
-
-        <p>What's available where:</p>
-
-        <table>
-            <tr>
-                <th>Feature</th>
-                <th>Desktop</th>
-                <th>Server</th>
-            </tr>
-            <tr><td>Local AI identification, standard model (965 desktop / 964 server)</td><td>✅</td><td>✅</td></tr>
-            <tr><td>BioCLIP 2 model (9,244 bird species worldwide)</td><td>—</td><td>✅</td></tr>
-            <tr><td>SpeciesNet model (2,498 species, experimental)</td><td>✅</td><td>—</td></tr>
-            <tr><td>Location filter (only birds expected at your feeder this week)</td><td>—</td><td>✅</td></tr>
-            <tr><td>Non-bird visitors (squirrels, raccoons, deer… needs BioCLIP 2)</td><td>—</td><td>✅</td></tr>
-            <tr><td>Birdsong identification (experimental)</td><td>—</td><td>✅</td></tr>
-            <tr><td>RTSP cameras</td><td>✅</td><td>✅</td></tr>
-            <tr><td>Wired Pi camera (CSI)</td><td>—</td><td>✅</td></tr>
-            <tr><td>Snapshot + video clip per detection</td><td>✅</td><td>✅</td></tr>
-            <tr><td>Burn-in overlay on snapshots / clips</td><td>✅</td><td>✅</td></tr>
-            <tr><td>Email notifications</td><td>✅</td><td>✅</td></tr>
-            <tr><td>Pushover notifications</td><td>✅</td><td>✅</td></tr>
-            <tr><td>ntfy push</td><td>✅</td><td>✅</td></tr>
-            <tr><td>Windows toast notifications</td><td>✅</td><td>—</td></tr>
-            <tr><td>Photo frame (FTP / email-to-frame)</td><td>✅</td><td>—</td></tr>
-            <tr><td>Detection history (searchable)</td><td>✅</td><td>✅</td></tr>
-            <tr><td>Statistics dashboards</td><td>✅</td><td>✅</td></tr>
-            <tr><td>Species-grouped gallery + slideshow</td><td>✅</td><td>✅</td></tr>
-            <tr><td>Achievements / badges</td><td>✅</td><td>—</td></tr>
-            <tr><td>Community sharing</td><td>✅</td><td>✅</td></tr>
-            <tr><td>Weekly / monthly summary reports</td><td>✅</td><td>✅</td></tr>
-            <tr><td>Video summaries (highlight reels)</td><td>✅</td><td>—</td></tr>
-            <tr><td>Remote access (without VPN)</td><td>—</td><td>✅ (web dashboard)</td></tr>
-            <tr><td>One-click in-app update</td><td>—</td><td>✅ (Watchtower)</td></tr>
-        </table>
+        <p>Don't point two installs at the same camera: most cameras allow only a few
+            simultaneous video streams. Where an instruction in this manual applies to only one way
+            of running BirdWatchAI, it says so.</p>
 
         <div class="box note">
-            <span class="lbl">Catching up</span>
-            The server edition is the newer port. Parity with the desktop app is ongoing — a
-            handful of features (photo frame, achievements, video summaries) haven't
-            been ported yet. See the project roadmap or release notes for current status.
+            <span class="lbl">Using the original Windows program (version 1.x / 2.x)?</span>
+            That is an older, separate program. It had a 14-day trial, and it is
+            <strong>no longer developed</strong>. This manual doesn't cover it; its own manual is
+            <a href="../manual.html">still here</a>. The current Windows app replaces it, and your
+            license key, settings and detection history can come with you:
+            <a href="../../install.html#switching">how to switch</a>.
+        </div>
+
+        <h2 id="features">Features</h2>
+
+        <p>These are the same however you run BirdWatchAI:</p>
+
+        <ul>
+            <li>Bird identification on your own computer, with BioCLIP 2 (9,244 species) or the
+                standard model (964 species)</li>
+            <li>A location filter that considers only birds expected at your feeder this week</li>
+            <li>Squirrels, raccoons, deer and other visitors (needs BioCLIP 2)</li>
+            <li>Birdsong identification through the camera's microphone (experimental)</li>
+            <li>A photo and a video clip of each sighting, captioned with the species and time</li>
+            <li>Searchable history, a species gallery with slideshow, statistics, a life list and
+                badges</li>
+            <li>Email, Pushover and ntfy notifications, plus daily, weekly and monthly reports</li>
+            <li>Home Assistant</li>
+            <li>Sharing to the community feed (needs a license)</li>
+        </ul>
+
+        <p>The one hardware difference: the wired Pi camera works only on a Raspberry Pi.</p>
+
+        <div class="box note">
+            <span class="lbl">Coming from the original program?</span>
+            Windows pop-up notifications, photo frame delivery, video summaries, the Telemetry
+            window and remote camera reboot belonged to the original program. They are not in the
+            current software.
         </div>
 
         <h2 id="requirements">System requirements</h2>
 
-        <h3>Windows desktop app</h3>
+        <h3>Windows app</h3>
         <table>
             <tr><th>Component</th><th>Requirement</th></tr>
-            <tr><td>Operating system</td><td>Windows 10 or 11, <strong>64-bit only</strong></td></tr>
-            <tr><td>Runtime</td><td><strong>.NET 8 Desktop Runtime (x64)</strong> — the
-                installer offers to fetch this if missing</td></tr>
-            <tr><td>WebView2 Runtime</td><td>Needed for the "Pick on Map" location feature
-                (pre-installed on Win 10/11)</td></tr>
-            <tr><td>Camera</td><td>Any RTSP-capable IP camera on your local network</td></tr>
-            <tr><td>Memory</td><td>~200–300 MB RAM in use</td></tr>
-            <tr><td>CPU</td><td>Under 5% idle; brief 10–20% spike during a detection</td></tr>
-            <tr><td>Disk</td><td>A few GB for snapshots and clips, depending on how much you
-                keep</td></tr>
+            <tr><td>Operating system</td><td>Windows 10 or 11, <strong>64-bit</strong></td></tr>
+            <tr><td>Other software</td><td>None to install yourself. The installer adds
+                Microsoft's WebView2 runtime if your PC doesn't have it</td></tr>
+            <tr><td>Camera</td><td>An RTSP camera on your local network</td></tr>
+            <tr><td>Memory</td><td>BioCLIP 2 needs about 1 GB free. A computer with less than
+                1.5 GB in total starts on the standard model</td></tr>
+            <tr><td>Disk</td><td>About 1 GB for the app and the BioCLIP 2 model, plus about 3 MB
+                for each visit with a photo and a 10-second clip</td></tr>
         </table>
 
-        <h3>Server (Raspberry Pi or Docker)</h3>
+        <h3>Raspberry Pi or Docker</h3>
         <table>
             <tr><th>Component</th><th>Requirement</th></tr>
             <tr><td>Hardware</td><td>Any 64-bit Raspberry Pi (a 3B+ or newer; more RAM and a
@@ -287,7 +276,7 @@
             <tr><td>OS</td><td>Raspberry Pi OS Lite 64-bit, any modern x86_64 Linux, macOS 12
                 Monterey or newer, or Windows 10 1903+ / Windows 11</td></tr>
             <tr><td>Software</td><td>Docker (Engine on Linux, Docker Desktop on Windows and
-                macOS)</td></tr>
+                macOS). The BirdWatchAI Pi image already includes it</td></tr>
             <tr><td>Camera</td><td>RTSP camera, or — on a Pi — a wired Camera Module over
                 CSI</td></tr>
             <tr><td>Network</td><td>Wired Ethernet recommended; Wi-Fi works but is the most
@@ -296,34 +285,36 @@
 
         <div class="box note">
             <span class="lbl">Everything else is bundled</span>
-            The AI models, the video engine (FFmpeg), and the streaming libraries all ship
-            inside the app / Docker image. You do not install FFmpeg, VLC, or any AI tools
-            separately.
+            The standard AI model and the video engine (FFmpeg) ship inside the app / Docker image,
+            and BioCLIP 2 (306 MB) downloads by itself. You do not install FFmpeg, VLC, or any AI
+            tools separately.
         </div>
 
         <h2 id="how-it-works">How a detection happens</h2>
 
-        <p>Both editions run the same pipeline. When monitoring is active:</p>
+        <p>When monitoring is active:</p>
 
         <ol class="steps">
             <li><strong>Motion is detected</strong> — either by the camera's own hardware
                 (via ONVIF, recommended for Tapo) or by the app comparing low-resolution
                 frames.</li>
             <li><strong>A high-resolution snapshot</strong> is captured immediately, and a
-                short video clip starts recording (using a rolling pre-buffer so the clip
-                includes the seconds <em>before</em> the trigger).</li>
-            <li><strong>Best-frame extraction</strong> picks the sharpest frame from the clip
-                — important when the bird arrives a moment after the motion trigger.</li>
-            <li><strong>An object detector</strong> finds the bird, crops to it, and silently
-                drops non-bird motion like squirrels or branches.</li>
+                short video clip starts recording.</li>
+            <li><strong>An object detector</strong> finds the bird and crops to it. If there is no
+                bird, BioCLIP 2 can check for another visitor, such as a squirrel; otherwise the
+                frame is dropped.</li>
             <li><strong>The classifier</strong> runs the local AI model on the cropped bird
                 and returns the most likely species plus a confidence percentage.</li>
-            <li><strong>Enrichment</strong> looks up the current outdoor temperature and the
-                regional rarity of the species (when your location is set).</li>
+            <li><strong>Best-frame identification</strong> checks a few more frames and keeps the
+                one that scores highest — important when the bird arrives a moment after the
+                motion trigger.</li>
+            <li><strong>Enrichment</strong> looks up the species' rarity and, when your location
+                is set, the current outdoor temperature.</li>
             <li><strong>If confidence is above the threshold</strong>, the snapshot is saved
                 with an on-image overlay, the clip is labeled, the detection is added to
                 history, and any enabled notifications fire. Below-threshold detections are
-                discarded by default (or kept in a "for review" folder if you opt in).</li>
+                discarded by default (or kept in history, flagged low-confidence, if you opt
+                in).</li>
         </ol>
 
         <p>That whole pipeline runs in a couple of seconds per detection. The rest of this

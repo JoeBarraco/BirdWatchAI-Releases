@@ -39,8 +39,8 @@
             <li data-part="1"><a href="part-1-introduction.html">Introduction</a>
                 <ul>
                     <li><a href="part-1-introduction.html#what">What BirdWatchAI is</a></li>
-                    <li><a href="part-1-introduction.html#editions">Desktop vs. Server</a></li>
-                    <li><a href="part-1-introduction.html#features">Feature matrix</a></li>
+                    <li><a href="part-1-introduction.html#editions">Windows, Pi or Docker?</a></li>
+                    <li><a href="part-1-introduction.html#features">Features</a></li>
                     <li><a href="part-1-introduction.html#requirements">System requirements</a></li>
                     <li><a href="part-1-introduction.html#how-it-works">How a detection happens</a></li>
                 </ul>
@@ -56,11 +56,11 @@
             </li>
             <li data-part="3"><a href="part-3-installation.html">Installation</a>
                 <ul>
-                    <li><a href="part-3-installation.html#windows-desktop">Windows desktop app</a></li>
+                    <li><a href="part-3-installation.html#windows-desktop">Windows app</a></li>
                     <li><a href="part-3-installation.html#raspberry-pi">Raspberry Pi (BirdWatchAI image)</a></li>
                     <li><a href="part-3-installation.html#raspberry-pi-manual">Raspberry Pi (manual install)</a></li>
-                    <li><a href="part-3-installation.html#windows-docker">Windows + Docker server</a></li>
-                    <li><a href="part-3-installation.html#macos-docker">macOS + Docker server</a></li>
+                    <li><a href="part-3-installation.html#windows-docker">Windows + Docker</a></li>
+                    <li><a href="part-3-installation.html#macos-docker">macOS + Docker</a></li>
                     <li><a href="part-3-installation.html#linux-x86">Other Linux (x86_64)</a></li>
                     <li><a href="part-3-installation.html#licensing">Licensing &amp; the free trial</a></li>
                 </ul>
@@ -77,8 +77,7 @@
             </li>
             <li data-part="5"><a href="part-5-configuration.html">Configuration Reference</a>
                 <ul>
-                    <li><a href="part-5-configuration.html#desktop-settings">Desktop app settings</a></li>
-                    <li><a href="part-5-configuration.html#server-settings">Server settings</a></li>
+                    <li><a href="part-5-configuration.html#server-settings">Settings, tab by tab</a></li>
                     <li><a href="part-5-configuration.html#notifications">Notification channels</a></li>
                     <li><a href="part-5-configuration.html#community">Community sharing</a></li>
                 </ul>
@@ -98,7 +97,7 @@
                     <li><a href="part-7-troubleshooting.html#camera">Camera won't connect</a></li>
                     <li><a href="part-7-troubleshooting.html#detection">No / wrong detections</a></li>
                     <li><a href="part-7-troubleshooting.html#notifications">Notifications</a></li>
-                    <li><a href="part-7-troubleshooting.html#server">Server / Docker</a></li>
+                    <li><a href="part-7-troubleshooting.html#server">Docker</a></li>
                     <li><a href="part-7-troubleshooting.html#timezone">Wrong timestamps</a></li>
                 </ul>
             </li>
@@ -152,15 +151,15 @@
             <code>/stream2</code>.</p>
 
         <h2 id="step-2">Step 2 — Install or power on BirdWatchAI</h2>
-        <p>Pick the edition that fits (unsure?
-            <a href="part-1-introduction.html#editions">Desktop vs. Server</a>):</p>
+        <p>Pick where it will run (unsure?
+            <a href="part-1-introduction.html#editions">Windows, Pi or Docker?</a>):</p>
         <ul>
-            <li><strong>Windows desktop app</strong> — run the installer.
-                <a href="part-3-installation.html#windows-desktop">Part 3 → Windows desktop</a>.</li>
+            <li><strong>Windows</strong> — run the installer.
+                <a href="part-3-installation.html#windows-desktop">Part 3 → Windows app</a>.</li>
             <li><strong>Raspberry Pi</strong> — flash the BirdWatchAI image, plug it in, and set
                 up Wi-Fi from your phone. <a href="part-3-installation.html#raspberry-pi">Part 3 →
                 Raspberry Pi: the BirdWatchAI image</a>.</li>
-            <li><strong>Linux / Windows / macOS server</strong> — bring up the
+            <li><strong>Docker on Linux, Windows or macOS</strong> — bring up the
                 container. <a href="part-3-installation.html#raspberry-pi-manual">Linux on a
                 Pi</a>, <a href="part-3-installation.html#windows-docker">Windows +
                 Docker</a>, or <a href="part-3-installation.html#macos-docker">macOS +
@@ -169,32 +168,32 @@
 
         <h2 id="step-3">Step 3 — Open it</h2>
         <ul>
-            <li><strong>Desktop:</strong> launch BirdWatchAI from the Start menu.</li>
+            <li><strong>Windows app:</strong> launch BirdWatchAI from the Start menu.</li>
             <li><strong>Raspberry Pi image:</strong> on the same Wi-Fi, open
                 <a href="https://www.birdwatchai.com/setup">birdwatchai.com/setup</a> and tap
                 <span class="ui">Open my feeder</span>.</li>
-            <li><strong>Server:</strong> browse to <code>http://&lt;your-host&gt;:8080</code>
+            <li><strong>Docker:</strong> browse to <code>http://&lt;your-host&gt;:8080</code>
                 (e.g. <code>http://birdwatchai.local:8080</code>) from any device on the network.
                 Can't find it? See <a href="part-4-first-time-setup.html#preloaded-pi">Part 4 →
                 Preloaded Raspberry Pi</a> for the BirdWatchFinder tool.</li>
         </ul>
 
         <h2 id="step-4">Step 4 — Run the setup wizard</h2>
-        <p>The first launch opens a setup wizard. The camera step is the one that matters:
-            paste the RTSP URL (Tapo:
-            <code>rtsp://user:pass@camera-ip/stream2</code>) and test it. Then set your ZIP
-            code for weather and rarity, and optionally turn on notifications. Walk-through:
+        <p>On the dashboard, click <span class="ui">Start setup</span>. The camera steps are the
+            ones that matter: the wizard finds a Tapo camera on your network and signs in with its
+            Camera Account, or you can paste an RTSP address. Then set your ZIP code, choose what to
+            detect, and turn on notifications if you want them. Walk-through:
             <a href="part-4-first-time-setup.html">Part 4 — First-Time Setup</a>.</p>
 
         <h2 id="step-5">Step 5 — Confirm your first detection</h2>
-        <p>You'll land on the main window / dashboard showing monitoring <em>Running</em> and
+        <p>You'll land on the dashboard showing monitoring <em>Running</em> and
             the camera <em>Connected</em>. Within a few minutes — assuming daylight and birds
             at the feeder — your first detection appears. Nothing yet? See
             <a href="part-7-troubleshooting.html#detection">Part 7 → No / wrong detections</a>.</p>
 
         <div class="box tip">
             <span class="lbl">Want to reach it from anywhere?</span>
-            Once it's running, you can view the server dashboard securely from outside your home
+            Once it's running, you can view the dashboard securely from outside your home
             network with <a href="part-8-advanced.html#tailscale">Tailscale</a>.
         </div>
 

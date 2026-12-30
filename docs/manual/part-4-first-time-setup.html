@@ -38,8 +38,8 @@
             <li data-part="1"><a href="part-1-introduction.html">Introduction</a>
                 <ul>
                     <li><a href="part-1-introduction.html#what">What BirdWatchAI is</a></li>
-                    <li><a href="part-1-introduction.html#editions">Desktop vs. Server</a></li>
-                    <li><a href="part-1-introduction.html#features">Feature matrix</a></li>
+                    <li><a href="part-1-introduction.html#editions">Windows, Pi or Docker?</a></li>
+                    <li><a href="part-1-introduction.html#features">Features</a></li>
                     <li><a href="part-1-introduction.html#requirements">System requirements</a></li>
                     <li><a href="part-1-introduction.html#how-it-works">How a detection happens</a></li>
                 </ul>
@@ -55,11 +55,11 @@
             </li>
             <li data-part="3"><a href="part-3-installation.html">Installation</a>
                 <ul>
-                    <li><a href="part-3-installation.html#windows-desktop">Windows desktop app</a></li>
+                    <li><a href="part-3-installation.html#windows-desktop">Windows app</a></li>
                     <li><a href="part-3-installation.html#raspberry-pi">Raspberry Pi (BirdWatchAI image)</a></li>
                     <li><a href="part-3-installation.html#raspberry-pi-manual">Raspberry Pi (manual install)</a></li>
-                    <li><a href="part-3-installation.html#windows-docker">Windows + Docker server</a></li>
-                    <li><a href="part-3-installation.html#macos-docker">macOS + Docker server</a></li>
+                    <li><a href="part-3-installation.html#windows-docker">Windows + Docker</a></li>
+                    <li><a href="part-3-installation.html#macos-docker">macOS + Docker</a></li>
                     <li><a href="part-3-installation.html#linux-x86">Other Linux (x86_64)</a></li>
                     <li><a href="part-3-installation.html#licensing">Licensing &amp; the free trial</a></li>
                 </ul>
@@ -76,8 +76,7 @@
             </li>
             <li data-part="5"><a href="part-5-configuration.html">Configuration Reference</a>
                 <ul>
-                    <li><a href="part-5-configuration.html#desktop-settings">Desktop app settings</a></li>
-                    <li><a href="part-5-configuration.html#server-settings">Server settings</a></li>
+                    <li><a href="part-5-configuration.html#server-settings">Settings, tab by tab</a></li>
                     <li><a href="part-5-configuration.html#notifications">Notification channels</a></li>
                     <li><a href="part-5-configuration.html#community">Community sharing</a></li>
                 </ul>
@@ -97,7 +96,7 @@
                     <li><a href="part-7-troubleshooting.html#camera">Camera won't connect</a></li>
                     <li><a href="part-7-troubleshooting.html#detection">No / wrong detections</a></li>
                     <li><a href="part-7-troubleshooting.html#notifications">Notifications</a></li>
-                    <li><a href="part-7-troubleshooting.html#server">Server / Docker</a></li>
+                    <li><a href="part-7-troubleshooting.html#server">Docker</a></li>
                     <li><a href="part-7-troubleshooting.html#timezone">Wrong timestamps</a></li>
                 </ul>
             </li>
@@ -119,10 +118,11 @@
         <span class="part-tag">Part 4</span>
         <h1>First-Time Setup</h1>
 
-        <p class="lead">Both editions greet you with a setup wizard the first time you start
-            them. This Part walks through it: pointing the app at your camera, setting your
-            location, configuring notifications, and (optionally) joining the community feed.
-            By the end you'll have a connected camera and your first detection rolling in.</p>
+        <p class="lead">BirdWatchAI greets you with a setup wizard the first time you open
+            it. It's the same wizard on Windows, a Raspberry Pi and Docker. This Part walks through
+            it: finding your camera, setting your location, choosing what to detect, and
+            (optionally) notifications and the community feed. By the end you'll have a connected
+            camera and your first detection rolling in.</p>
 
         <h2 id="preloaded-pi">Preloaded Raspberry Pi — start here</h2>
 
@@ -190,7 +190,7 @@
             <strong>"👋 First-time setup"</strong> card pointing you at <code>/setup</code>.
             Click <span class="ui">Start setup</span> and follow
             <a href="#wizard">The setup wizard</a> below — from this point the experience is
-            identical to every other server install.</p>
+            identical to every other install.</p>
 
         <div class="box tip">
             <span class="lbl">It stays running for you</span>
@@ -202,153 +202,129 @@
 
         <h2 id="wizard">The setup wizard</h2>
 
-        <p>The very first time you run BirdWatchAI, you'll see a splash screen (desktop) or
-            "👋 First-time setup" card (server) directing you to the wizard. Both wizards
-            cover the same ground in slightly different UIs.</p>
+        <p>The first time you open BirdWatchAI, the dashboard shows a
+            <strong>"👋 First-time setup"</strong> card. Click <span class="ui">Start setup</span>.
+            In the Windows app the dashboard is the app's own window; on a Raspberry Pi or Docker,
+            open <code>http://&lt;your-host&gt;:8080</code> in a browser.</p>
 
-        <p>On the <strong>desktop</strong>, the wizard appears automatically after the
-            splash. You can press <span class="ui">Skip</span> on most steps and configure
-            things later in <span class="ui">Settings</span>, and you can re-run the wizard
-            any time from the Help menu.</p>
-
-        <p>On the <strong>server</strong>, the dashboard at
-            <code>http://&lt;your-host&gt;:8080</code> shows a "First-time setup" card on the
-            home page. Click <span class="ui">Start setup</span> to go to <code>/setup</code>.</p>
-
-        <h3>The five steps</h3>
+        <h3>The steps</h3>
         <ol>
-            <li><strong>Welcome</strong> — quick orientation; lists what you'll need (camera,
-                Wi-Fi, optional email + ZIP code).</li>
-            <li><strong>Camera</strong> — RTSP URL, or for the server edition you can pick
-                a wired Pi camera instead.</li>
-            <li><strong>Location</strong> — ZIP code (used for outdoor temperature and
-                regional rarity).</li>
-            <li><strong>Notifications</strong> — optional email + push.</li>
-            <li><strong>License</strong> — optional; a free trial starts automatically if you
-                skip.</li>
+            <li><strong>Welcome</strong> — what to have ready. You can also restore a feeder from
+                its online backup here.</li>
+            <li><strong>Camera account</strong> — pick your kind of camera, and how to create the
+                login BirdWatchAI uses.</li>
+            <li><strong>Find my camera</strong> — looks for cameras on your network.</li>
+            <li><strong>Sign in</strong> — connects to the camera and shows a picture.</li>
+            <li><strong>Check the picture</strong> — framing, the Tapo logo, and a test of the
+                camera's Wi-Fi.</li>
+            <li><strong>Location</strong> — your ZIP code.</li>
+            <li><strong>What to detect</strong> — birds, other visitors such as squirrels, and
+                birdsong.</li>
+            <li><strong>Notifications</strong> — email, if you want it.</li>
+            <li><strong>Community</strong> — sharing your sightings (needs a license).</li>
+            <li><strong>Live view</strong>, <strong>Remote support</strong> and
+                <strong>Count my feeder</strong> — three optional yes/no questions.</li>
+        </ol>
+        <p>You can skip any step and come back to it, here or in <span class="ui">Settings</span>.
+            There's no license step: the <a href="part-3-installation.html#licensing">30-day
+            trial</a> starts by itself when your first settings are saved. If you already have a
+            key, enter it in <span class="ui">Settings → License</span>.</p>
+
+        <h2 id="camera-step">Camera steps</h2>
+
+        <p>These are the ones that really matter on first run — without a working camera
+            BirdWatchAI has nothing to watch.</p>
+
+        <h3>A Tapo or other Wi-Fi camera</h3>
+        <ol class="steps">
+            <li>Create a <strong>Camera Account</strong> in the Tapo app
+                (<span class="ui">Advanced Settings → Camera Account</span>). It is separate from
+                your TP-Link login. Use only letters and numbers in the password.</li>
+            <li>Click <span class="ui">Find my camera</span> and pick yours from the list. If it
+                doesn't show up, type its IP address instead
+                (<a href="part-2-camera-hardware.html#find-ip">how to find it</a>).</li>
+            <li>Enter the Camera Account's username and password and click
+                <span class="ui">Connect and show a picture</span>.</li>
+            <li>Check that the feeder is in view and in focus, then
+                <span class="ui">Run the stream check</span>. It tests for about a minute whether
+                the camera's Wi-Fi can carry the full-quality stream. If it can't, BirdWatchAI
+                switches to the lighter <code>stream2</code>.</li>
         </ol>
 
-        <h2 id="camera-step">Camera step</h2>
-
-        <p>This is the only step that really matters on first run — without a working camera
-            the app has nothing to watch.</p>
-
-        <h3>On the desktop wizard</h3>
-        <p>Pick your camera type from the dropdown (Tapo, Wyze, Amcrest, Reolink, Hikvision,
-            or Other). Tabbed instructions adapt to your choice. Then fill in:</p>
-        <ul>
-            <li><span class="ui">Camera IP Address</span> — use the <span class="ui">How to
-                Find IP</span> button if unsure, or see
-                <a href="part-2-camera-hardware.html#find-ip">Part 2 → Find the camera's IP
-                address</a>.</li>
-            <li><span class="ui">RTSP Port</span> — default <code>554</code>.</li>
-            <li><span class="ui">RTSP Username</span> / <span class="ui">RTSP Password</span>
-                — the <em>camera account</em> credentials (for Tapo, this is separate from
-                your TP-Link login — see <a href="part-2-camera-hardware.html#tapo">Part 2 →
-                    TP-Link Tapo</a>).</li>
-        </ul>
-        <p>Click <span class="ui">Build URL</span> to assemble the RTSP address, then
-            <span class="ui">🔗 Test Connection</span> to verify. A successful test shows the
-            camera resolution. There's also a <span class="ui">📖 Full TAPO Guide</span>
-            button.</p>
-
-        <h3>On the server wizard</h3>
-        <p>Paste the camera's RTSP URL straight in. For TP-Link Tapo cameras, the form is:</p>
-        <pre><code>rtsp://&lt;username&gt;:&lt;password&gt;@&lt;camera-ip&gt;/stream2</code></pre>
-        <p>For example: <code>rtsp://birduser:secret123@192.168.1.105/stream2</code>.</p>
+        <h3>Another camera, by its RTSP address</h3>
+        <p>Choose <span class="ui">Another camera, and I know its RTSP address</span> and paste
+            the address in the sign-in step, for example:</p>
+        <pre><code>rtsp://birduser:secret123@192.168.1.105:554/stream1</code></pre>
 
         <div class="box warn">
-            <span class="lbl">Use stream2 on Tapo</span>
-            Use the <strong>sub-stream</strong> (<code>stream2</code>) on every Tapo model —
-            it's 720p, reliable, and easy on the camera's Wi-Fi. Avoid the main stream
-            (<code>stream1</code>), especially at <strong>2K</strong>: it saturates the
-            camera's Wi-Fi uplink and causes H.264 corruption and instability. See
+            <span class="lbl">Typing a Tapo address by hand?</span>
+            <code>stream2</code> is the safe choice: it's reliable and easy on the camera's Wi-Fi.
+            If you use the main stream (<code>stream1</code>), avoid <strong>2K</strong>: it
+            saturates the camera's Wi-Fi uplink and causes H.264 corruption and instability. See
             <a href="part-2-camera-hardware.html#tapo">Part 2 → TP-Link Tapo</a> for details.
         </div>
 
-        <p>Click <span class="ui">Test camera</span>. A frame should come back in a few
-            seconds. If not, see <a href="part-7-troubleshooting.html#camera">Part 7 → Camera
-                won't connect</a> — the usual culprits are a typo in the URL, the wrong
-            credentials (camera account vs. cloud account), or the wrong stream path.</p>
+        <p>If no picture comes back, see <a href="part-7-troubleshooting.html#camera">Part 7 →
+            Camera won't connect</a>. The usual culprits are the wrong credentials (Camera Account
+            vs. TP-Link login), a typo in the address, or the wrong stream path.</p>
 
-        <h3>If your camera is a wired Pi camera (server only)</h3>
-        <p>Set the <strong>Camera type</strong> to <strong>Pi camera</strong> instead of RTSP.
-            Leave the device path at <code>0</code> (the libcamera index — the field also
-            accepts <code>/dev/video0</code>). One-time host configuration is required first:
-            see <a href="part-2-camera-hardware.html#pi-camera">Part 2 → Raspberry Pi
+        <h3>A wired Pi camera (Raspberry Pi only)</h3>
+        <p>Choose <span class="ui">A Raspberry Pi camera module on the ribbon cable</span>.
+            One-time host configuration is required first: see
+            <a href="part-2-camera-hardware.html#pi-camera">Part 2 → Raspberry Pi
                 camera</a>.</p>
 
         <h2 id="location">Location &amp; weather</h2>
 
-        <p>Your location powers three things:</p>
+        <p>Your location powers two things:</p>
         <ul>
-            <li><strong>Temperature</strong> — fetched from
-                <a href="https://open-meteo.com">Open-Meteo</a> (no API key required) and
-                stamped on every detection's overlay.</li>
-            <li><strong>Rarity ratings</strong> — each species is rated against regional /
-                seasonal eBird data so a Wood Thrush in suburban Boston gets flagged
-                differently from one in rural Vermont.</li>
-            <li><strong>Daylight hours</strong> — used to pause monitoring overnight
-                (configurable).</li>
+            <li><strong>The location filter</strong> — only birds expected in your area at this
+                time of year are considered, which means fewer wrong names.</li>
+            <li><strong>Temperature</strong> — stamped on every detection. It comes from the
+                National Weather Service unless you choose another source.</li>
         </ul>
 
-        <p>On the desktop: enter your <span class="ui">ZIP Code</span> and click
-            <span class="ui">Look Up</span>. The wizard resolves it to latitude / longitude.
-            There's also an optional <span class="ui">Pick on Map</span> button (needs the
-            WebView2 runtime; if you don't have it you can still enter coordinates by hand).</p>
-
-        <p>On the server: type your ZIP code into the wizard's location step.</p>
+        <p>Type your ZIP code in the wizard's Location step and click
+            <span class="ui">Save location</span>. You can also set it later in
+            <span class="ui">Settings → Location</span>.</p>
 
         <div class="box note">
             <span class="lbl">Outside the US?</span>
-            ZIP-code lookup is US-only, but you can enter latitude / longitude directly on
-            both editions and everything else (weather, rarity) still works.
+            ZIP codes and the National Weather Service are US-only. In
+            <span class="ui">Settings → Location</span>, look up your address or enter latitude and
+            longitude, and set <span class="ui">Weather source</span> to
+            <span class="ui">Open-Meteo (worldwide)</span>.
         </div>
 
         <h2 id="notifications">Notifications</h2>
 
-        <p>Both editions can send a notification with the snapshot when a detection happens.
-            All channels are <strong>off by default</strong> — enable the ones you want, and
-            use the <span class="ui">Test</span> button on each to confirm it works before
-            you rely on it.</p>
+        <p>BirdWatchAI can send a notification with the photo when a bird visits. All channels are
+            <strong>off by default</strong>. The wizard sets up email; ntfy, Pushover and Home
+            Assistant are in <span class="ui">Settings → Notifications</span>. Each has a test
+            button, so you can confirm it works before you rely on it.</p>
 
         <table>
-            <tr><th>Channel</th><th>Desktop</th><th>Server</th><th>Notes</th></tr>
+            <tr><th>Channel</th><th>Notes</th></tr>
             <tr>
                 <td><strong>Email</strong> (SMTP)</td>
-                <td>✅</td>
-                <td>✅</td>
                 <td>Gmail needs an <a href="https://myaccount.google.com/apppasswords">App
                     Password</a>, not your regular password.</td>
             </tr>
             <tr>
                 <td><strong>ntfy</strong> push</td>
-                <td>✅</td>
-                <td>✅</td>
                 <td>Free, account-less. Pick a hard-to-guess topic name.</td>
             </tr>
             <tr>
                 <td><strong>Pushover</strong></td>
-                <td>✅</td>
-                <td>✅</td>
                 <td>Mobile push with the photo; small one-time fee per platform.</td>
             </tr>
             <tr>
-                <td><strong>Windows toast</strong></td>
-                <td>✅</td>
-                <td>—</td>
-                <td>Native Windows 10/11 notifications; instant and local.</td>
-            </tr>
-            <tr>
-                <td><strong>Photo frame</strong> (FTP or email-to-frame)</td>
-                <td>✅</td>
-                <td>—</td>
-                <td>Push snapshots straight to a digital photo frame.</td>
+                <td><strong>Home Assistant</strong></td>
+                <td>Every visit, for your own automations.</td>
             </tr>
         </table>
 
-        <p>You can skip this entire step in the wizard and add channels later under
-            <span class="ui">Settings → Notifications</span>. The full reference is in
+        <p>The full reference is in
             <a href="part-5-configuration.html#notifications">Part 5 → Notification channels</a>.</p>
 
         <h2 id="community">Community sharing</h2>
@@ -358,47 +334,26 @@
             <strong>off by default</strong> — turn it on if you'd like your feeder to show up
             on the community map, in the gallery, and on the leaderboards.</p>
 
-        <p>What you share is controlled differently on the two editions, so check the one you
-            are running.</p>
-
-        <h3>On the server</h3>
-
-        <p>Three checkboxes on <span class="ui">Settings → Community</span>: the master switch
-            (<strong>off</strong> to begin with), <span class="ui">Also upload the snapshot
-            image</span>, and <span class="ui">Also upload the recorded video clip</span>. The
-            latter two are <strong>already ticked</strong>, so turning the master switch on
-            publishes your photographs and clips as well as the sighting itself. Untick them first
-            if you would rather share sightings without imagery.</p>
-
-        <p>Your location goes with it. If you set a ZIP code or coordinates &mdash; which the
-            temperature lookup needs &mdash; that is attached to your feeder and places it on the
-            public map. A ZIP lookup shares an area; a street address shares something much closer
-            to your house. There is no setting that shares sightings while withholding a location
-            you have set.</p>
-
-        <h3>On the desktop</h3>
-
-        <p>You pick a single <strong>Share Level</strong> (0&ndash;4) that governs what leaves
-            your home:</p>
-
-        <table>
-            <tr><th>Level</th><th>What is shared</th></tr>
-            <tr><td><strong>0 — Off</strong></td><td>Nothing</td></tr>
-            <tr><td><strong>1</strong></td><td>Species + timestamp (plus confidence, rarity,
-                temperature when available)</td></tr>
-            <tr><td><strong>2</strong></td><td>The above <strong>+ ZIP code</strong> (or GPS
-                coordinates if you've enabled GPS instead of ZIP)</td></tr>
-            <tr><td><strong>3</strong></td><td>The above <strong>+ the snapshot image</strong></td></tr>
-            <tr><td><strong>4</strong></td><td>The above <strong>+ the video clip</strong></td></tr>
-        </table>
-
-        <div class="box tip">
-            <span class="lbl">You stay anonymous on both</span>
-            Your feeder is identified only by a random <strong>Device Key</strong> (a UUID)
-            &mdash; never linked to your name or email. Your public identity is just the
-            <strong>Feeder Display Name</strong>. On the desktop, location is shared only at
-            Level&nbsp;2 and above; on the server there is no such tier.
+        <div class="box note">
+            <span class="lbl">Needs a license</span>
+            Sharing isn't part of the free trial. A new feeder also has to be linked to your
+            birdwatchai.com account before it shares anything; the wizard's Community step has the
+            link button.
         </div>
+
+        <p>There are three main choices: the master switch (<strong>off</strong> to begin with),
+            sharing <strong>photos</strong>, and sharing <strong>video clips</strong>. The last two
+            are <strong>already ticked</strong>, so turning the master switch on publishes your
+            photographs and clips as well as the sighting itself. Untick them first if you would
+            rather share sightings without imagery.</p>
+
+        <p>Your location goes with it. If you set a ZIP code or coordinates, that is attached to
+            your feeder and places it on the public map. A ZIP lookup shares an area; a street
+            address shares something much closer to your house. There is no setting that shares
+            sightings while withholding a location you have set.</p>
+
+        <p>Your public identity is the <strong>feeder name</strong> you choose. Your name and email
+            aren't shown with your sightings.</p>
 
         <p>You can change any of this later. The full reference is in
             <a href="part-5-configuration.html#community">Part 5 → Community sharing</a>, and what
@@ -407,20 +362,18 @@
 
         <h2 id="first-detection">Your first detection</h2>
 
-        <p>When you finish the wizard, you land on the main window / dashboard. The Engine
-            status card (server) or the top status bar (desktop) should show monitoring
-            <em>Running</em>, camera <em>Connected</em>, and within a few minutes — assuming
-            there are birds at the feeder and it's daylight — your first detection.</p>
+        <p>When you finish the wizard, you land on the dashboard. The Engine status card should show
+            monitoring <em>Running</em>, camera <em>Connected</em>, and within a few minutes —
+            assuming there are birds at the feeder and it's daylight — your first detection.</p>
 
         <p>If it's been a while and nothing has shown up:</p>
         <ul>
-            <li>Confirm the camera frame in the dashboard / main window actually shows the
-                feeder.</li>
+            <li>Confirm the live snapshot on the dashboard actually shows the feeder.</li>
             <li>Check that monitoring is <strong>running</strong>, not paused.</li>
-            <li>Check that it's within daylight hours (the engine pauses overnight by default,
-                7 AM – 8 PM).</li>
-            <li>Try the <span class="ui">Test Image</span> button (desktop) with a known bird
-                photo to confirm the AI side of the pipeline is working.</li>
+            <li>If you turned on daylight-only monitoring (<span class="ui">Settings →
+                Detection</span>), check that it's within those hours.</li>
+            <li>Upload a bird photo on the <span class="ui">Identify</span> page to confirm the AI
+                side of the pipeline is working.</li>
         </ul>
 
         <p>For deeper diagnosis see <a href="part-7-troubleshooting.html#detection">Part 7 →

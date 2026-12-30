@@ -38,8 +38,8 @@
             <li data-part="1"><a href="part-1-introduction.html">Introduction</a>
                 <ul>
                     <li><a href="part-1-introduction.html#what">What BirdWatchAI is</a></li>
-                    <li><a href="part-1-introduction.html#editions">Desktop vs. Server</a></li>
-                    <li><a href="part-1-introduction.html#features">Feature matrix</a></li>
+                    <li><a href="part-1-introduction.html#editions">Windows, Pi or Docker?</a></li>
+                    <li><a href="part-1-introduction.html#features">Features</a></li>
                     <li><a href="part-1-introduction.html#requirements">System requirements</a></li>
                     <li><a href="part-1-introduction.html#how-it-works">How a detection happens</a></li>
                 </ul>
@@ -55,11 +55,11 @@
             </li>
             <li data-part="3"><a href="part-3-installation.html">Installation</a>
                 <ul>
-                    <li><a href="part-3-installation.html#windows-desktop">Windows desktop app</a></li>
+                    <li><a href="part-3-installation.html#windows-desktop">Windows app</a></li>
                     <li><a href="part-3-installation.html#raspberry-pi">Raspberry Pi (BirdWatchAI image)</a></li>
                     <li><a href="part-3-installation.html#raspberry-pi-manual">Raspberry Pi (manual install)</a></li>
-                    <li><a href="part-3-installation.html#windows-docker">Windows + Docker server</a></li>
-                    <li><a href="part-3-installation.html#macos-docker">macOS + Docker server</a></li>
+                    <li><a href="part-3-installation.html#windows-docker">Windows + Docker</a></li>
+                    <li><a href="part-3-installation.html#macos-docker">macOS + Docker</a></li>
                     <li><a href="part-3-installation.html#linux-x86">Other Linux (x86_64)</a></li>
                     <li><a href="part-3-installation.html#licensing">Licensing &amp; the free trial</a></li>
                 </ul>
@@ -76,8 +76,7 @@
             </li>
             <li data-part="5"><a href="part-5-configuration.html">Configuration Reference</a>
                 <ul>
-                    <li><a href="part-5-configuration.html#desktop-settings">Desktop app settings</a></li>
-                    <li><a href="part-5-configuration.html#server-settings">Server settings</a></li>
+                    <li><a href="part-5-configuration.html#server-settings">Settings, tab by tab</a></li>
                     <li><a href="part-5-configuration.html#notifications">Notification channels</a></li>
                     <li><a href="part-5-configuration.html#community">Community sharing</a></li>
                 </ul>
@@ -97,7 +96,7 @@
                     <li><a href="part-7-troubleshooting.html#camera">Camera won't connect</a></li>
                     <li><a href="part-7-troubleshooting.html#detection">No / wrong detections</a></li>
                     <li><a href="part-7-troubleshooting.html#notifications">Notifications</a></li>
-                    <li><a href="part-7-troubleshooting.html#server">Server / Docker</a></li>
+                    <li><a href="part-7-troubleshooting.html#server">Docker</a></li>
                     <li><a href="part-7-troubleshooting.html#timezone">Wrong timestamps</a></li>
                 </ul>
             </li>
@@ -119,62 +118,85 @@
         <span class="part-tag">Part 3</span>
         <h1>Installation</h1>
 
-        <p class="lead">Pick the section that matches your platform. The Windows desktop app
-            is a regular Windows installer and is no longer being developed; the server is a
-            Docker container that runs on a Raspberry Pi, Windows, macOS, or any x86_64 Linux
-            box.</p>
+        <p class="lead">Pick the section that matches your platform. The Windows app is a
+            regular installer. On a Raspberry Pi you flash our image to an SD card, and on macOS,
+            Linux or Windows you can also run BirdWatchAI in Docker. It's the same software each
+            way.</p>
 
         <div class="box tip">
-            <span class="lbl">Not sure which edition to install?</span>
-            See <a href="part-1-introduction.html#editions">Part 1 → Desktop vs. Server</a>.
-            Short version: if you already have a Windows PC that's on all day, get the desktop
-            app; if you want low-power always-on or remote access, get the server.
+            <span class="lbl">Not sure which to install?</span>
+            See <a href="part-1-introduction.html#editions">Part 1 → Windows app, Raspberry Pi or
+            Docker</a>. Short version: if you have a Windows PC that stays on, get the Windows app.
+            If you want a small, low-power box that does nothing else, use a Raspberry Pi.
         </div>
 
         <!-- ============================================================= -->
-        <h2 id="windows-desktop">Windows desktop app</h2>
+        <h2 id="windows-desktop">Windows app</h2>
 
-        <p>The desktop app is a one-click installer for Windows 10 or 11 (64-bit).</p>
+        <p>One installer for Windows 10 or 11 (64-bit). No Docker and no command line.</p>
 
-        <h3>Option A — The installer (recommended)</h3>
+        <h3>Install it</h3>
         <ol class="steps">
-            <li>Download <code>BirdWatchAI_Setup_2.1.2.0.exe</code> from
-                <a href="https://www.birdwatchai.com/install.html#download">www.birdwatchai.com</a>.</li>
-            <li>Run it. If .NET 8 Desktop Runtime is missing, the installer offers to open the
-                download page — install .NET, then re-run the setup.</li>
-            <li>Accept the license agreement.</li>
-            <li>Choose a destination. The default is
-                <code>C:\Users\&lt;you&gt;\AppData\Local\BirdWatch AI</code>.</li>
-            <li>Optionally tick <span class="ui">Create a desktop icon</span> and / or
-                <span class="ui">Start BirdWatch AI when Windows starts</span> (both off by
-                default).</li>
-            <li>Finish, and optionally launch the app immediately.</li>
+            <li>Download the installer from
+                <a href="https://www.birdwatchai.com/install.html#download">www.birdwatchai.com</a>
+                (about 150 MB).</li>
+            <li>Run it. Windows may show a blue <strong>"Windows protected your PC"</strong>
+                panel, because the installer isn't code-signed yet. Click
+                <span class="ui">More info → Run anyway</span>
+                (<a href="../../install.html#download">why this appears</a>).</li>
+            <li>Accept the license agreement and the suggested folder. It installs for your
+                Windows account only, so there's no administrator prompt.</li>
+            <li>Choose whether to add a desktop icon and whether to
+                <span class="ui">Start BirdWatchAI when Windows starts</span>. The second is off to
+                begin with; tick it if this PC will watch the feeder every day.</li>
+            <li>If you have the original program (1.x / 2.x) on this PC, Setup shows the
+                sightings, photos, clips and settings it found and offers to copy them. The old
+                program isn't changed. See <a href="part-8-advanced.html#from-original">Part 8 →
+                Coming from the original Windows program</a>.</li>
+            <li>Finish, and BirdWatchAI opens in its own window. Click
+                <span class="ui">Start setup</span> and follow the
+                <a href="part-4-first-time-setup.html#wizard">setup wizard</a>.</li>
         </ol>
 
-        <p>The installer adds Start-menu shortcuts for the app and its help, and creates the
-            data folders (<code>Data\Snapshots</code>, <code>Data\Videos</code>,
-            <code>Data\Logs</code>, etc.). On first launch you'll go through the
-            <a href="part-4-first-time-setup.html">setup wizard</a>.</p>
+        <div class="box warn">
+            <span class="lbl">Closing the window doesn't stop it</span>
+            BirdWatchAI keeps watching from the notification area, by the clock. Double-click its
+            icon to open the window again. To stop it, right-click the icon and choose
+            <span class="ui">Exit</span>.
+        </div>
 
-        <h3>Option B — Portable ZIP</h3>
-        <p>If you'd rather not run an installer, download the ZIP, extract it anywhere, and
-            run <code>BirdWatchAI.exe</code> directly. All settings, snapshots, and history
-            live in a <code>Data</code> subfolder beside the program — the app is effectively
-            portable.</p>
+        <h3>Open it from your phone or another computer</h3>
+        <p>At first, only this PC can open the dashboard. To allow the rest of your home
+            network:</p>
+        <ol class="steps">
+            <li>Open <span class="ui">Settings → Network</span>, tick
+                <span class="ui">Let other devices on my network open the dashboard</span>, and
+                click <span class="ui">Save</span>.</li>
+            <li>Exit BirdWatchAI from its icon by the clock, then start it again.</li>
+            <li>If Windows asks about the firewall, allow <strong>Private networks</strong>. This
+                needs an administrator account.</li>
+            <li>Go back to <span class="ui">Settings → Network</span>. It lists the addresses to
+                type on your other devices, such as <code>http://192.168.1.50:8080</code>.</li>
+        </ol>
+
+        <h3>Updating</h3>
+        <p>When a new version is out, the dashboard shows <span class="ui">⬆ Update
+            available</span>. Click it, then <span class="ui">Apply update</span>. BirdWatchAI
+            closes for about a minute and reopens by itself, with your sightings and settings kept.
+            To have this happen without asking, tick <span class="ui">Settings → Config →
+            Auto-apply new releases</span>.</p>
 
         <div class="box tip">
-            <span class="lbl">Running more than one camera?</span>
-            BirdWatchAI allows <strong>one running copy per install folder</strong>. To monitor
-            several feeders at once, install (or copy the portable build) into separate folders
-            — e.g. <code>BirdWatchAI-Backyard\</code> and
-            <code>BirdWatchAI-FrontPorch\</code> — and run each. Each folder keeps its own
-            settings, history, and snapshots.
+            <span class="lbl">More than one camera?</span>
+            The Windows app runs one feeder per PC. For more feeders, see
+            <a href="part-8-advanced.html#multiple-feeders">Part 8 → Running multiple
+            feeders</a>.
         </div>
 
         <h3>Uninstalling</h3>
-        <p>Use Windows <span class="ui">Add or remove programs</span>. The uninstaller asks
-            whether to also delete your user data (snapshots, videos, logs, settings). Choose
-            <strong>No</strong> to keep your bird photos and history for next time.</p>
+        <p>Use Windows <span class="ui">Apps &amp; features</span>. The uninstaller asks
+            whether to also delete your data (sightings, photos, clips and settings). Choose
+            <strong>No</strong>, the default, to keep it for next time.</p>
 
         <!-- ============================================================= -->
         <h2 id="raspberry-pi">Raspberry Pi: the BirdWatchAI image (recommended)</h2>
@@ -469,11 +491,11 @@ docker compose up -d</code></pre>
         </div>
 
         <!-- ============================================================= -->
-        <h2 id="windows-docker">Windows + Docker server</h2>
+        <h2 id="windows-docker">Windows + Docker</h2>
 
-        <p>The server edition also runs on Windows under Docker Desktop. Pick this if you'd
-            rather drive BirdWatchAI from a web dashboard than the WinForms app, or if you want
-            to access it remotely from your phone over Tailscale / a VPN. Total time:
+        <p>Most people on Windows should use the <a href="#windows-desktop">Windows app</a>
+            above; it takes about five minutes and has the same features. Pick Docker Desktop only
+            if you already use Docker, or want to run several feeders on one PC. Total time:
             ~30–45 minutes, mostly waiting for Docker Desktop to download.</p>
 
         <h3>What you need</h3>
@@ -586,9 +608,9 @@ cd BirdWatch</code></pre>
         </div>
 
         <!-- ============================================================= -->
-        <h2 id="macos-docker">macOS + Docker server</h2>
+        <h2 id="macos-docker">macOS + Docker</h2>
 
-        <p>The server edition runs on a Mac under Docker Desktop — Intel or Apple Silicon,
+        <p>BirdWatchAI runs on a Mac under Docker Desktop — Intel or Apple Silicon,
             both native. Pick this if you already have a Mac that stays on all day. Total
             time: ~20&ndash;30 minutes, mostly waiting for Docker Desktop to download.</p>
 
@@ -755,62 +777,56 @@ docker compose up -d</code></pre>
         <!-- ============================================================= -->
         <h2 id="licensing">Licensing &amp; the free trial</h2>
 
-        <p>BirdWatchAI includes a <strong>14-day free trial</strong> (desktop) /
-            <strong>30-day free trial</strong> (server). After the trial you'll need a license
-            key — a one-time purchase, no subscription.</p>
+        <p>BirdWatchAI is free to try for <strong>30 days</strong>, on Windows, a Raspberry Pi or
+            Docker. You don't need a credit card or a key to start. After that, a license is a
+            one-time purchase, not a subscription. Each feeder needs its own license.</p>
 
-        <div class="box note">
-            <span class="lbl">FAQ</span>
-            <p><strong>Q: Do I have to pay to try BirdWatchAI?</strong><br>
-            No. A free trial starts automatically — <strong>14 days</strong> on the desktop app,
-            <strong>30 days</strong> on the server. After that it's a one-time license key, not
-            a subscription.</p>
-        </div>
-
-        <div class="box note">
-            <span class="lbl">One thing the server trial doesn't include</span>
-            <p>Everything runs locally during the trial — detection, notifications, snapshots,
-            clips, statistics and badges. The exception is <strong>publishing your sightings to
-            the shared community feed</strong> at birdwatchai.com, which needs an activated
-            license, because it stores your photos and clips on our servers under a community
-            identity.</p>
-            <p>Nothing is lost by trying first. Sightings recorded during the trial stay in your
-            local history, and once you activate, <span class="ui">📤 Share all unshared</span> on
-            the History page pushes the whole backlog to the community in one go. If you switch
-            sharing on before activating, the Community settings page says so rather than leaving
-            you with a ticked box and an empty feed.</p>
-        </div>
-
-        <h3>What you'll see on first run (desktop)</h3>
+        <h3>During the trial</h3>
         <ul>
-            <li><strong>If you've never started a trial:</strong> a welcome dialog asks
-                whether to begin your 14-day free trial. Choose <strong>Yes</strong>, or
-                enter a license key instead.</li>
-            <li><strong>While trialing:</strong> the title bar shows <em>Trial (N days
-                remaining)</em>, and a small watermark appears on saved video overlays.</li>
-            <li><strong>When the trial expires:</strong> you'll be prompted to enter a license
-                key; without a valid key the app will close.</li>
+            <li>The 30 days start when you first save your settings, usually in the setup wizard,
+                not when you install.</li>
+            <li>Everything on your own computer works: detection, notifications, photos, clips,
+                history, statistics and badges.</li>
+            <li>Saved photos and clips carry a large <strong>TRIAL VERSION</strong> stamp.</li>
+            <li>The dashboard's License card shows how many days are left.</li>
+            <li><strong>Sharing to the community feed</strong> at birdwatchai.com isn't included.
+                It needs a license, because it stores your photos and clips on our servers. Once
+                you activate and turn sharing on, <span class="ui">🌐 Post all to community</span>
+                on the History page sends the sightings from your trial too.</li>
         </ul>
+
+        <h3>When the trial ends</h3>
+        <p>BirdWatchAI doesn't stop. Without a license it becomes the free
+            <strong>Home Assistant edition</strong>: it keeps watching the feeder and tells Home
+            Assistant which birds and animals visit, but saves nothing new and sends no email or
+            push notifications. The sightings from your trial are kept but locked, and a license
+            unlocks them.</p>
+        <p>Reinstalling doesn't start a new trial on the same computer.</p>
 
         <h3>Activating a license</h3>
         <ol class="steps">
-            <li>Open the <span class="ui">License Activation</span> dialog (desktop: appears
-                automatically; server: <span class="ui">Settings → License</span>).</li>
-            <li>Paste your license key.</li>
-            <li>Click <span class="ui">Activate</span>. On success you'll see
-                <em>"Licensed to: &lt;your name&gt;"</em> and the green ✓ Licensed status.</li>
+            <li>Open <span class="ui">Settings → License</span>, or click
+                <span class="ui">Upgrade</span> in the menu.</li>
+            <li>Paste the key from your purchase email and click
+                <span class="ui">Activate</span>.</li>
+            <li>The page shows <strong>✅ Activated</strong>, and the dashboard's License card shows
+                who it's licensed to.</li>
         </ol>
+        <p>Activating sends your license ID, an anonymous device ID and the app version to
+            BirdWatchAI. If you're offline, the license works right away and registers the next
+            time you're connected.</p>
 
-        <p>A license may be <strong>perpetual</strong> (no expiry) or time-limited (shows
-            days remaining). You can <span class="ui">Deactivate</span> a license on one
-            machine to move it to another. The license is saved as <code>license.key</code>
-            in the program / data folder.</p>
+        <h3>Moving to another computer</h3>
+        <p>On the old computer, open <span class="ui">Settings → License</span> and click
+            <span class="ui">Deactivate</span>. Then activate the same key on the new one. If the
+            old computer no longer works, email
+            <a href="mailto:support@birdwatchai.com">support@birdwatchai.com</a>.</p>
 
         <div class="box note">
-            <span class="lbl">About the trial clock</span>
-            The trial start date is stored in two protected locations so the trial can't be
-            reset by deleting a single file. The license key itself is cryptographically
-            signed, so keys cannot be forged or edited.
+            <span class="lbl">Have a key from the original Windows program?</span>
+            It works in the current app too, so there's nothing to buy again. The original
+            program's own 14-day trial is covered in <a href="../manual.html#license">its
+            manual</a>.
         </div>
 
         <p>The full pricing and license details — including bundled camera kits ("The Full

@@ -38,8 +38,8 @@
             <li data-part="1"><a href="part-1-introduction.html">Introduction</a>
                 <ul>
                     <li><a href="part-1-introduction.html#what">What BirdWatchAI is</a></li>
-                    <li><a href="part-1-introduction.html#editions">Desktop vs. Server</a></li>
-                    <li><a href="part-1-introduction.html#features">Feature matrix</a></li>
+                    <li><a href="part-1-introduction.html#editions">Windows, Pi or Docker?</a></li>
+                    <li><a href="part-1-introduction.html#features">Features</a></li>
                     <li><a href="part-1-introduction.html#requirements">System requirements</a></li>
                     <li><a href="part-1-introduction.html#how-it-works">How a detection happens</a></li>
                 </ul>
@@ -55,11 +55,11 @@
             </li>
             <li data-part="3"><a href="part-3-installation.html">Installation</a>
                 <ul>
-                    <li><a href="part-3-installation.html#windows-desktop">Windows desktop app</a></li>
+                    <li><a href="part-3-installation.html#windows-desktop">Windows app</a></li>
                     <li><a href="part-3-installation.html#raspberry-pi">Raspberry Pi (BirdWatchAI image)</a></li>
                     <li><a href="part-3-installation.html#raspberry-pi-manual">Raspberry Pi (manual install)</a></li>
-                    <li><a href="part-3-installation.html#windows-docker">Windows + Docker server</a></li>
-                    <li><a href="part-3-installation.html#macos-docker">macOS + Docker server</a></li>
+                    <li><a href="part-3-installation.html#windows-docker">Windows + Docker</a></li>
+                    <li><a href="part-3-installation.html#macos-docker">macOS + Docker</a></li>
                     <li><a href="part-3-installation.html#linux-x86">Other Linux (x86_64)</a></li>
                     <li><a href="part-3-installation.html#licensing">Licensing &amp; the free trial</a></li>
                 </ul>
@@ -76,8 +76,7 @@
             </li>
             <li data-part="5"><a href="part-5-configuration.html">Configuration Reference</a>
                 <ul>
-                    <li><a href="part-5-configuration.html#desktop-settings">Desktop app settings</a></li>
-                    <li><a href="part-5-configuration.html#server-settings">Server settings</a></li>
+                    <li><a href="part-5-configuration.html#server-settings">Settings, tab by tab</a></li>
                     <li><a href="part-5-configuration.html#notifications">Notification channels</a></li>
                     <li><a href="part-5-configuration.html#community">Community sharing</a></li>
                 </ul>
@@ -97,7 +96,7 @@
                     <li><a href="part-7-troubleshooting.html#camera">Camera won't connect</a></li>
                     <li><a href="part-7-troubleshooting.html#detection">No / wrong detections</a></li>
                     <li><a href="part-7-troubleshooting.html#notifications">Notifications</a></li>
-                    <li><a href="part-7-troubleshooting.html#server">Server / Docker</a></li>
+                    <li><a href="part-7-troubleshooting.html#server">Docker</a></li>
                     <li><a href="part-7-troubleshooting.html#timezone">Wrong timestamps</a></li>
                 </ul>
             </li>
@@ -124,154 +123,94 @@
             the dashboard, the detection history, the gallery and slideshow, the statistics
             page, and the community feed.</p>
 
-        <h2 id="dashboard">The dashboard / main window</h2>
+        <h2 id="dashboard">The dashboard</h2>
 
-        <h3>Desktop main window</h3>
+        <p>The dashboard is the same everywhere. In the Windows app it fills the app's own window;
+            on a Raspberry Pi or Docker you open it in a browser at
+            <code>http://&lt;host&gt;:8080</code>. It shows:</p>
+        <ul>
+            <li><strong>Engine status</strong> — whether monitoring is running and the camera is
+                connected, detections today, disk space, and buttons to stop, start or restart
+                monitoring. The <span class="ui">⬆ Update available</span> button appears here when
+                a new version is out.</li>
+            <li><strong>License</strong> — your license, or how many days of the trial are
+                left.</li>
+            <li><strong>Last detection</strong> — the photo from the most recent sighting.</li>
+            <li><strong>Live snapshot</strong> — what the camera sees, with
+                <span class="ui">Watch live</span> for video.</li>
+        </ul>
 
-        <p>The desktop window opens at 1400×800 by default. From top to bottom:</p>
+        <p>The menu across the top opens the other pages: <strong>History</strong>,
+            <strong>Gallery</strong>, <strong>Clips</strong>, <strong>Stats</strong>,
+            <strong>Badges</strong>, <strong>Identify</strong> (upload a photo and see what
+            BirdWatchAI makes of it), <strong>Logs</strong>, <strong>What's new</strong> and
+            <strong>Settings</strong>.</p>
 
-        <h4>Top status bar</h4>
-        <p>A single bold status line, e.g. <em>Status: 🔍 Monitoring (Detections: 12)</em>.
-            It changes to reflect the current state — Connecting, Night Mode (outside daylight
-            hours), Paused, Reconnecting — and always appends the current motion percentage.</p>
-
-        <h4>The button bar</h4>
-        <p>A row of action buttons (it wraps to fit the window):</p>
-        <table>
-            <tr><th>Button</th><th>What it does</th></tr>
-            <tr><td><span class="ui">Connect to Camera</span></td><td>Connects / disconnects
-                the live stream</td></tr>
-            <tr><td><span class="ui">Start Monitoring</span></td><td>Begins / stops automatic
-                detection</td></tr>
-            <tr><td><span class="ui">🖼 Test Image</span></td><td>Identify birds in a saved
-                image file, no camera needed</td></tr>
-            <tr><td><span class="ui">🎥 Test Recording</span></td><td>Record a short clip and
-                analyze stream health</td></tr>
-            <tr><td><span class="ui">📊 Statistics</span></td><td>Open the full statistics
-                dashboard</td></tr>
-            <tr><td><span class="ui">📈 Telemetry</span></td><td>Open the
-                motion / temperature / threshold charts</td></tr>
-            <tr><td><span class="ui">🏆 Badges</span></td><td>Open Achievements</td></tr>
-            <tr><td><span class="ui">📧 Report</span></td><td>Generate a daily / weekly /
-                monthly summary on demand</td></tr>
-            <tr><td><span class="ui">🎬 Video Summary</span></td><td>Build a highlight reel
-                from your clips</td></tr>
-            <tr><td><span class="ui">🔧 Video Maint.</span></td><td>Trim dead footage from
-                saved videos</td></tr>
-            <tr><td><span class="ui">🌐 Community</span></td><td>Open the community website
-                in your browser</td></tr>
-            <tr><td><span class="ui">⚙ Settings</span></td><td>Open the full settings
-                dialog</td></tr>
-        </table>
-
-        <h4>System tray</h4>
+        <h3>The Windows app's icon by the clock</h3>
         <div class="box warn">
             <span class="lbl">Closing the window does NOT quit the app</span>
-            Clicking the window's <strong>✕</strong> minimizes BirdWatchAI to the tray so it
-            keeps monitoring in the background. To fully quit, right-click the tray icon and
-            choose <span class="ui">Exit</span>.
+            Clicking the window's <strong>✕</strong> hides BirdWatchAI in the notification area, and
+            it keeps watching the feeder. To quit fully, right-click its icon and choose
+            <span class="ui">Exit</span>.
         </div>
         <ul>
-            <li><strong>Double-click</strong> the tray icon to restore the window.</li>
-            <li><strong>Hover</strong> to see a tooltip: camera name, monitoring status,
-                camera status, and detections today.</li>
-            <li><strong>Right-click</strong> for a menu: Show/Hide Window, Start/Stop
-                Monitoring, Settings, 🔄 Restart Camera, Exit.</li>
-            <li>When the window is minimized, a detection shows a tray balloon: "🐦
-                &lt;Bird&gt; Detected!" with confidence and time.</li>
+            <li><strong>Double-click</strong> the icon to open the window again.</li>
+            <li><strong>Right-click</strong> it for <span class="ui">Open BirdWatchAI</span>,
+                <span class="ui">Open in browser</span> and <span class="ui">Exit</span>.</li>
         </ul>
-
-        <h3>Server web dashboard</h3>
-
-        <p>The server dashboard at <code>http://&lt;host&gt;:8080</code> is a single-page
-            Blazor app. The top of the home page shows:</p>
-        <ul>
-            <li><strong>Engine status card</strong> — Monitoring (Running / Stopped), Camera
-                (Connected / Disconnected), Detections today, App version, and the
-                <span class="ui">⬆ Update available</span> button when a newer release has
-                been published.</li>
-            <li><strong>Live snapshot</strong> — a thumbnail of the most recent camera frame
-                (refreshes every few seconds).</li>
-            <li><strong>Recent detections</strong> — the last 10 sightings with thumbnail,
-                species, time, and rarity.</li>
-        </ul>
-
-        <p>The left-hand nav links to the other pages: <strong>History</strong>,
-            <strong>Gallery</strong>, <strong>Stats</strong>, <strong>Logs</strong>,
-            <strong>Settings</strong>.</p>
 
         <h2 id="monitoring">Starting &amp; stopping monitoring</h2>
 
-        <p>After connecting, click <span class="ui">Start Monitoring</span> (desktop) or
-            toggle the engine on the Engine status card (server). The state changes to 🔍
-            Monitoring and the app watches for motion every couple of seconds.</p>
+        <p>Monitoring starts by itself when BirdWatchAI starts. To pause it, click
+            <span class="ui">Stop monitoring</span> on the Engine status card, and
+            <span class="ui">Start monitoring</span> to resume.</p>
 
-        <p>Several automatic guardrails govern monitoring:</p>
+        <p>A few settings control when it records. They are all in
+            <span class="ui">Settings → Detection</span>:</p>
         <ul>
-            <li><strong>Daylight only</strong> (default on, 7:00–20:00): outside these hours
-                the status shows 🌙 Night Mode and detections pause. Adjust or disable in
-                Settings → Monitoring.</li>
-            <li><strong>Cooldown</strong> (default 3 s): minimum gap between detections, to
-                avoid bursts.</li>
-            <li><strong>Daily limit</strong> (default 500): caps snapshots per day.</li>
-            <li><strong>Auto-connect on startup</strong> (optional): the app can connect and
-                begin monitoring by itself when launched.</li>
+            <li><strong>Cooldown</strong> (default 30 seconds): minimum gap between sightings of
+                the same species, to avoid bursts.</li>
+            <li><strong>Daylight only</strong> (off by default): pauses overnight, between hours
+                you choose.</li>
+            <li><strong>Max sightings per day</strong> (no limit by default).</li>
         </ul>
 
         <h2 id="history">Detection history</h2>
 
-        <p>The detection history is your searchable journal of every bird that's visited.</p>
-
-        <h3>Desktop</h3>
-        <p>The right-hand <span class="ui">Bird Detections</span> table. The header shows how
-            many rows match your filters out of the total in the database. Columns: Date/Time,
-            Bird Species, Confidence, Temp, Rarity (🟢 Common · 🟡 Uncommon · 🟠 Rare · 🔴
-            Very Rare), ⭐ favorite, 🎬 video, ⚠️ uncertain.</p>
-
-        <p>Click any column header to sort. Click a row to load its captured image (left) and
-            a matching Wikipedia species photo (right). Double-click a row to open it in the
-            slideshow viewer.</p>
+        <p>The <strong>History</strong> page is your searchable journal of every bird that's
+            visited, one card per sighting with its photo, species, confidence, time, temperature
+            and rarity.</p>
 
         <h4>Filtering</h4>
-        <p>The filter row above the grid lets you narrow by species (partial text), a
-            From / To date range, a confidence range, rarity, and toggles for ⭐ favorites only
-            and ⚠️ uncertain only. <span class="ui">Clear</span> resets;
-            <span class="ui">🔄</span> refreshes from the database;
-            <span class="ui">▶️</span> launches a slideshow of the filtered results.</p>
+        <p>Narrow the list by date range, species, rarity, confidence (sightings or near-misses),
+            and birds, birdsong or other visitors. Sort by most recent or highest confidence.
+            <span class="ui">✕ Clear</span> resets the filters.</p>
 
-        <h4>Right-click actions</h4>
-        <p>Right-click one or more rows for a rich context menu: Open Image, 🎬 Play Video,
-            folder shortcuts, Google Image Search, Reverse Image Search, ⭐ Toggle Favorite,
-            ✅ Confirm Detection (for uncertain), Correct Identification…, 🌐 Push to
-            Community…, 🖼 Send to Photo Frame, Delete Selected Row(s), 📤 Export Detections
-            (CSV / JSON).</p>
-
-        <h3>Server</h3>
-        <p>The <strong>History</strong> page is a paginated table with the same columns and
-            the same filter set: species, date range, confidence range, rarity, favorites,
-            uncertain. Click a row to expand the snapshot inline; click the species name to
-            jump to the Gallery filtered to that species. The same right-click actions are
-            available via a row-end <span class="ui">⋯</span> menu.</p>
+        <h4>On each card</h4>
+        <ul>
+            <li>Click the photo to see it larger, or <span class="ui">📥 Download</span> it.</li>
+            <li><span class="ui">🎬 Clip</span> plays the video.</li>
+            <li><span class="ui">📤 Share…</span> sends it to Facebook, a text message and so on,
+                with your own caption.</li>
+            <li><span class="ui">✏️ Edit</span> corrects the species or rarity.</li>
+            <li><span class="ui">🗑️ Delete</span> removes the sighting with its photo and clip. To
+                delete several at once, click <span class="ui">☑ Select</span> above the list.</li>
+        </ul>
 
         <h2 id="gallery">Gallery &amp; slideshow</h2>
 
-        <p>The Gallery groups detections by species — one tile per bird, sized by recency —
-            and clicking a tile launches a fullscreen slideshow of just that species. The
-            slideshow has fade / slide / Ken Burns / blur transitions, a configurable timer,
-            keyboard navigation (arrows, Space to pause, F for fullscreen, Esc to close), and
-            a shuffle / loop toggle.</p>
+        <p>The Gallery groups detections by species, one tile per bird. Click a tile for a fullscreen
+            slideshow of just that species, or <span class="ui">▶ Slideshow</span> to run them all.
+            In the slideshow, the arrow keys move between photos, <kbd>Space</kbd> pauses,
+            <kbd>T</kbd> changes the transition, <kbd>F</kbd> goes fullscreen and <kbd>Esc</kbd>
+            closes it.</p>
 
-        <p>On the desktop, the same slideshow is available as a standalone window — open via
-            double-click, the filter <span class="ui">▶️</span> button, or the right-click
-            menu. It's a full media viewer for your bird photos and videos with previous /
-            play-pause / next, fullscreen, shuffle, loop, frame-step, speed control, a
-            media-type filter (All / Photos / Videos), Ken Burns on photos, info overlay
-            (species / time), and keyboard control.</p>
+        <p>The <strong>Clips</strong> page does the same for your videos.</p>
 
         <h2 id="stats">Statistics</h2>
 
-        <p>The Statistics page analyzes your <em>entire</em> detection history (not just
-            what's visible in the grid).</p>
+        <p>The Statistics page covers the time range you pick at the top. Only sightings above your
+            confidence threshold count.</p>
 
         <p>The summary panel shows total detections, unique species, most common species,
             date range, rare species count, and your current daily streak. Below that, an

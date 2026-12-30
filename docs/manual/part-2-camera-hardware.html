@@ -38,8 +38,8 @@
             <li data-part="1"><a href="part-1-introduction.html">Introduction</a>
                 <ul>
                     <li><a href="part-1-introduction.html#what">What BirdWatchAI is</a></li>
-                    <li><a href="part-1-introduction.html#editions">Desktop vs. Server</a></li>
-                    <li><a href="part-1-introduction.html#features">Feature matrix</a></li>
+                    <li><a href="part-1-introduction.html#editions">Windows, Pi or Docker?</a></li>
+                    <li><a href="part-1-introduction.html#features">Features</a></li>
                     <li><a href="part-1-introduction.html#requirements">System requirements</a></li>
                     <li><a href="part-1-introduction.html#how-it-works">How a detection happens</a></li>
                 </ul>
@@ -55,11 +55,11 @@
             </li>
             <li data-part="3"><a href="part-3-installation.html">Installation</a>
                 <ul>
-                    <li><a href="part-3-installation.html#windows-desktop">Windows desktop app</a></li>
+                    <li><a href="part-3-installation.html#windows-desktop">Windows app</a></li>
                     <li><a href="part-3-installation.html#raspberry-pi">Raspberry Pi (BirdWatchAI image)</a></li>
                     <li><a href="part-3-installation.html#raspberry-pi-manual">Raspberry Pi (manual install)</a></li>
-                    <li><a href="part-3-installation.html#windows-docker">Windows + Docker server</a></li>
-                    <li><a href="part-3-installation.html#macos-docker">macOS + Docker server</a></li>
+                    <li><a href="part-3-installation.html#windows-docker">Windows + Docker</a></li>
+                    <li><a href="part-3-installation.html#macos-docker">macOS + Docker</a></li>
                     <li><a href="part-3-installation.html#linux-x86">Other Linux (x86_64)</a></li>
                     <li><a href="part-3-installation.html#licensing">Licensing &amp; the free trial</a></li>
                 </ul>
@@ -76,8 +76,7 @@
             </li>
             <li data-part="5"><a href="part-5-configuration.html">Configuration Reference</a>
                 <ul>
-                    <li><a href="part-5-configuration.html#desktop-settings">Desktop app settings</a></li>
-                    <li><a href="part-5-configuration.html#server-settings">Server settings</a></li>
+                    <li><a href="part-5-configuration.html#server-settings">Settings, tab by tab</a></li>
                     <li><a href="part-5-configuration.html#notifications">Notification channels</a></li>
                     <li><a href="part-5-configuration.html#community">Community sharing</a></li>
                 </ul>
@@ -97,7 +96,7 @@
                     <li><a href="part-7-troubleshooting.html#camera">Camera won't connect</a></li>
                     <li><a href="part-7-troubleshooting.html#detection">No / wrong detections</a></li>
                     <li><a href="part-7-troubleshooting.html#notifications">Notifications</a></li>
-                    <li><a href="part-7-troubleshooting.html#server">Server / Docker</a></li>
+                    <li><a href="part-7-troubleshooting.html#server">Docker</a></li>
                     <li><a href="part-7-troubleshooting.html#timezone">Wrong timestamps</a></li>
                 </ul>
             </li>
@@ -121,7 +120,7 @@
 
         <p class="lead">Everything about the camera end of the system — what works, how to
             wire it up, and where to point it. Most installs use an off-the-shelf RTSP camera
-            (TP-Link Tapo is the most popular). The server edition also supports a wired
+            (TP-Link Tapo is the most popular). On a Raspberry Pi, BirdWatchAI also supports a wired
             Raspberry Pi Camera Module on the CSI ribbon cable.</p>
 
         <h2 id="rtsp">RTSP cameras</h2>
@@ -242,13 +241,6 @@
             RTSP may stop working — disable one of them if you have connection trouble.
         </div>
 
-        <h3>Optional: remote camera reboot (desktop only)</h3>
-        <p>The desktop app can power-cycle a frozen Tapo camera automatically (or on demand
-            via the tray menu's <span class="ui">🔄 Restart Camera</span>). This feature needs
-            your <strong>TP-Link cloud account</strong> email and password, entered in
-            <span class="ui">Settings → Camera (RTSP) → TAPO Camera Reboot</span>. These are
-            your cloud-login credentials, distinct from the RTSP camera account.</p>
-
         <h2 id="dhcp-reservation">Reserving the camera's IP in your router</h2>
 
         <div class="box warn">
@@ -280,8 +272,8 @@
                 one you'll remember.</li>
             <li>Save / apply. Then reboot the camera (or wait for its lease to renew) so it
                 picks up the reserved address.</li>
-            <li>Use that same reserved IP in BirdWatchAI's <span class="ui">Camera IP
-                Address</span> field.</li>
+            <li>Use that same reserved IP in BirdWatchAI's camera address (<span class="ui">Settings
+                → Camera → RTSP URL</span>).</li>
         </ol>
 
         <div class="box tip">
@@ -309,9 +301,9 @@
                 <a href="#rtsp">RTSP cameras</a> above).</li>
         </ul>
 
-        <h2 id="pi-camera">Raspberry Pi camera (CSI ribbon, server only)</h2>
+        <h2 id="pi-camera">Raspberry Pi camera (CSI ribbon, Raspberry Pi only)</h2>
 
-        <p>The server edition supports a wired Arducam / Raspberry Pi Camera Module attached
+        <p>On a Raspberry Pi, BirdWatchAI supports a wired Arducam / Raspberry Pi Camera Module attached
             over the CSI ribbon cable, as an alternative to RTSP. Capture goes through
             <strong>libcamera</strong> (the modern Pi camera stack), not legacy v4l2 — so the
             container needs broader access to the Pi's hardware than a USB webcam would.</p>
