@@ -1,4 +1,4 @@
-// BirdWatchAI Community — 🏆 Weekly awards: a trophy beside the page title that opens them.
+// BirdWatchAI Community — 🏆 Weekly awards: a trophy on the title line that opens them.
 //
 // It was a panel above the feed for one evening; the owner found it took far too much room.
 //
@@ -95,9 +95,10 @@ function weeklyAwardsHtml(w) {
         </details>`;
 }
 
-// The 🏆 beside the page title. It pulses until this browser has opened the current results, so it
+// The 🏆 on the title line. It pulses until this browser has opened the current results, so it
 // starts again when a new week's winners are in. Storage can be missing or throw; then it just pulses.
 const AWARDS_SEEN = 'bw-awards-seen';
+let awardsLinkOpened = false;
 
 function showAwardsTrophy(w) {
     const btn = document.getElementById('awards-trophy');
@@ -107,6 +108,12 @@ function showAwardsTrophy(w) {
     let seen = null;
     try { seen = localStorage.getItem(AWARDS_SEEN); } catch (_) { /* pulses */ }
     btn.classList.toggle('is-new', seen !== String(w.last?.week_end));
+    // The link in a winner's notification (FeederNoticeComposer.Award in the server repo). Once:
+    // the feed's refreshes come back through here.
+    if (!awardsLinkOpened && new URLSearchParams(location.search).has('awards')) {
+        awardsLinkOpened = true;
+        openWeeklyAwards();
+    }
 }
 
 function openWeeklyAwards() {

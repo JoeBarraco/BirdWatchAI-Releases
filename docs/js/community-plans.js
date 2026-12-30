@@ -128,7 +128,7 @@ async function refreshDetectionMedia(d) {
 
 // ── Featured feeder ─────────────────────────────────────────────────
 // community_featured_feeder(): the feeder an admin pinned, else last week's award winner while the
-// weekly awards are on, else a public Pro feeder with recent sightings, rotating weekly. A strip above the feed; clicking it filters the feed to that feeder.
+// weekly awards are on, else a public Pro feeder with recent sightings, rotating weekly. On the title line; clicking it filters the feed to that feeder.
 async function loadFeaturedFeeder() {
     const box = document.getElementById('featured-feeder');
     if (!box) return;

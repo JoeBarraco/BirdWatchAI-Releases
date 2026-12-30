@@ -237,7 +237,7 @@
         if (!line) return;
         const btn = (label, act) => `<button type="button" class="classroom-btn" onclick="${act}">${label}</button>`;
         line.innerHTML = `Weekly awards: <strong>${data.enabled ? 'ON' : 'off'}</strong>
-            ${data.enabled ? '(🏆 beside the page title, and last week\'s winner is featured unless you pin a feeder)' : ''}
+            ${data.enabled ? '(🏆 on the title line, and last week\'s winner is featured unless you pin a feeder)' : ''}
             ${btn(data.enabled ? 'Turn off' : '🏆 Turn on', `adminAwardsSet(${!data.enabled})`)}
             ${btn('Preview', 'adminAwardsPreview()')}`;
         const box = document.getElementById('admin-awards-preview');
