@@ -7677,6 +7677,12 @@ body.ch-home #classroom-panel-brand .classroom-stage-school { display: none; }
 .award-last figcaption { font-size: 0.72rem; color: var(--color-gray-500); margin-top: 3px; }
 .award-rules { grid-column: 1 / -1; padding: 6px 14px; border-top: 1px solid var(--border); font-size: 0.75rem; color: var(--color-gray-500); }
 .award-rules summary { cursor: pointer; }
+.award-record { clear: right; font-size: 0.82rem; margin-top: 10px; padding: 6px 10px; border-radius: 6px; background: rgba(201, 138, 0, 0.13); }
+.award-marks { overflow-x: auto; }
+.award-marks table { border-collapse: collapse; margin: 6px 0; font-size: 0.8rem; color: var(--color-gray-900); }
+.award-marks th, .award-marks td { text-align: left; vertical-align: top; padding: 5px 16px 5px 0; font-weight: 400; }
+.award-marks thead th { font-weight: 700; }
+.award-marks td span { font-size: 0.72rem; color: var(--color-gray-500); }
 .award-chip { font-size: 0.75rem; font-weight: 600; color: #8a5a00; margin: 4px 0; }
 [data-theme="dark"] .award-chip { color: #ffb74d; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .award-chip { color: #ffb74d; } }

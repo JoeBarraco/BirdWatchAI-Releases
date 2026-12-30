@@ -56,22 +56,41 @@ function weeklyAwardsHtml(w) {
     const hours = Math.max(0, (new Date(now.closes) - Date.now()) / 3600000);
     const left = waiting ? 'starts Monday' : hours >= 48 ? `${Math.floor(hours / 24)} days left` : hours >= 1 ? `${Math.floor(hours)} hour${hours < 2 ? '' : 's'} left` : 'Closing soon';
     const p = last.photo;
+    const records = rows => known(rows).map(r => `<p class="award-record">🏅 <strong>${esc(r.label)} record:</strong>
+        ${esc(r.feeder)}, ${esc(AWARDS[r.award].text(r.value))} in a week (was ${Number(r.previous).toLocaleString()})</p>`).join('');
+
+    // Records to beat: one row per award, one column per span.
+    const marks = known(w.marks);
+    const spans = ['all_time', 'year', 'season'].map(s => marks.find(m => m.scope === s)).filter(Boolean);
+    const cell = (a, s) => {
+        const m = marks.find(x => x.award === a && x.scope === s);
+        return m ? `${esc(AWARDS[a].text(m.value))}<br><span>${esc(m.feeder)}, ${et(m.week_end, { month: 'short', day: 'numeric', year: 'numeric' })}</span>` : '—';
+    };
+    const marksHtml = marks.length ? `<details class="award-rules"><summary>🏅 Records to beat</summary>
+        <div class="award-marks"><table><thead><tr><th>Best week</th>${spans.map(s => `<th>${esc(s.label)}</th>`).join('')}</tr></thead>
+        <tbody>${Object.keys(AWARDS).filter(a => marks.some(m => m.award === a)).map(a =>
+            `<tr><th>${AWARDS[a].icon} ${AWARDS[a].name}</th>${spans.map(s => `<td>${cell(a, s.scope)}</td>`).join('')}</tr>`).join('')}
+        </tbody></table></div></details>` : '';
     return `
         <section class="award-half award-now" aria-label="This week so far">
             <h3>📊 ${waiting ? 'Next week' : 'This week so far'} <span class="award-when">${left}</span></h3>
             ${leaders ? `<ul>${leaders}</ul>`
                 : `<p class="award-empty">${waiting ? 'The new week starts Monday at midnight Eastern.' : young ? 'A new week just started. Standings appear after the first day.' : 'No feeder has qualified yet this week.'}</p>`}
+            ${waiting ? '' : records(now.records)}
         </section>
         <section class="award-half award-last" aria-label="Last week's winners">
             <h3>🏆 Last week's winners ${last.week_end ? `<span class="award-when">week ending ${et(last.week_end, { month: 'short', day: 'numeric' })}</span>` : ''}</h3>
             ${p && /^https:\/\//.test(p.image_url || '') ? `<figure><img src="${esc(p.image_url)}" alt="${esc(p.species || '')}" loading="lazy" onerror="this.closest('figure').remove()">
                 <figcaption>${esc(p.species || '')} at ${esc(p.feeder || '')}</figcaption></figure>` : ''}
             ${winners ? `<ul>${winners}</ul>` : '<p class="award-empty">No awards last week.</p>'}
+            ${records(last.records)}
         </section>
+        ${marksHtml}
         <details class="award-rules"><summary>How it works</summary>
             Weeks start Monday, and winners are decided Sunday at 7 PM Eastern. Only birds seen on camera count, except for Best Ears.
             A feeder can win one award a week, and can't win the same one two weeks in a row, so the
             leader shown is the feeder that would win today. New Species is for feeders past their first week.
+            Records go to the best single week, whether or not that feeder won the award.
         </details>`;
 }
 
