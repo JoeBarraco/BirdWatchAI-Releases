@@ -7651,7 +7651,14 @@ body.ch-home #classroom-panel-brand .classroom-stage-school { display: none; }
     font: inherit; text-align: left; cursor: pointer;
 }
 .featured-inner:hover { border-color: #7b4bb7; }
-@media (max-width: 900px) {
+/* The outer columns share the space equally, so the feeder sits in the middle of the page. */
+@media (min-width: 1151px) {
+    .feed-title-row { display: grid; grid-template-columns: 1fr minmax(0, auto) 1fr; }
+    .feed-title-row h1 { grid-column: 1; margin: 0; }
+    .featured-feeder { grid-column: 2; max-width: 440px; }
+    .awards-trophy { grid-column: 3; justify-self: end; }
+}
+@media (max-width: 1150px) {
     .feed-title-row { flex-wrap: wrap; }
     .feed-title-row h1 { flex: 1 1 0; }
     .featured-feeder { order: 3; flex: 1 1 100%; }
