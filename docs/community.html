@@ -24,7 +24,7 @@
             } catch (e) {}
         })();
     </script>
-    <link rel="stylesheet" href="css/community.css?v=55ea72f1">
+    <link rel="stylesheet" href="css/community.css?v=2fb83c1e">
     <link rel="stylesheet" href="css/admin-activations.css?v=507b5626">
 </head>
 <body>
@@ -573,6 +573,11 @@
         <h3 id="user-login-title">Sign In to BirdWatchAI</h3>
         <p id="user-login-intro">Enter your email and we'll send you a magic link — no password needed.</p>
         <div id="user-login-status" class="user-login-status" style="display:none;"></div>
+        <!-- Shown only once Google is switched on in Supabase: see offerGoogleSignIn. -->
+        <div id="user-login-google" style="display:none;">
+            <button type="button" class="btn-google" onclick="signInWithGoogle()">Continue with Google</button>
+            <div class="user-login-or">or use your email</div>
+        </div>
         <input type="email" id="user-login-email" placeholder="you@example.com" autocomplete="email">
         <!-- The code from the same email, for anyone who would rather type it, or is reading the
              email on another device. Shown once an email has been sent. -->
@@ -1631,7 +1636,7 @@
 <!-- Canvas re-burn of the photo's caption strip, used by the moderator edit
      modal. Must load before community-auth.js, which calls into window.bwOverlay. -->
 <script src="js/community-overlay.js?v=81687514"></script>
-<script src="js/community-auth.js?v=eb70cf97"></script>
+<script src="js/community-auth.js?v=61e11c09"></script>
 <script src="js/community-navbar.js?v=c6f0216c"></script>
 <script src="js/community-admin-tabs.js?v=23a574b0"></script>
 <script src="js/community-feeder-food.js?v=59668bea"></script>

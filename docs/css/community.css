@@ -3103,6 +3103,13 @@
         .user-login-box .btn-cancel {
             background: var(--bg-card); color: var(--color-gray-700);
         }
+        #user-login-google { display: flex; flex-direction: column; margin-bottom: 0.75rem; }
+        .user-login-box .btn-google {
+            min-height: 44px; background: var(--bg-card); color: var(--color-gray-900);
+        }
+        .user-login-or {
+            text-align: center; font-size: 0.8rem; color: var(--color-gray-500); margin-top: 0.75rem;
+        }
         .user-login-status {
             font-size: 0.85rem; margin-top: 0.75rem; text-align: center;
         }

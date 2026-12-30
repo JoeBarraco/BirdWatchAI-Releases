@@ -2448,6 +2448,7 @@ function showUserLoginStep(step) {
     el('user-login-code-row').style.display = step === 'code' ? '' : 'none';
     el('user-login-go').textContent = { send: 'Send Magic Link', code: 'Sign In', finish: 'Finish Signing In' }[step];
     el('user-login-code').value = '';
+    offerGoogleSignIn();
 }
 
 // ── Asking for a sign-in at the moment it matters ────────
@@ -2567,6 +2568,31 @@ const SIGNIN_INVITE_AFTER = 2 * 60;   // seconds with the tab in view
         document.body.appendChild(box);
     }, 5000);
 })();
+
+// ── Continue with Google ─────────────────────────────────
+// Offered only when Supabase says the provider is on, so the switch in the Supabase dashboard is
+// the only switch there is and the button can never lead to an error page. Google comes back to
+// this page with the session in the #fragment, which initCommunityAuth already reads.
+let googleSignInOn = null;   // null = not asked yet
+
+async function offerGoogleSignIn() {
+    if (googleSignInOn === null) {
+        try {
+            const res = await fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: ANON_KEY } });
+            if (res.ok) googleSignInOn = !!(await res.json()).external?.google;
+        } catch (_) { /* the email link still works */ }
+    }
+    document.getElementById('user-login-google').style.display =
+        googleSignInOn && userLoginStep === 'send' ? '' : 'none';
+}
+
+function signInWithGoogle() {
+    // A fresh sign-in starts over: ask again whether this account is a moderator (as redeemSignIn does).
+    localStorage.removeItem('bwai-mod-mode');
+    localStorage.removeItem('bwai-mod-checked');
+    const back = window.location.origin + window.location.pathname;
+    window.location.href = `${SUPABASE_URL}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(back)}`;
+}
 
 function openUserLogin(tokenHash, reason) {
     userLoginReason = SIGNIN_REASONS[reason] || null;
