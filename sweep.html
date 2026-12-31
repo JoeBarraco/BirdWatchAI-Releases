@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meet the Squirrel Sweep | BirdWatchAI</title>
+    <meta name="description" content="BirdWatchAI's AI recognizes a squirrel on your feeder, checks again, then gives it a gentle nudge. Join the list to be first to get the Squirrel Sweep.">
+    <meta name="theme-color" content="#2d5a3d">
+    <link rel="canonical" href="https://www.birdwatchai.com/sweep">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Meet the Squirrel Sweep">
+    <meta property="og:description" content="BirdWatchAI's AI spots the squirrel on your feeder and gives him a gentle nudge. Be first to get one.">
+    <meta property="og:url" content="https://www.birdwatchai.com/sweep">
+    <meta property="og:image" content="https://www.birdwatchai.com/images/sweep/step-2.jpg">
+    <meta name="twitter:card" content="summary_large_image">
+    <script>
+        (function () {
+            try { var t = localStorage.getItem('bwai-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+        })();
+    </script>
+    <link rel="icon" type="image/png" href="images/favicon.png">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..900&family=Source+Sans+3:wght@400;600;700&display=swap">
+    <link rel="stylesheet" href="css/style.css?v=e18f0a5d">
+    <style>
+        .w { max-width: 1040px; margin: 0 auto; padding: 0 18px; }
+        .top { padding-top: 14px; padding-bottom: 14px; }
+        .top a { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-family: var(--font-display); font-weight: 600; font-size: 1.2rem; color: var(--color-primary); }
+        .top img { width: 32px; height: 32px; object-fit: contain; }
+        .sq-hero { background: #2d5a3d; color: #fff; padding: 32px 0 40px; }
+        .sq-hero { text-align: left; } .sq-hero .w { display: grid; gap: 28px; }
+        .sq-hero h1 { color: #fff; font-size: clamp(2.3rem, 9vw, 3.6rem); line-height: 1.05; text-wrap: balance; }
+        .sq-hero p { color: #e6efe7; font-size: 1.15rem; line-height: 1.45; margin-top: 14px; max-width: 34em; }
+        .sq-hero video { display: block; width: 100%; max-width: 340px; aspect-ratio: 9 / 16; margin: 0 auto; border-radius: 16px; background: #1e3d29; }
+        .join { margin-top: 24px; }
+        .join label { display: block; font-weight: 700; font-size: 1.1rem; margin-bottom: 8px; }
+        .row { display: grid; gap: 10px; }
+        .join input { width: 100%; min-height: 52px; padding: 0 16px; border: 0; border-radius: 10px; font: 400 1.05rem var(--font-body); background: #fff; color: #2a2825; }
+        .join button { min-height: 52px; padding: 0 22px; border: 0; border-radius: 10px; font: 700 1.05rem var(--font-body); background: #e8c9a0; color: #2a2825; cursor: pointer; }
+        .join button:disabled { opacity: .7; }
+        .join input:focus-visible, .join button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+        .sq-hero .fine { font-size: 1rem; margin-top: 10px; }
+        .sq-hero .fine b { color: #fff; }
+        .sq-hero .msg { font-weight: 700; color: #fff; }
+        .sec { padding-top: 52px; }
+        .sec h2 { font-size: clamp(1.7rem, 6vw, 2.4rem); line-height: 1.1; text-wrap: balance; }
+        .sec .lead { font-size: 1.1rem; line-height: 1.5; margin-top: 12px; max-width: 62ch; }
+        .sq-steps { list-style: none; display: grid; gap: 34px; margin-top: 28px; }
+        .sq-steps img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px; }
+        .sq-steps h3 { font-size: 1.35rem; margin-top: 14px; }
+        .sq-steps p, .sq-facts p { line-height: 1.5; margin-top: 6px; }
+        .shot { font-size: .95rem; color: var(--color-gray-700); margin-top: 18px; }
+        .sq-facts { display: grid; gap: 22px; margin-top: 22px; }
+        .sq-facts h3 { font-size: 1.15rem; }
+        .more { display: inline-flex; align-items: center; min-height: 48px; margin-top: 18px; font-weight: 700; color: var(--color-primary); text-decoration: underline; text-underline-offset: 4px; }
+        .ready { background: #e8c9a0; border-radius: 16px; padding: 26px 22px; }
+        .ready h2 { color: #2a2825; }
+        .ready p { color: #2a2825; font-size: 1.1rem; line-height: 1.5; margin-top: 10px; max-width: 58ch; }
+        .shop { display: inline-flex; align-items: center; min-height: 50px; margin-top: 18px; padding: 0 22px; border-radius: 10px; background: #2d5a3d; color: #fff; font-weight: 700; }
+        .shop:hover { color: #fff; background: #1e3d29; }
+        .foot { padding-top: 52px; padding-bottom: 36px; }
+        .foot b { display: block; font-family: var(--font-display); font-size: 1.3rem; color: var(--color-primary); }
+        @media (min-width: 860px) {
+            .sq-hero { padding: 56px 0; }
+            .sq-hero .w { grid-template-columns: 1.3fr 340px; gap: 64px; align-items: center; }
+            .row { grid-template-columns: 1fr auto; }
+            .sq-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px; }
+            .sq-facts { grid-template-columns: 1fr 1fr; gap: 28px 48px; }
+            .sec { padding-top: 76px; }
+        }
+    </style>
+</head>
+<body>
+    <header class="w top"><a href="./"><img src="images/logo.png" alt="">BirdWatchAI</a></header>
+
+    <main>
+        <section class="sq-hero">
+            <div class="w">
+                <div>
+                    <h1>Meet the Squirrel Sweep</h1>
+                    <p>It spots the squirrel on your bird feeder and gives him a gentle nudge off. The seed stays for the birds.</p>
+                    <form class="join" id="join">
+                        <label for="email">Get in line for one</label>
+                        <div class="row">
+                            <input type="email" id="email" name="email" required autocomplete="email" placeholder="you@example.com">
+                            <button type="submit" id="send">Tell me when it’s ready</button>
+                        </div>
+                        <p class="fine"><b>BirdWatchAI customers get first pick</b>, in the order they sign up, then everyone else. Already a customer? Use the email you bought with.</p>
+                        <p class="fine">No payment now. We’ll only email you about the Squirrel Sweep, and you can ask to come off the list anytime.</p>
+                    </form>
+                    <p class="msg" id="msg" role="status" hidden></p>
+                </div>
+                <video id="teaser" src="images/sweep/teaser.mp4" poster="images/sweep/teaser.jpg" autoplay muted loop playsinline controls aria-label="The Squirrel Sweep arm swinging across a feeder tray, then nudging squirrels off in five real clips"></video>
+            </div>
+        </section>
+
+        <section class="w sec">
+            <h2>How it knows it’s a squirrel</h2>
+            <p class="lead">A motion sensor can’t tell a squirrel from a cardinal. BirdWatchAI can, because its AI looks at the picture and names the animal before the arm ever moves.</p>
+            <ol class="sq-steps">
+                <li>
+                    <img src="images/sweep/step-1.jpg" width="900" height="506" alt="A squirrel eating at the feeder, labeled Eastern Gray Squirrel, 95.7%">
+                    <h3>The AI names the visitor</h3>
+                    <p>The camera inside the feeder watches the tray. When something lands, the AI identifies it. Here it said Eastern Gray Squirrel and was 95.7% sure.</p>
+                </li>
+                <li>
+                    <img src="images/sweep/step-2.jpg" width="900" height="506" alt="The sweep arm reaching the squirrel on the tray">
+                    <h3>It checks again, then nudges</h3>
+                    <p>One look isn’t enough. The AI has to recognize a squirrel or chipmunk twice within 10 seconds. Only then does the arm make one smooth sweep across the tray.</p>
+                </li>
+                <li>
+                    <img src="images/sweep/step-3.jpg" width="900" height="506" alt="The empty tray with the seed still in it">
+                    <h3>He hops off and the seed stays</h3>
+                    <p>The arm goes back to its resting spot and the tray is open for birds again. If he comes back, so does the arm.</p>
+                </li>
+            </ol>
+            <p class="shot">Real pictures from our own backyard feeder, taken about three seconds apart on December 30, 2026.</p>
+            <a class="more" href="docs/community.html?kind=sweeps">Watch all the sweep videos</a>
+        </section>
+
+        <section class="w sec">
+            <div class="ready">
+                <h2>Get your feeder now, add the Sweep later</h2>
+                <p>BirdWatchAI outdoor feeders shipping today are built to work with the Squirrel Sweep. You don’t have to wait to start watching your birds.</p>
+                <a class="shop" href="shop.html">See the outdoor feeder</a>
+            </div>
+        </section>
+
+        <section class="w sec">
+            <h2>Good to know</h2>
+            <div class="sq-facts">
+                <div><h3>Birds don’t set it off</h3><p>The arm only answers to squirrels and chipmunks. When the AI sees a bird, the arm stays put.</p></div>
+                <div><h3>It’s made to nudge, not hurt</h3><p>How far and how fast the arm can swing is limited by design.</p></div>
+                <div><h3>The AI runs in your home</h3><p>It works on a device in your house, not in the cloud. No subscription required.</p></div>
+                <div><h3>It’s an add-on</h3><p>It attaches to the BirdWatchAI outdoor feeder, not the window feeder. We’re testing it now and haven’t set a price or date yet. Customers on the list go first, then everyone else on it.</p></div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="w foot"><b>Always watching, and always yours.</b> Questions? support@birdwatchai.com &middot; <a href="privacy.html">Privacy</a></footer>
+
+    <script>
+    {
+        const form = document.getElementById('join'), msg = document.getElementById('msg');
+        const send = document.getElementById('send'), label = send.textContent;
+        // Its own list, not the Sunday newsletter: Supabase table sweep_waitlist, which the public can add to but not read.
+        const URL_ = 'https://lsamggztfizmkyljdgwq.supabase.co/rest/v1/sweep_waitlist';
+        const KEY = 'sb_publishable_-80LQjkx2s82XnURj2DfQQ_d7ARz3js';
+        form.addEventListener('submit', async e => {
+            e.preventDefault();
+            const email = document.getElementById('email').value.trim();
+            if (!email) return;
+            let source = null;
+            try { source = (JSON.parse(localStorage.getItem('bwa_src')) || {}).source || null; } catch (err) { /* no stored source */ }
+            send.disabled = true; send.textContent = 'Adding you…';
+            try {
+                const res = await fetch(URL_, {
+                    method: 'POST',
+                    headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+                    body: JSON.stringify({ email, source: source ? String(source).slice(0, 80) : null })
+                });
+                if (!res.ok && res.status !== 409) throw new Error('HTTP ' + res.status);
+                form.hidden = true;
+                msg.textContent = res.status === 409 ? 'You’re already on the list. We’ll email you when it’s ready.' : 'You’re on the list! We’ll email you when it’s ready.';
+                try { window.goatcounter.count({ path: 'sweep-signup', title: 'Signup: Squirrel Sweep', event: true }); } catch (err) { /* never block a signup */ }
+            } catch (err) {
+                msg.textContent = 'That didn’t go through. Please check your email address and try again.';
+                send.disabled = false; send.textContent = label;
+            }
+            msg.hidden = false;
+        });
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            const v = document.getElementById('teaser'); v.removeAttribute('autoplay'); v.pause();
+        }
+    }
+    </script>
+    <script src="js/source-tag.js?v=107c2dc9" defer></script>
+    <script>window.goatcounter = { path: function (p) { return p.replace(/[?#].*$/, "").replace(/\/index\.html$/, "/") || "/"; } };</script>
+    <script data-goatcounter="https://birdwatchai.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>

@@ -74,6 +74,7 @@ const HTML_FILES = [
     'print-your-own.html',
     'shop.html',
     'sightings.html',
+    'sweep.html',
 ];
 
 // src="js/x.js" or href="css/x.css", with an optional existing query.
