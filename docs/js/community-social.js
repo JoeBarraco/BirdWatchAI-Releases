@@ -1193,7 +1193,7 @@ function openCarousel(species) {
         grid.innerHTML = '<p class="carousel-empty">No photos found for this species.</p>';
     } else {
         grid.innerHTML = photos.map(d =>
-            `<img src="${d.image_url}" alt="${esc(d.species)}" loading="lazy" title="${fmtDetectedAt(d.detected_at)}">`
+            `<img src="${escUrl(d.image_url)}" alt="${esc(d.species)}" loading="lazy" title="${fmtDetectedAt(d.detected_at)}">`
         ).join('');
         // Clicking a carousel photo opens the full lightbox
         grid.querySelectorAll('img').forEach(img => img.addEventListener('click', () => {
@@ -1227,10 +1227,10 @@ function buildLikesRows() {
 function likesRowHtml(r, rank) {
     const rarityClass = r.d.rarity ? 'rarity-' + r.d.rarity.toLowerCase().replace(/\s+/g, '-') : '';
     const photoBtn = r.d.image_url
-        ? `<img src="${r.d.image_url}" alt="${esc(r.d.species)}" style="width:32px;height:32px;object-fit:cover;border-radius:4px;cursor:pointer;vertical-align:middle;" onclick="openLightbox('${r.d.image_url}','${esc(r.d.species)}')">`
+        ? `<img src="${escUrl(r.d.image_url)}" alt="${esc(r.d.species)}" style="width:32px;height:32px;object-fit:cover;border-radius:4px;cursor:pointer;vertical-align:middle;" onclick="openLightbox('${escJs(r.d.image_url)}','${escJs(r.d.species)}')">`
         : '';
     const videoBtn = r.d.video_url
-        ? `<a href="${r.d.video_url}" data-video-play="${r.d.video_url}" target="_blank" rel="noopener" title="Watch video" style="font-size:1.75rem;vertical-align:middle;text-decoration:none;">🎬</a>`
+        ? `<a href="${escUrl(r.d.video_url)}" data-video-play="${escUrl(r.d.video_url)}" target="_blank" rel="noopener" title="Watch video" style="font-size:1.75rem;vertical-align:middle;text-decoration:none;">🎬</a>`
         : '';
     const rxBtn = (emoji, count) => {
         const reacted = isReacted(r.d.id, emoji);
@@ -1494,6 +1494,15 @@ function escJs(str) {
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
+}
+
+/**
+ * A photo or video address for a src or href. Feeders send these, so only web addresses get
+ * through (never javascript:), escaped so a quote mark can't end the attribute early.
+ * Private media is signed into an https address before it reaches a page.
+ */
+function escUrl(url) {
+    return /^https?:\/\//i.test(url || '') ? esc(String(url)) : '';
 }
 
 // ── Push notifications for rare birds ────────────────────
@@ -1956,7 +1965,7 @@ async function fetchSpeciesSummary(species) {
         const data = await res.json();
 
         const thumb = data.thumbnail
-            ? `<img class="ai-panel-thumb" src="${data.thumbnail.source}" alt="${species}">`
+            ? `<img class="ai-panel-thumb" src="${escUrl(data.thumbnail.source)}" alt="${esc(species)}">`
             : '';
         const extract = data.extract || 'No summary available.';
 
@@ -1970,7 +1979,7 @@ async function fetchSpeciesSummary(species) {
     } catch {
         aiPanelBody.innerHTML = `
             <div class="ai-panel-section">
-                <p class="ai-panel-extract" style="color:var(--color-gray-500);">No Wikipedia summary found for "${species}". Try the links below for more information.</p>
+                <p class="ai-panel-extract" style="color:var(--color-gray-500);">No Wikipedia summary found for "${esc(species)}". Try the links below for more information.</p>
             </div>
             ${linksHtml}`;
     }

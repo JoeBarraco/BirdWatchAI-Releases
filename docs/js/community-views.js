@@ -211,8 +211,8 @@ function renderFeed() {
             ${typeof modSelectHtml === 'function' ? modSelectHtml(d) : ''}
             <div class="card-main">
                 ${isHeardDetection(d)
-                    ? `<div class="card-photo-pair">${d.image_url ? `<img class="card-photo" src="${d.image_url}" alt="Spectrogram of the ${esc(d.species)} song" loading="lazy" data-carousel-species="${esc(d.species)}">` : '<div class="card-photo card-photo-missing"></div>'}${heardExampleHtml(d)}</div>`
-                    : d.image_url ? `<img class="card-photo" src="${d.image_url}" alt="${esc(d.species)}" loading="lazy" data-carousel-species="${esc(d.species)}">`
+                    ? `<div class="card-photo-pair">${d.image_url ? `<img class="card-photo" src="${escUrl(d.image_url)}" alt="Spectrogram of the ${esc(d.species)} song" loading="lazy" data-carousel-species="${esc(d.species)}">` : '<div class="card-photo card-photo-missing"></div>'}${heardExampleHtml(d)}</div>`
+                    : d.image_url ? `<img class="card-photo" src="${escUrl(d.image_url)}" alt="${esc(d.species)}" loading="lazy" data-carousel-species="${esc(d.species)}">`
                     : typeof expiredMediaHtml === 'function' ? expiredMediaHtml(d) : ''}
                 <div class="card-title">
                     <span class="species-link" data-species="${esc(d.species)}" style="cursor:pointer;text-decoration:underline dotted;">${esc(d.species)}</span>${d.rarity
@@ -240,7 +240,7 @@ function renderFeed() {
                     <button class="reaction-btn${reacted ? ' reacted' : ''}" data-reaction-id="${d.id}" data-emoji="❤️" data-label="like">${likeBtnText(likeCount, reacted)}</button>${likeCount ? `<button class="likers-btn" onclick="showLikers('${d.id}', this.parentElement)" title="See who liked">Liked by…</button>` : ''}
                 </div>
                 ${typeof keepButtonHtml === 'function' ? keepButtonHtml(d) : ''}
-                ${d.video_url ? `<a class="card-video" href="${d.video_url}" data-video-play="${d.video_url}" target="_blank" rel="noopener">🎬 Watch video</a>` : ''}
+                ${d.video_url ? `<a class="card-video" href="${escUrl(d.video_url)}" data-video-play="${escUrl(d.video_url)}" target="_blank" rel="noopener">🎬 Watch video</a>` : ''}
                 ${feederId && typeof liveSlotHtml === 'function' ? liveSlotHtml(feederId, d.feeders?.display_name) : ''}
                 <button class="card-ai" data-ai-species="${esc(d.species)}" title="Species info and links">🌐 Web</button>
                 ${d._private ? '' : `<button class="card-share" data-share-id="${d.id}" title="Share this sighting">🔗 Share</button>`}

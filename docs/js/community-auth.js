@@ -886,14 +886,14 @@ async function refreshModUserList() {
                     // moderator status"). Not on your own row: moderator_set_role refuses it, since
                     // demoting yourself would lock you out of this panel mid-session.
                     ? `<select class="mod-role-select" aria-label="Role for ${esc(u.email)}"
-                               onchange="doAdminSetRole('${u.id}', '${esc(u.email)}', this)" data-was="${esc(u.role)}">
+                               onchange="doAdminSetRole('${u.id}', '${escJs(u.email)}', this)" data-was="${esc(u.role)}">
                            <option value="moderator"${u.role === 'moderator' ? ' selected' : ''}>moderator</option>
                            <option value="admin"${u.role === 'admin' ? ' selected' : ''}>admin</option>
                        </select>`
                     : `<span class="mod-role-tag ${esc(u.role)}">${esc(u.role)}</span>`}</td>
                 <td data-v="${u.created_at ? new Date(u.created_at).getTime() : 0}">${u.created_at ? new Date(u.created_at).toLocaleDateString() : ''}</td>
                 <td class="aa-actions">${u.email !== selfEmail
-                    ? `<button class="aa-btn small danger" onclick="doAdminRemoveUser('${u.id}', '${esc(u.email)}')">Remove</button>`
+                    ? `<button class="aa-btn small danger" onclick="doAdminRemoveUser('${u.id}', '${escJs(u.email)}')">Remove</button>`
                     : '<span class="aa-dim">you</span>'}</td>
             </tr>
         `).join('');
@@ -3135,7 +3135,7 @@ function renderCommentItem(comment, replyMap, detectionId) {
             <span class="comment-time">${ago}</span>
             <div class="comment-body">${esc(comment.body)}</div>
             <div class="comment-actions">
-                ${currentUser ? `<button onclick="startReply('${comment.id}', '${esc(comment.display_name)}')">Reply</button>` : ''}
+                ${currentUser ? `<button onclick="startReply('${comment.id}', '${escJs(comment.display_name)}')">Reply</button>` : ''}
                 ${isOwn ? `<button onclick="deleteComment('${comment.id}', '${detectionId}')">Delete</button>` : ''}
             </div>
             ${childReplies.map(r => `<div class="comment-reply">${renderCommentItem(r, replyMap, detectionId)}</div>`).join('')}
@@ -3425,7 +3425,7 @@ async function loadFlagQueue() {
     const reasonLabels = { wrong_species: 'Wrong Species', inappropriate: 'Inappropriate', duplicate: 'Duplicate', spam: 'Spam', other: 'Other' };
     list.innerHTML = flags.map(f => `
         <div class="flag-queue-item" data-flag-id="${f.flag_id}">
-            ${f.image_url ? `<img src="${f.image_url}" alt="">` : '<div style="width:60px;height:60px;background:var(--bg-input);border-radius:6px;"></div>'}
+            ${f.image_url ? `<img src="${escUrl(f.image_url)}" alt="">` : '<div style="width:60px;height:60px;background:var(--bg-input);border-radius:6px;"></div>'}
             <div class="flag-queue-info">
                 <div class="species">${esc(f.species || 'Unknown')}</div>
                 <div class="reason">${reasonLabels[f.reason] || f.reason}${f.flag_count > 1 ? ` (${f.flag_count} reports)` : ''}</div>
