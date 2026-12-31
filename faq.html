@@ -151,6 +151,14 @@
   },
   {
    "@type": "Question",
+   "name": "What if my camera won't work on the Wi-Fi, like at a school or office?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "A Raspberry Pi can run a small Wi-Fi network just for the camera. That gets around two common problems: The camera can't join. The Tapo C113 and C120 need a 2.4 GHz network with WPA or WPA2 security. They may not be able to join one that requires the newer WPA3 security. The camera joins, but the Pi can't see it. Many public and guest networks stop devices from talking to each other, so the Pi can't get the camera's video. We ran into both at a school. The main Wi-Fi required WPA3, and the public Wi-Fi kept devices apart. So the camera connects to the Pi's own network, and the Pi uses the public Wi-Fi for internet. That also keeps the feeder off the school's internal network. It's a do-it-yourself project, not a switch you turn on. You'll need a USB Wi-Fi adapter for the Pi, about 30 minutes on top of the normal Pi setup, and some comfort typing commands. Our step-by-step guide covers it. Check with the school or office's IT staff first, especially if the public Wi-Fi has a sign-in page. If the problem is a weak signal outdoors, use a Wi-Fi extender instead. It's simpler, and it works with any setup."
+   }
+  },
+  {
+   "@type": "Question",
    "name": "Does it hold up in heat, rain and cold?",
    "acceptedAnswer": {
     "@type": "Answer",
@@ -503,6 +511,15 @@
                     <h3>How do I get power and Wi-Fi to the feeder?</h3>
                     <p>The camera plugs in, so most people run an outdoor-rated extension cord to an outdoor GFCI outlet and keep the plugs out of the rain. The computer stays inside.</p>
                     <p>Check the Wi-Fi before you pick a spot. Stand where the feeder will go and play a video on your phone with mobile data turned off. If it struggles, move the feeder closer to the house or add a Wi-Fi extender. A window feeder avoids both problems, because the camera stays indoors.</p>
+                </div>
+
+                <div class="faq-item" id="camera-network">
+                    <h3>What if my camera won't work on the Wi-Fi, like at a school or office?</h3>
+                    <p><strong>A Raspberry Pi can run a small Wi-Fi network just for the camera.</strong> That gets around two common problems:</p>
+                    <ul><li><strong>The camera can't join.</strong> The Tapo C113 and C120 need a 2.4 GHz network with WPA or WPA2 security. They may not be able to join one that requires the newer WPA3 security.</li><li><strong>The camera joins, but the Pi can't see it.</strong> Many public and guest networks stop devices from talking to each other, so the Pi can't get the camera's video.</li></ul>
+                    <p>We ran into both at a school. The main Wi-Fi required WPA3, and the public Wi-Fi kept devices apart. So the camera connects to the Pi's own network, and the Pi uses the public Wi-Fi for internet. That also keeps the feeder off the school's internal network.</p>
+                    <p>It's a do-it-yourself project, not a switch you turn on. You'll need a USB Wi-Fi adapter for the Pi, about 30 minutes on top of the normal Pi setup, and some comfort typing commands. <a href="https://github.com/JoeBarraco/birdwatchai-server-releases/blob/main/PISETUP-ACCESSPOINT.md">Our step-by-step guide</a> covers it. Check with the school or office's IT staff first, especially if the public Wi-Fi has a sign-in page.</p>
+                    <p><strong>If the problem is a weak signal outdoors, use a Wi-Fi extender instead.</strong> It's simpler, and it works with any setup.</p>
                 </div>
 
                 <div class="faq-item" id="weather">
