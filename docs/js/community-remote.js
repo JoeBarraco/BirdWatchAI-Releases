@@ -37,6 +37,11 @@
         return iso && (Date.now() - new Date(iso).getTime()) < 2 * 60 * 1000;
     }
 
+    // Names by feeder id, for the buttons. A feeder chooses its own name, and HTML-escaping doesn't
+    // make text safe inside an onclick string, so the buttons carry only the id.
+    const rsNames = new Map();
+    const rsName = id => rsNames.get(id) || 'feeder';
+
     // Self-wiring, same pattern as the community roster: hook the admin button and own our section.
     document.getElementById('navbar-admin-btn')
         ?.addEventListener('click', () => { refreshRemoteSupportList(); });
@@ -59,6 +64,8 @@
             return;
         }
 
+        rsNames.clear();
+        feeders.forEach(f => rsNames.set(String(f.feeder_id), f.display_name || '(unnamed feeder)'));
         list.innerHTML = feeders.map(f => {
             const open = !!f.session_until && new Date(f.session_until).getTime() > Date.now();
             const reachable = rsFresh(f.last_poll_at);
@@ -72,10 +79,10 @@
                     : `<span class="mod-role-tag" style="opacity:.6">offline</span>`;
 
             const actions = open
-                ? `<button class="aa-btn small aa-on" onclick="rsGetScript('${fid}','${name}')">Connect</button>
-                   <button class="aa-btn small" onclick="rsCloseSession('${rsEsc(f.session_id)}','${name}')">Close</button>`
+                ? `<button class="aa-btn small aa-on" onclick="rsGetScript('${fid}')">Connect</button>
+                   <button class="aa-btn small" onclick="rsCloseSession('${rsEsc(f.session_id)}','${fid}')">Close</button>`
                 : reachable
-                    ? `<button class="aa-btn small aa-on" onclick="rsOpenSession('${fid}','${name}')">Open &amp; connect</button>`
+                    ? `<button class="aa-btn small aa-on" onclick="rsOpenSession('${fid}')">Open &amp; connect</button>`
                     : '';
 
             const seen = f.last_poll_at ? new Date(f.last_poll_at).getTime() : 0;
@@ -94,7 +101,8 @@
         }).join('');
     }
 
-    async function rsOpenSession(feederId, name) {
+    async function rsOpenSession(feederId) {
+        const name = rsName(feederId);
         const token = getModToken();
         const { data, error } = await sbRpc('remote_support_open',
             { p_token: token, p_feeder_id: feederId, p_minutes: 60 }, false);
@@ -112,11 +120,12 @@
 
     // Re-open is idempotent server-side (returns/extends the same session), so "Connect" on an
     // already-open session just fetches the channel again without creating a second one.
-    async function rsGetScript(feederId, name) {
-        await rsOpenSession(feederId, name);
+    async function rsGetScript(feederId) {
+        await rsOpenSession(feederId);
     }
 
-    async function rsCloseSession(sessionId, name) {
+    async function rsCloseSession(sessionId, feederId) {
+        const name = rsName(feederId);
         if (!sessionId) { rsToast('No session id to close.'); return; }
         const token = getModToken();
         const { error } = await sbRpc('remote_support_close', { p_token: token, p_session_id: sessionId }, false);
