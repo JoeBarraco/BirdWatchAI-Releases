@@ -49,6 +49,10 @@
         .sq-steps h3 { font-size: 1.35rem; margin-top: 14px; }
         .sq-steps p, .sq-facts p { line-height: 1.5; margin-top: 6px; }
         .shot { font-size: .95rem; color: var(--color-gray-700); margin-top: 18px; }
+        .live { margin-top: 30px; padding: 22px; border: 2px solid var(--color-primary); border-radius: 16px; }
+        .live h3 { font-size: 1.35rem; }
+        .live p { font-size: 1.1rem; line-height: 1.5; margin-top: 8px; max-width: 62ch; }
+        .live .more { margin-top: 10px; }
         .sq-facts { display: grid; gap: 22px; margin-top: 22px; }
         .sq-facts h3 { font-size: 1.15rem; }
         .more { display: inline-flex; align-items: center; min-height: 48px; margin-top: 18px; font-weight: 700; color: var(--color-primary); text-decoration: underline; text-underline-offset: 4px; }
@@ -114,7 +118,11 @@
                 </li>
             </ol>
             <p class="shot">Real pictures from our own backyard feeder, taken about three seconds apart on December 30, 2026.</p>
-            <a class="more" href="docs/community.html?kind=sweeps">Watch all the sweep videos</a>
+            <div class="live">
+                <h3>Don’t take our word for it</h3>
+                <p>This isn’t a highlight reel. The link opens our public Community Feed, where BirdWatchAI feeders share what they record, filtered to every Squirrel Sweep video so far. <span id="count">New ones show up as they happen.</span></p>
+                <a class="more" href="docs/community.html?kind=sweeps">See every sweep in the live Community Feed →</a>
+            </div>
         </section>
 
         <section class="w sec">
@@ -168,6 +176,13 @@
             }
             msg.hidden = false;
         });
+        // How many sweep videos the feed holds right now. The sentence reads fine without it.
+        fetch('https://lsamggztfizmkyljdgwq.supabase.co/rest/v1/community_detections?select=id&has_sweep=is.true&limit=1', {
+            headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, Prefer: 'count=exact' }
+        }).then(res => {
+            const n = parseInt((res.headers.get('content-range') || '').split('/')[1], 10);
+            if (n > 1) document.getElementById('count').textContent = 'There are ' + n + ' right now, and new ones show up as they happen.';
+        }).catch(() => {});
         if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
             const v = document.getElementById('teaser'); v.removeAttribute('autoplay'); v.pause();
         }
