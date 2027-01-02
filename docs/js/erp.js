@@ -237,23 +237,24 @@
                 <p class="er-small er-muted" style="margin-top:0.6rem">Indented lines are what the line above is made of. Available means on hand and not allocated to an order or job. Red means fewer than one product needs. A + after a cost means part of it is not known yet.</p>`;
         },
 
-        async stock() {
-            const list = items.filter(i => i.type !== 'kit');
+        async stock(view) {
+            const list = items.filter(i => i.type !== 'kit'), unused = unusedParts(await api('products')).sort((a, b) => a.name.localeCompare(b.name)), only = view === 'unused';
             return `<div class="er-bar"><h2>Inventory</h2><button type="button" class="er-btn" data-act="new-item">New part</button></div>
                 <input class="er-search" type="search" data-filter placeholder="Search parts or bins" aria-label="Search parts or bins">
-                <div class="er-tablewrap" style="margin-top:0.75rem"><table><thead><tr><th>Part</th><th class="er-num">On hand</th><th class="er-num er-hide-s">Allocated</th><th class="er-num er-hide-s">On order</th><th>Where</th></tr></thead><tbody>
+                <div class="er-seg"><a href="#stock"${only ? '' : ' aria-current="page"'}>All parts</a><a href="#stock/unused"${only ? ' aria-current="page"' : ''}>Not used in any product (${unused.filter(i => i.have).length})</a></div>
+                ${only ? unusedView(unused) : `<div class="er-tablewrap" style="margin-top:0.75rem"><table><thead><tr><th>Part</th><th class="er-num">On hand</th><th class="er-num er-hide-s">Allocated</th><th class="er-num er-hide-s">On order</th><th>Where</th></tr></thead><tbody>
                 ${list.sort((a, b) => a.name.localeCompare(b.name)).map(i => `<tr data-text="${esc((i.name + ' ' + i.sku + ' ' + binsText(i.bins)).toLowerCase())}"><td><a href="#item/${enc(i.sku)}">${esc(i.name)}</a>${Number(i.available) < 0 ? ' ' + tag('Short', 'bad') : ''}</td>
-                    <td class="er-num">${qty(i.on_hand, i.uom)}</td><td class="er-num er-hide-s">${Number(i.reserved) ? qty(i.reserved, i.uom) : ''}</td><td class="er-num er-hide-s">${Number(i.on_order) + Number(i.being_built) ? qty(Number(i.on_order) + Number(i.being_built), i.uom) : ''}</td><td class="er-small">${esc(binsText(i.bins).replace(/ \([^)]*\)$/, m => (i.bins || '').includes(',') ? m : ''))}</td></tr>`).join('')}</tbody></table></div>`;
+                    <td class="er-num">${qty(i.on_hand, i.uom)}</td><td class="er-num er-hide-s">${Number(i.reserved) ? qty(i.reserved, i.uom) : ''}</td><td class="er-num er-hide-s">${Number(i.on_order) + Number(i.being_built) ? qty(Number(i.on_order) + Number(i.being_built), i.uom) : ''}</td><td class="er-small">${esc(binsText(i.bins).replace(/ \([^)]*\)$/, m => (i.bins || '').includes(',') ? m : ''))}</td></tr>`).join('')}</tbody></table></div>`}`;
         },
 
         async item(sku) {
             const i = items.find(x => x.sku === sku);
             if (!i) return empty('That part was not found.');
-            const log = await api('ledger', { sku });
+            const [log, data] = await Promise.all([api('ledger', { sku }), api('products')]), idle = unusedParts(data).find(x => x.sku === sku), label = data.items.find(x => x.sku === sku)?.label;
             const mine = recipes.filter(r => r.sku === sku), can = ['assembly', 'printed'].includes(i.type);
             const used = recipes.filter(x => x.is_default).flatMap(x => x.lines.filter(l => l.sku === sku).map(l => ({ sku: x.sku, qty: l.qty, name: items.find(y => y.sku === x.sku)?.name || x.sku })));
             const WHAT = { opening: 'Starting count', receive: 'Received', adjust: 'Count corrected', move: 'Moved', pick: 'Picked', unpick: 'Put back', consume: 'Issued to a job', build: 'Completed by a job', ship: 'Shipped', return: 'Returned' };
-            return `<p><a href="#stock">&larr; All inventory</a></p><h2>${esc(i.name)}</h2><p class="er-muted er-small">${esc(i.sku)}${i.unit_cost != null ? ` · ${usd(i.unit_cost)} ${i.uom === 'g' ? 'a gram' : 'each'}` : ''} · reorder point ${qty(i.reorder_point, i.uom)}</p>
+            return `<p><a href="#stock">&larr; All inventory</a></p><h2>${esc(i.name)}</h2><p class="er-muted er-small">${esc(i.sku)}${i.unit_cost != null ? ` · ${usd(i.unit_cost)} ${i.uom === 'g' ? 'a gram' : 'each'}` : ''} · reorder point ${qty(i.reorder_point, i.uom)}</p>${idle || label ? `<p>${idle ? tag('Not used in any product', label ? '' : 'warn') : ''} ${label ? tag(LABELS[label]) : ''}</p>` : ''}
                 <div class="er-card" data-sku="${esc(sku)}" style="margin-top:0.75rem"><p><strong>${qty(i.on_hand, i.uom)}</strong> on hand, ${qty(i.reserved, i.uom)} allocated, ${qty(i.on_order, i.uom)} on order${Number(i.on_hold) ? `, ${qty(i.on_hold, i.uom)} on hold` : ''}</p><p>${esc(binsText(i.bins)) || 'Not in any bin'}</p>
                 <div class="er-row" style="margin-top:0.75rem"><button type="button" class="er-btn main" data-act="count">Count</button><button type="button" class="er-btn" data-act="move">Move</button>${can && mine.length ? '<button type="button" class="er-btn" data-act="build" data-sku="' + esc(sku) + '">Create job</button>' : ''}<button type="button" class="er-btn" data-act="edit-item">Edit</button></div></div>
                 ${can ? `<h2>Bill of materials</h2>${mine.length ? mine.map(r => `<div class="er-card" style="margin-bottom:0.6rem"><div class="er-bar"><h3>${esc(r.name)}${r.is_default ? ' (usual)' : ''}</h3><button type="button" class="er-btn" data-act="edit-recipe" data-sku="${esc(sku)}" data-recipe="${esc(r.name)}">Edit</button></div>${r.lines.map(l => `<p>${qty(l.qty, l.uom)} × ${esc(l.name)}</p>`).join('')}</div>`).join('') : empty('No bill of materials yet, so a job cannot make this.')}
@@ -358,6 +359,23 @@
         const inKits = new Set(recipes.filter(x => x.is_default).flatMap(x => x.lines.map(l => l.sku))), sold = new Set(data.shop.map(s => s.sku));
         return [...data.shop.filter(s => s.active && s.ships), ...data.items.filter(i => i.type === 'kit' && !sold.has(i.sku) && !inKits.has(i.sku)).map(i => ({ key: 'sku:' + i.sku, name: i.name, price: null }))];
     };
+    // ── Parts that no product and no bill of materials uses ─
+    const LABELS = { project: 'Project', accessory: 'Accessory', used: 'Used or spare', supplies: 'Supplies' };
+    const labelSelect = now => `<select name="label"><option value="">None</option>${Object.entries(LABELS).map(([k, v]) => `<option value="${k}"${k === now ? ' selected' : ''}>${v}</option>`).join('')}</select>`;
+    function unusedParts(data) {
+        const inUse = new Set([...data.shop.filter(s => s.active && s.ships).map(s => s.sku), ...recipes.flatMap(x => x.lines.map(l => l.sku)), ...data.rules.map(x => x.sku)]);
+        const label = Object.fromEntries(data.items.map(i => [i.sku, i.label]));
+        return items.filter(i => i.type !== 'kit' && !inUse.has(i.sku)).map(i => ({ ...i, label: label[i.sku] || '', coming: Number(i.on_order) + Number(i.being_built), have: Number(i.on_hand) > 0 || Number(i.on_order) + Number(i.being_built) > 0 }));
+    }
+    function unusedView(list) {
+        const worth = l => l.reduce((t, i) => t + Number(i.on_hand) * Number(i.unit_cost || 0), 0);
+        const group = (title, l, note = '') => !l.length ? '' : `<h2>${title}</h2>${note ? `<p class="er-small er-muted" style="margin-bottom:0.5rem">${note}</p>` : ''}<div class="er-tablewrap"><table><thead><tr><th>Part</th><th class="er-num">On hand</th><th class="er-num er-hide-s">Value</th><th></th></tr></thead><tbody>${l.map(i => `<tr data-text="${esc((i.name + ' ' + i.sku + ' ' + binsText(i.bins)).toLowerCase())}"><td><a href="#item/${enc(i.sku)}">${esc(i.name)}</a><div class="er-small er-muted">${[esc(binsText(i.bins)), i.coming ? qty(i.coming, i.uom) + ' on order' : ''].filter(Boolean).join(' · ')}</div></td><td class="er-num">${qty(i.on_hand, i.uom)}</td><td class="er-num er-hide-s">${!Number(i.on_hand) ? '' : i.unit_cost == null ? '<span class="er-small er-muted">No cost</span>' : usd(Number(i.on_hand) * Number(i.unit_cost))}</td><td class="er-num"><button type="button" class="er-btn" data-act="label-item" data-sku="${esc(i.sku)}" data-label="${i.label}" aria-label="Label ${esc(i.name)}">Label</button></td></tr>`).join('')}</tbody></table></div>`;
+        const have = list.filter(i => i.have), none = have.filter(i => !i.label);
+        return `<p class="er-muted">No product and no bill of materials uses these. Value on hand: <strong>${usd(worth(have))}</strong>.</p>
+            ${none.length ? group('No label: decide what to do', none, 'Use it, label it with the reason you keep it, or clear it out.') : '<h2>No label</h2>' + empty('Every unused part has a reason.')}
+            ${Object.entries(LABELS).map(([k, v]) => { const l = have.filter(i => i.label === k); return group(`${v} · ${usd(worth(l))}`, l); }).join('')}
+            ${group('None on hand or on order', list.filter(i => !i.have))}`;
+    }
     const canShip = b => b.unmapped ? tag('No bill of materials', 'bad') : tag(b.now ? `Can ship ${num(b.now)} now` : 'Cannot ship now', b.now ? 'ok' : 'warn');
 
     function needsTable(needs, open) {
@@ -407,8 +425,9 @@
             async f => { await api('count', { sku, location: val(f, 'bin'), qty: Number(val(f, 'qty')) }); return 'Count saved'; }); },
         move: (d, el) => { const sku = el.closest('[data-sku]').dataset.sku, i = items.find(x => x.sku === sku); const first = /^([^(]+) \(([\d.]+)\)/.exec(i.bins || ''); openForm(`Move ${i.name}`, field('From', binSelect('from', first?.[1])) + field('To', binSelect('to')) + field('How many?', `<input type="number" name="qty" min="0.01" step="any" value="${first?.[2] || ''}" required>`), 'Move',
             async f => { await api('move', { sku, location: val(f, 'from'), to: val(f, 'to'), qty: Number(val(f, 'qty')) }); return 'Moved'; }); },
-        'edit-item': (d, el) => { const sku = el.closest('[data-sku]').dataset.sku, i = items.find(x => x.sku === sku); openForm('Edit part', field('Name', `<input name="name" value="${esc(i.name)}" required>`) + field(`Reorder point: tell me when stock falls below this${i.uom === 'g' ? ' (grams)' : ''}`, `<input type="number" name="min" min="0" step="any" value="${Number(i.reorder_point)}">`), 'Save',
-            async f => { await api('item_save', { sku, name: val(f, 'name'), reorder_point: Number(val(f, 'min') || 0) }); return 'Saved'; }); },
+        'edit-item': async (d, el) => { const sku = el.closest('[data-sku]').dataset.sku, i = items.find(x => x.sku === sku), label = (await api('products')).items.find(x => x.sku === sku)?.label; openForm('Edit part', field('Name', `<input name="name" value="${esc(i.name)}" required>`) + field(`Reorder point: tell me when stock falls below this${i.uom === 'g' ? ' (grams)' : ''}`, `<input type="number" name="min" min="0" step="any" value="${Number(i.reorder_point)}">`) + field('Label', labelSelect(label)), 'Save',
+            async f => { await api('item_save', { sku, name: val(f, 'name'), reorder_point: Number(val(f, 'min') || 0), label: val(f, 'label') }); return 'Saved'; }); },
+        'label-item': d => openForm('Why do you keep this part?', field(items.find(x => x.sku === d.sku).name, labelSelect(d.label)), 'Save', async f => { await api('item_save', { sku: d.sku, label: val(f, 'label') }); return 'Label saved'; }),
         'new-item': () => openForm('New part', field('Name', '<input name="name" required>') + field('Part number (short, like CAM-C113)', '<input name="sku" required autocapitalize="characters" autocomplete="off">') + field('Type', '<select name="type"><option value="part">Purchased part</option><option value="printed">Printed part</option><option value="assembly">Assembly</option><option value="raw">Raw material: filament (grams)</option><option value="packaging">Packaging</option></select>') + field('Cost each ($, optional)', '<input type="number" name="cost" min="0" step="any">') + field('Reorder point (optional)', '<input type="number" name="min" min="0" step="any" value="0">'), 'Add part',
             async f => { const sku = val(f, 'sku').toUpperCase(); await api('item_save', { new: true, new_sku: sku, name: val(f, 'name'), type: val(f, 'type'), unit_cost: val(f, 'cost') || null, reorder_point: Number(val(f, 'min') || 0) }); location.hash = `item/${enc(sku)}`; return 'Part added'; }),
         'edit-recipe': d => { const r = recipes.find(x => x.sku === d.sku && x.name === d.recipe); skuOptions(i => i.type !== 'kit' && i.sku !== d.sku); openForm(`Bill of materials: ${d.recipe}`, '<p class="er-small er-muted" style="margin-bottom:0.75rem">Parts for one piece. Filament is in grams. Jobs already created keep their old one. To remove a part, clear its box.</p>' + linesEditor(false, r ? r.lines.map(l => ({ sku: l.sku, qty: Number(l.qty) })) : d.recipe.endsWith(' PETG') ? [{ sku: 'PETG-' + d.recipe.split(' ')[0].toUpperCase() }] : []), 'Save',

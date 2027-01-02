@@ -112,3 +112,7 @@ dialog h2 { margin-bottom: 0.9rem; }
 @media (prefers-reduced-motion: reduce) { #er-toast { transition: none; } }
 
 .er-low { color: var(--bad); }
+
+.er-seg { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.75rem 0; }
+.er-seg a { padding: 0.5rem 0.9rem; border: 1px solid var(--color-gray-300); border-radius: 999px; text-decoration: none; color: inherit; font-size: 0.9rem; font-weight: 600; }
+.er-seg a[aria-current] { background: var(--color-primary); border-color: var(--color-primary); color: var(--on-primary); }
