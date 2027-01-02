@@ -212,7 +212,7 @@
             const data = await api('products');
             return `<h2>Products</h2><p class="er-muted" style="margin-bottom:0.75rem">What you sell and ship. Open one to see its bill of materials.</p>
                 <div class="er-tablewrap"><table><thead><tr><th class="er-hide-s">BW part #</th><th>Name</th><th class="er-num">Price</th><th class="er-num">Avg cost</th><th class="er-num er-hide-s">Last cost</th><th class="er-hide-s"></th></tr></thead><tbody>
-                ${sellable(data).map(p => { const b = bomOf(p.key, data), no = productNo(p); return `<tr><td class="er-small er-hide-s er-sku">${esc(no)}</td><td><a href="#product/${enc(p.key)}">${esc(p.name)}</a><div class="er-show-s er-small er-muted">${esc(no)}</div><div class="er-show-s">${canShip(b)}</div></td>
+                ${sellable(data).map(p => { const b = bomOf(p.key, data), no = productNo(p); return `<tr><td class="er-small er-hide-s er-sku">${esc(no)}</td><td><a href="#product/${enc(p.key)}">${esc(p.name)}</a><div class="er-show-s er-small er-muted">${esc(no)}</div><div class="er-small er-muted er-desc">${esc(data.texts[p.key] || '')}</div><div class="er-show-s">${canShip(b)}</div></td>
                     <td class="er-num">${p.price == null ? '<span class="er-small er-muted">Not in shop</span>' : usd(p.price / 100)}</td><td class="er-num">${money(b.avg)}</td><td class="er-num er-hide-s">${lastCell(b.last)}</td><td class="er-num er-hide-s">${canShip(b)}</td></tr>`; }).join('')}</tbody></table></div>
                 <p class="er-small er-muted" style="margin-top:0.6rem">Avg cost is the average paid for what you have. Last cost is the newest price of each part, with the date of the newest one. A + means some parts have no cost yet.</p>`;
         },
@@ -238,7 +238,7 @@
                     ...(n.children.length ? [`<tr data-path="${path}.add" data-level="${level + 1}"><td ${pad(level + 1)} colspan="6"><button type="button" class="er-btn er-slim" data-act="add-node" data-path="${path}">+ Add a part to ${esc(n.name)}</button></td></tr>`] : [])];
             });
             setTimeout(paintTree);
-            return `<p><a href="#products">&larr; All products</a></p><div class="er-bar"><h2>${esc(p.name)}</h2>${canShip(b)}</div><p class="er-small er-muted" style="margin:-0.5rem 0 0.75rem">BW part # ${esc(productNo(p))}</p>
+            return `<p><a href="#products">&larr; All products</a></p><div class="er-bar"><h2>${esc(p.name)}</h2>${canShip(b)}</div><p class="er-small er-muted" style="margin:-0.5rem 0 0.75rem">BW part # ${esc(productNo(p))}</p><div class="er-row" style="margin-bottom:0.9rem;align-items:flex-start"><p class="grow er-desc" style="white-space:pre-line">${data.texts[key] ? esc(data.texts[key]) : '<span class="er-muted">No description yet.</span>'}</p><button type="button" class="er-btn er-slim" data-act="edit-text" data-key="${esc(key)}" data-name="${esc(p.name)}">Edit description</button></div>
                 <div class="er-card"><p><strong>${num(b.now)}</strong> can ship from finished stock.${b.now < 999 && b.limits.length ? ` Limited by: ${b.limits.slice(0, 6).map(esc).join('; ')}.` : ''}</p>
                 <p><strong>${b.made >= 999 ? '999 or more' : num(b.made)}</strong> can ship if you first make what you have the materials for.${b.made < 999 && b.block.length ? ` To ship more, you still need: ${b.block.map(esc).join('; ')}.` : ''}</p>
                 <p style="margin-top:0.5rem">${p.price == null ? 'Not in the shop' : 'Price ' + usd(p.price / 100)} · avg cost <strong>${money(b.avg)}</strong> · last cost <strong>${money(b.last)}</strong>${b.last.on ? ` as of ${day(b.last.on)}` : ''}</p>
@@ -486,6 +486,8 @@
         twist: d => { tree.open.has(d.path) ? tree.open.delete(d.path) : tree.open.add(d.path); paintTree(); },
         'tree-more': () => { const shut = [...main.querySelectorAll('.er-bom tr[data-full]:not([hidden])')].filter(t => !tree.open.has(t.dataset.path)), at = Math.min(...shut.map(t => +t.dataset.level)); shut.filter(t => +t.dataset.level === at).forEach(t => tree.open.add(t.dataset.path)); setTimeout(paintTree); },
         'tree-less': () => { const open = [...main.querySelectorAll('.er-bom tr[data-path]:not([hidden])')].filter(t => tree.open.has(t.dataset.path)), at = Math.max(...open.map(t => +t.dataset.level)); open.filter(t => +t.dataset.level === at).forEach(t => tree.open.delete(t.dataset.path)); setTimeout(paintTree); },
+        'edit-text': d => openForm(`Description: ${d.name}`, field('For your own records. Customers do not see it', `<textarea name="text" rows="6" maxlength="1000">${esc(tree.data.texts[d.key] || '')}</textarea>`), 'Save',
+            async f => { await api('product_text', { key: d.key, description: val(f, 'text') }); return 'Description saved'; }),
         'edit-node': d => {
             const n = tree.nodes[d.path], i = tree.data.items.find(x => x.sku === n.sku), up = n.up, others = up ? recipes.filter(x => x.sku === up.sku && !x.is_default) : [];
             openForm('Edit part', `<p class="er-small er-muted" style="margin-bottom:0.75rem">${esc(i.sku)}${up && up.line !== n.sku ? `. The order's camera and lens choose this part for "${esc(nameOf(up.line))}"; the quantity and Remove apply to that line` : ''}</p>`
