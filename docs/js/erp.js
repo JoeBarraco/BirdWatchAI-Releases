@@ -156,14 +156,14 @@
         const rows = (list, level, up) => list.flatMap((n, x) => {
             const path = up + (n.up?.line || x), c = b.each(n), link = n.sku && !['kit', 'choice'].includes(n.type) && n.stocked, holds = ['kit', 'assembly', 'printed'].includes(n.type);
             tree.nodes[path] = n;
-            const have = n.digital || n.type === 'choice' || n.unmapped ? null : n.type === 'kit' ? b.sets(n) : n.stocked ? b.avail(n.sku) : null;
+            const have = n.digital || n.unmapped ? null : n.type === 'choice' ? b.anyOf(n) : n.type === 'kit' ? b.sets(n) : n.stocked ? b.avail(n.sku) : null;
             return [`<tr data-path="${path}" data-level="${level}"${n.children.length ? ' data-full' : ''}><td ${pad(level)}><div class="er-node">${n.children.length ? `<button type="button" class="er-twist" data-act="twist" data-path="${path}" aria-label="What is in ${esc(n.name)}"></button>` : '<span class="er-twist"></span>'}<div>${link ? `<a href="#item/${enc(n.sku)}">${esc(n.name)}</a>` : esc(n.name)}${n.type === 'choice' ? `<div class="er-small er-muted">Depends on the order: ${n.options.map(esc).join(', or ')}</div>` : ''}${holds && !n.children.length ? `<button type="button" class="er-btn er-slim" data-act="add-node" data-path="${path}" aria-label="Add a bill of materials to ${esc(n.name)}">+ Add a bill of materials</button>` : ''}</div></div></td>
-                <td class="er-small er-hide-s">${n.digital ? 'Digital' : n.type === 'choice' ? 'Chosen per order' : TYPE[n.type] || ''}</td><td class="er-num">${qty(n.qty, n.uom)}</td>
+                <td class="er-small er-hide-s">${n.digital ? 'Digital' : n.type === 'choice' ? 'Choice' : TYPE[n.type] || ''}</td><td class="er-num">${qty(n.qty, n.uom)}</td>
                 <td class="er-num">${have != null ? `<span class="${have < n.qty ? 'er-low' : ''}">${qty(have, n.uom)}</span>` : n.sku && n.type !== 'choice' ? '<span class="er-small er-muted">Not counted</span>' : ''}</td>
                 <td class="er-num er-hide-s">${c == null ? '' : usd(c * n.qty) + (b.partial(n) ? '+' : '')}</td>
-                <td class="er-num">${n.sku ? `<button type="button" class="er-btn er-slim" data-act="edit-node" data-path="${path}" aria-label="Edit ${esc(n.name)}">Edit</button>` : ''}</td></tr>`,
+                <td class="er-num">${n.sku ? `<button type="button" class="er-btn er-slim" data-act="${n.type === 'choice' ? 'choice' : 'edit-node'}" data-path="${path}" aria-label="Edit ${esc(n.name)}">Edit</button>` : ''}</td></tr>`,
                 ...rows(n.children, level + 1, path + '.'),
-                ...(n.children.length ? [`<tr data-path="${path}.add" data-level="${level + 1}"><td ${pad(level + 1)} colspan="6"><button type="button" class="er-btn er-slim" data-act="add-node" data-path="${path}">+ Add a part to ${esc(n.name)}</button></td></tr>`] : [])];
+                ...(n.children.length ? [`<tr data-path="${path}.add" data-level="${level + 1}"><td ${pad(level + 1)} colspan="6"><button type="button" class="er-btn er-slim" data-act="add-node" data-path="${path}">+ Add a part to ${esc(n.name)}</button>${n.type === 'kit' ? ` <button type="button" class="er-btn er-slim" data-act="choice" data-path="${path}" data-new="1">+ Add a choice</button>` : ''}</td></tr>`] : [])];
         });
         setTimeout(paintTree);
         return `<div class="er-bar" style="margin-top:1.5rem"><h2>Bill of materials</h2><div class="er-row"><button type="button" class="er-btn er-slim" data-act="tree-less">Close a level</button><button type="button" class="er-btn er-slim" data-act="tree-more">Open a level</button></div></div><div class="er-tablewrap"><table class="er-bom"><thead><tr><th>Component</th><th class="er-hide-s">Type</th><th class="er-num">Qty for 1</th><th class="er-num">Available</th><th class="er-num er-hide-s">Cost</th><th></th></tr></thead><tbody>${rows(b.bom, 0, '').join('')}</tbody></table></div>`;
@@ -355,7 +355,7 @@
                 <p><strong>${b.made >= 999 ? '999 or more' : num(b.made)}</strong> can ship if you first make what you have the materials for.${b.made < 999 && b.block.length ? ` To ship more, you still need: ${b.block.map(esc).join('; ')}.` : ''}</p>
                 <p style="margin-top:0.5rem">${p.here ? 'Not in the shop' + (p.price == null ? '' : ` · planned price ${usd(p.price / 100)}`) : 'Price ' + usd(p.price / 100)} · avg cost <strong>${money(b.avg)}</strong> · last cost <strong>${money(b.last)}</strong>${b.last.on ? ` as of ${day(b.last.on)}` : ''}</p>
                 ${b.unknown.size ? `<p class="er-small er-muted">Cost not known yet, so not included: ${[...b.unknown].map(esc).join('; ')}.</p>` : ''}
-                ${b.waits.length ? `<p class="er-small er-muted">Not included until the order decides it: ${b.waits.map(esc).join('; ')}.</p>` : ''}</div>
+                ${b.waits.length ? `<p class="er-small er-muted">The order decides: ${b.waits.map(esc).join('; ')}. The cost uses the dearest option.</p>` : ''}</div>
                 ${bomTree(b, data, key)}
                 <p class="er-small er-muted" style="margin-top:0.6rem">Press the arrow to see what a line is made of. ${p.contains?.length ? 'The top lines come from the shop, so they are changed there. ' : ''}Changes apply to new orders and jobs; open ones keep the parts they started with. Available means on hand and not allocated to an order or job. Red means fewer than one product needs. A + after a cost means part of it is not known yet.</p>`;
         },
@@ -472,13 +472,14 @@
         const settle = list => list.map(n => {
             if (n.type !== 'choice') return { ...n, children: settle(n.children) };
             const fit = data.rules.filter(x => x.choice === n.sku && (!x.camera || cams.length !== 1 || x.camera === cams[0]) && (x.lens == null || x.lens === lens));
-            return fit.length === 1 ? node(fit[0].sku, n.qty, n.up) : { ...n, options: fit.map(x => info[x.sku].name), children: [] };
+            return fit.length === 1 ? node(fit[0].sku, n.qty, n.up) : { ...n, options: fit.map(x => info[x.sku].name), from: fit.map(x => x.sku), children: [] };
         });
         const bom = settle(tree), need = {}, leaves = picks(bom).filter(n => !n.digital);
         leaves.filter(n => n.stocked).forEach(n => { need[n.sku] = (need[n.sku] || 0) + n.qty; });
         const unmapped = bom.some(n => n.unmapped);
-        const now = unmapped || !Object.keys(need).length ? 0 : Math.min(...Object.entries(need).map(([k, q]) => Math.floor(avail(k) / q)));
-        const limits = Object.keys(need).filter(k => Math.floor(avail(k) / need[k]) === now).map(k => info[k].name);
+        const open_ = leaves.filter(n => n.type === 'choice'), anyOf = n => n.from.reduce((t, k) => t + avail(k), 0);
+        const now = unmapped || !leaves.some(n => n.stocked || n.type === 'choice') ? 0 : Math.min(...Object.entries(need).map(([k, q]) => Math.floor(avail(k) / q)), ...open_.map(n => Math.floor(anyOf(n) / n.qty)));
+        const limits = [...Object.keys(need).filter(k => Math.floor(avail(k) / need[k]) === now).map(k => info[k].name), ...open_.filter(n => Math.floor(anyOf(n) / n.qty) === now).map(n => n.name)];
         const block = new Set(), possible = n => {
             const left = {};
             const take = (sku, q) => {
@@ -490,7 +491,9 @@
                 return usual[sku].map(l => !info[l.sku].stocked || take(l.sku, q * Number(l.qty))).every(Boolean);
             };
             block.clear();
-            return Object.entries(need).map(([k, q]) => take(k, q * n)).every(Boolean);
+            // For a choice, use what is finished first, then whichever option can still be made.
+            const pick = c => { let q = c.qty * n; for (const k of c.from) { left[k] ??= avail(k); const use = Math.min(left[k], q); left[k] -= use; q -= use; } return q <= 1e-9 || c.from.some(k => { const keep = { ...left }, was = new Set(block); if (take(k, q)) return true; Object.keys(left).forEach(x => delete left[x]); Object.assign(left, keep); if (c.from.indexOf(k) < c.from.length - 1) { block.clear(); was.forEach(x => block.add(x)); } return false; }); };
+            return [...Object.entries(need).map(([k, q]) => take(k, q * n)), ...open_.map(pick)].every(Boolean);
         };
         let made = now; while (!unmapped && Number.isFinite(made) && made < 999 && possible(made + 1)) made++;
         const unknown = new Set();
@@ -500,13 +503,13 @@
             if (!usual[sku] || seen.includes(sku)) { unknown.add(info[sku].name); return 0; }
             return usual[sku].reduce((t, l) => t + Number(l.qty) * cost(l.sku, [...seen, sku]), 0);
         };
-        const total = leaves.reduce((t, n) => n.type === 'choice' || n.unmapped ? t : t + n.qty * cost(n.sku), 0);
+        const total = leaves.reduce((t, n) => n.unmapped ? t : t + n.qty * (n.type === 'choice' ? Math.max(0, ...n.from.map(k => cost(k))) : cost(n.sku)), 0);
         const partial = n => n.children.length ? info[n.sku].unit_cost == null && n.children.some(partial) : n.type === 'choice' || (!n.digital && info[n.sku]?.unit_cost == null);
         const each = n => n.digital || n.unmapped || n.type === 'choice' || (info[n.sku].unit_cost == null && !usual[n.sku]) ? null : cost(n.sku);
-        const book = costBook(data), total_ = last => book.sum(leaves.map(n => [n.qty, n.type === 'choice' || n.unmapped ? { v: 0, part: true, on: '' } : book.of(n.sku, last)]));
+        const book = costBook(data), total_ = last => book.sum(leaves.map(n => [n.qty, n.unmapped ? { v: 0, part: true, on: '' } : n.type === 'choice' ? n.from.map(k => book.of(k, last)).reduce((a, b) => b.v > a.v ? b : a, { v: 0, part: true, on: '' }) : book.of(n.sku, last)]));
         // How many of a kit its parts would make, so a closed row still shows a shortage inside it.
         const sets = n => { const q = {}; picks([n]).filter(x => x.stocked && x.type !== 'choice').forEach(x => { q[x.sku] = (q[x.sku] || 0) + x.qty; }); const l = Object.entries(q).map(([k, v]) => Math.floor(avail(k) * n.qty / v + 1e-9)); return l.length ? Math.min(...l) : null; };
-        return { sets, bom, leaves, now, made, limits, total, unknown, avg: total_(false), last: total_(true), block: [...block], waits: leaves.filter(n => n.type === 'choice').map(n => n.name), unmapped, avail, each, partial };
+        return { sets, anyOf, bom, leaves, now, made, limits, total, unknown, avg: total_(false), last: total_(true), block: [...block], waits: leaves.filter(n => n.type === 'choice').map(n => n.name), unmapped, avail, each, partial };
     }
     const productNo = p => p.sku || partNo(p.key);
     const sellable = data => {
@@ -557,16 +560,16 @@
     // The server checks all of this again (erp.parts_delete).
     function deletePlan(root, picked, data) {
         const info = Object.fromEntries(data.items.map(i => [i.sku, i])), stock = Object.fromEntries(items.map(i => [i.sku, i]));
-        const parents = sku => [...new Set(recipes.filter(x => x.lines.some(l => l.sku === sku)).map(x => x.sku))], inside = sku => [...new Set(recipes.filter(x => x.sku === sku).flatMap(x => x.lines.map(l => l.sku)))];
+        const parents = sku => [...new Set(recipes.filter(x => x.lines.some(l => l.sku === sku)).map(x => x.sku))], inside = sku => [...new Set(recipes.filter(x => x.sku === sku).flatMap(x => x.lines.map(l => l.sku)))], isPart = k => info[k]?.type !== 'choice';
         const stop = sku => {
             const i = stock[sku] || {}, own = Number(i.on_hand || 0) + Number(i.on_hold || 0) + Number(i.picked || 0), sold = data.shop.find(x => x.sku === sku);
-            return sold ? `It is sold in the shop as ${sold.name}.` : data.rules.some(x => x.sku === sku) || info[sku].type === 'choice' ? 'An order chooses this part by its camera and lens.'
+            return sold ? `It is sold in the shop as ${sold.name}.` : data.rules.some(x => x.sku === sku) ? `It is an option in "${info[data.rules.find(x => x.sku === sku).choice]?.name}". Take it out of that choice first.`
                 : own ? `There are ${qty(own, info[sku].uom)} in stock. Adjust the count to zero first.` : Number(i.reserved) ? 'An open order or job needs it.' : Number(i.being_built) ? 'An open job is making it.' : Number(i.on_order) ? 'It is on order. Receive it or close that purchase first.' : '';
         };
         let gone = new Set([root]), offer = [];
         // Offers depend on what is already chosen, so walk outwards until nothing changes.
         for (;;) {
-            const down = [...gone].flatMap(inside).filter(k => !gone.has(k) && parents(k).every(p => gone.has(p)));
+            const down = [...gone].flatMap(inside).filter(k => isPart(k) && !gone.has(k) && parents(k).every(p => gone.has(p)));
             const up = [...gone].flatMap(parents).filter(k => !gone.has(k) && inside(k).every(c => gone.has(c)));
             const fresh = [...new Set([...down.map(k => 'd' + k), ...up.map(k => 'u' + k)])].map(x => ({ sku: x.slice(1), up: x[0] === 'u' })).filter(x => !offer.some(o => o.sku === x.sku));
             if (!fresh.length) break;
@@ -588,6 +591,8 @@
         const go = dialog.querySelector('[type=submit]'); go.disabled = !!(p.stop || p.stuck); go.hidden = !!p.stop; go.textContent = p.gone.size > 1 ? `Delete ${p.gone.size} items` : 'Delete';
         return p;
     }
+    const optionRow = (x = {}) => { const o = (v, t, now) => `<option value="${v}"${v === now ? ' selected' : ''}>${t}</option>`, lens = x.lens === true ? 'yes' : x.lens === false ? 'no' : '';
+        return `<div class="er-row" style="margin-bottom:0.5rem"><input class="grow" name="sku" list="er-skus" placeholder="Part" aria-label="Option" value="${esc(x.sku || '')}" autocomplete="off"><select name="camera" aria-label="For which camera" style="width:auto">${o('', 'Any camera', x.camera || '')}${o('C113', 'Only C113', x.camera)}${o('C120', 'Only C120', x.camera)}</select><select name="lens" aria-label="With a lens?" style="width:auto">${o('', 'Lens or not', lens)}${o('yes', 'Only with lens', lens)}${o('no', 'Only without', lens)}</select></div>`; };
     const nameIn = (data, sku) => data.items.find(x => x.sku === sku)?.name || sku;
     const nameOf = sku => tree.data.items.find(x => x.sku === sku).name;
 
@@ -673,10 +678,10 @@
             async f => { await api('product_text', { key: d.key, description: val(f, 'text') }); return 'Description saved'; }),
         'edit-node': d => {
             const n = tree.nodes[d.path], i = tree.data.items.find(x => x.sku === n.sku), up = n.up, others = up ? recipes.filter(x => x.sku === up.sku && !x.is_default) : [];
-            openForm('Edit part', `<p class="er-small er-muted" style="margin-bottom:0.75rem">${esc(i.sku)}${up && up.line !== n.sku ? `. The order's camera and lens choose this part for "${esc(nameOf(up.line))}"; the quantity and Remove apply to that line` : ''}</p>`
+            openForm('Edit part', `<p class="er-small er-muted" style="margin-bottom:0.75rem">${esc(i.sku)}${up && up.line !== n.sku ? `. The order's camera and lens choose this part for "${esc(nameOf(up.line))}"; the quantity applies to that line` : ''}</p>${up && up.line !== n.sku ? `<p style="margin-bottom:0.9rem"><button type="button" class="er-btn er-slim" data-act="choice" data-path="${d.path}">Edit the choice</button></p>` : ''}`
                 + (up ? field(`Quantity in one ${nameOf(up.sku)}${i.uom === 'g' ? ' (grams)' : ''}`, `<input type="number" name="qty" min="0.001" step="any" value="${up.qty}" required>`) : '')
                 + (others.length ? `<p class="er-small er-muted" style="margin-bottom:0.75rem">The quantity changes only the usual version. ${esc(others.map(x => x.name).join(', '))} is changed on the page for ${esc(nameOf(up.sku))}.</p>` : '')
-                + partFields(i, tree.data) + (up ? `<p style="margin-top:0.9rem"><button type="button" class="er-btn danger" data-act="remove-node" data-path="${d.path}">Remove from ${esc(nameOf(up.sku))}</button></p>` : '') + `<p style="margin-top:0.9rem"><button type="button" class="er-btn danger" data-act="delete-part" data-sku="${esc(n.sku)}">Delete this part</button></p>`, 'Save',
+                + partFields(i, tree.data) + (up && up.line === n.sku ? `<p style="margin-top:0.9rem"><button type="button" class="er-btn danger" data-act="remove-node" data-path="${d.path}">Remove from ${esc(nameOf(up.sku))}</button></p>` : '') + `<p style="margin-top:0.9rem"><button type="button" class="er-btn danger" data-act="delete-part" data-sku="${esc(n.sku)}">Delete this part</button></p>`, 'Save',
             async f => { await saveCounts(f, n.sku); await api('part_save', { sku: n.sku, item: readPart(f), ...(up && Number(val(f, 'qty')) !== up.qty ? { parent: up.sku, line: up.line, qty: Number(val(f, 'qty')) } : {}) }); return 'Saved'; });
         },
         'remove-node': d => { const n = tree.nodes[d.path]; dialog.close(); openForm(`Remove this part?`, `<p><strong>${esc(n.name)}</strong> will no longer be part of ${esc(nameOf(n.up.sku))}, in every product that uses it. The part itself stays in your inventory.</p>`, 'Remove',
@@ -704,6 +709,18 @@
         restore: async d => { await api('part_restore', { gone: d.sku }); toast('Restored'); await render(); },
         product: d => { const i = d.sku ? tree.data.items.find(x => x.sku === d.sku) : {}; openForm(d.sku ? 'Edit product' : 'New product', field('Name', `<input name="name" value="${esc(i.name || '')}" required>`) + (d.sku ? '' : noField('newsku', 'kit')) + field('Planned price ($, optional)', `<input type="number" name="price" min="0" step="0.01" value="${i.list_price ?? ''}">`) + (d.sku ? '' : field('Description (optional)', '<textarea name="text" rows="3" maxlength="1000"></textarea>')) + (d.sku ? '' : '<p class="er-small er-muted">This makes the product in FlightDeck. It does not put it in the shop.</p>'), d.sku ? 'Save' : 'Create product',
             async f => { const sku = d.sku || val(f, 'newsku').toUpperCase(); await api('product_save', { ...(d.sku ? { sku } : { new_sku: sku, description: val(f, 'text') }), name: val(f, 'name'), price: num0(f, 'price') }); if (!d.sku) location.hash = `product/${enc('sku:' + sku)}`; return d.sku ? 'Saved' : 'Product created. Now add its parts'; }); },
+        choice: d => {
+            const n = tree.nodes[d.path], fresh = !!d.new, parent = fresh ? n.sku : n.up.sku, sku = fresh ? null : n.up.line, rules = fresh ? [] : tree.data.rules.filter(x => x.choice === sku);
+            skuOptions(); $('er-skus').innerHTML = tree.data.items.filter(i => !['kit', 'choice', 'raw'].includes(i.type)).map(i => `<option value="${esc(i.sku)}">${esc(i.name)}</option>`).join('');
+            if (dialog.open) dialog.close();
+            openForm(fresh ? `Add a choice to ${n.name}` : 'Edit choice', field('What is being chosen? Like Cup color', `<input name="name" value="${fresh ? '' : esc(nameOf(sku))}" required>`) + field(`Quantity in one ${nameOf(parent)}`, `<input type="number" name="qty" min="0.001" step="any" value="${fresh ? 1 : n.up.qty}" required>`)
+                + `<p style="font-weight:500">Options</p><div id="er-opts">${(rules.length ? rules : [{}, {}]).map(optionRow).join('')}</div><button type="button" class="er-btn er-slim" data-act="add-option">Add another option</button>
+                <p class="er-small er-muted" style="margin-top:0.7rem">If only one option fits the camera and lens on an order, it is used. Otherwise the order says Needs a choice, and you pick. To take an option out, clear its box.</p>${fresh ? '' : `<p style="margin-top:0.9rem"><button type="button" class="er-btn danger" data-act="choice-drop" data-sku="${esc(sku)}" data-parent="${esc(parent)}">Remove this choice</button></p>`}`, fresh ? 'Add choice' : 'Save',
+                async f => { const options = [...f.querySelectorAll('#er-opts > div')].map(x => ({ sku: x.querySelector('[name=sku]').value.trim().toUpperCase(), camera: x.querySelector('[name=camera]').value || null, lens: { yes: true, no: false }[x.querySelector('[name=lens]').value] ?? null })).filter(x => x.sku);
+                    await api('choice_save', { ...(fresh ? {} : { sku }), parent, name: val(f, 'name'), qty: Number(val(f, 'qty')), options }); if (fresh) tree.open.add(d.path); return fresh ? 'Choice added' : 'Saved'; });
+        },
+        'add-option': () => { $('er-opts').insertAdjacentHTML('beforeend', optionRow()); $('er-opts').lastElementChild.querySelector('input').focus(); },
+        'choice-drop': d => { dialog.close(); openForm(`Remove ${nameOf(d.sku)}?`, '<p>New orders will not include any of its options. The parts stay in your inventory.</p>', 'Remove', async () => { await api('choice_remove', { sku: d.sku, parent: d.parent }); return 'Choice removed'; }); },
         project: d => { const x = projects.find(y => y.id === Number(d.id)) || {}; openForm(x.id ? 'Edit project' : 'New project', projectForm(x) + (x.id ? `<label class="er-check"><input type="checkbox" name="done"${x.active ? '' : ' checked'}> This project is finished</label><p><button type="button" class="er-btn danger" data-act="project-delete" data-id="${x.id}" data-name="${esc(x.name)}">Delete this project</button></p>` : ''), x.id ? 'Save' : 'Create project',
             async f => { const res = await api('project_save', { ...(x.id ? { id: x.id, active: !f.elements.done.checked } : {}), name: val(f, 'name'), notes: val(f, 'notes') }); location.hash = `project/${res.id}`; return x.id ? 'Saved' : 'Project created. Now add its parts'; }); },
         'project-delete': d => { dialog.close(); openForm(`Delete ${d.name}?`, '<p>The parts stay in your inventory. Only the project goes away.</p>', 'Delete', async () => { await api('project_remove', { id: Number(d.id) }); location.hash = 'projects'; return 'Project deleted'; }); },
