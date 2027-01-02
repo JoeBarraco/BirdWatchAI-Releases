@@ -1,0 +1,15 @@
+/* Security-code dialog (js/admin-code.js) on the community page. Colours come from community.css. */
+.ac-dialog { margin: auto; width: min(420px, calc(100vw - 1.5rem)); max-height: calc(100dvh - 2rem); overflow: auto; padding: 1.25rem; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-card); color: var(--color-gray-900); }
+.ac-dialog::backdrop { background: rgb(0 0 0 / 0.5); }
+.ac-dialog h3 { margin: 0 0 0.6rem; }
+.ac-dialog p { margin: 0 0 0.8rem; line-height: 1.4; }
+.ac-dialog label { display: block; font-weight: 600; }
+.ac-dialog input { display: block; width: 100%; box-sizing: border-box; margin: 0.3rem 0 0.8rem; min-height: 44px; padding: 0.4rem 0.6rem; font: inherit; font-size: 1.25rem; letter-spacing: 0.15em; border: 1px solid var(--border-input, var(--color-gray-500)); border-radius: 8px; background: var(--bg-input, var(--bg-card)); color: inherit; }
+.ac-dialog .ac-qr { display: block; width: 200px; height: 200px; margin: 0 0 0.8rem; padding: 8px; background: #fff; border-radius: 8px; }
+.ac-dialog .ac-key { font-size: 0.85rem; color: var(--color-gray-500); overflow-wrap: anywhere; }
+.ac-dialog .ac-err { color: #b03226; font-weight: 600; }
+[data-theme="dark"] .ac-dialog .ac-err { color: #ef9a9a; }
+.ac-row { display: flex; gap: 0.6rem; justify-content: flex-end; }
+.ac-btn { font: inherit; font-weight: 600; min-height: 44px; padding: 0.4rem 1rem; border: 1px solid var(--color-gray-500); border-radius: 8px; background: none; color: inherit; cursor: pointer; }
+.ac-btn.main { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+.ac-btn:disabled { opacity: 0.5; }

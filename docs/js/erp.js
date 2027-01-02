@@ -9,9 +9,6 @@
 (function () {
     'use strict';
 
-    const SUPABASE_URL = 'https://lsamggztfizmkyljdgwq.supabase.co';
-    const ANON_KEY     = 'sb_publishable_-80LQjkx2s82XnURj2DfQQ_d7ARz3js';
-
     const $ = id => document.getElementById(id);
     const main = $('er-main'), dialog = $('er-dialog');
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c =>
@@ -24,29 +21,9 @@
     const empty = text => `<p class="er-empty">${text}</p>`;
     const enc = encodeURIComponent;
 
-    // ── Sign-in and calls ──────────────────────────────────
-    const store = k => { try { return localStorage.getItem(k); } catch { return null; } };
-    class SignedOut extends Error {}
+    // ── Sign-in and calls (session and codes: admin-code.js) ─
+    const { SUPABASE_URL, ANON_KEY, SignedOut, store, refreshSession, verified, newFactor, removeFactor, useCode, qrHtml, codeOf, CODE } = window.AdminCode;
     class CodeNeeded extends Error {}
-
-    async function refreshSession(stale) {
-        const run = async () => {
-            // Another tab may have refreshed already; refresh tokens work once.
-            if (store('bwai-auth-token') && store('bwai-auth-token') !== stale) return true;
-            const r = store('bwai-auth-refresh');
-            if (!r) return false;
-            const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
-                method: 'POST', headers: { apikey: ANON_KEY, 'Content-Type': 'application/json' },
-                body: JSON.stringify({ refresh_token: r }),
-            });
-            const d = await res.json().catch(() => null);
-            if (!res.ok || !d?.access_token) return false;
-            localStorage.setItem('bwai-auth-token', d.access_token);
-            localStorage.setItem('bwai-auth-refresh', d.refresh_token);
-            return true;
-        };
-        return navigator.locks ? navigator.locks.request('bwai-auth-refresh', run) : run();
-    }
 
     async function api(action, args = {}, retried = false) {
         const token = store('bwai-auth-token');
@@ -72,55 +49,9 @@
         return body;
     }
 
-    // ── Authenticator codes (Supabase Auth, second step) ───
-    async function auth(method, path, data, retried = false) {
-        const token = store('bwai-auth-token');
-        if (!token) throw new SignedOut();
-        let res;
-        try {
-            res = await fetch(`${SUPABASE_URL}/auth/v1/${path}`, {
-                method, headers: { apikey: ANON_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-                ...(data ? { body: JSON.stringify(data) } : {}),
-            });
-        } catch { throw new Error('No connection. Try again.'); }
-        if (!res.url) throw new Error('No connection. Try again.');
-        const body = await res.json().catch(() => null);
-        if (res.status === 401 || body?.error_code === 'bad_jwt' || body?.error_code === 'session_not_found') {
-            if (!retried && await refreshSession(token)) return auth(method, path, data, true);
-            throw new SignedOut();
-        }
-        if (!res.ok) throw new Error(body?.error_code === 'mfa_verification_failed' ? 'That code is not right. Wait for the next one and try again.' : body?.msg || body?.message || `Something went wrong (${res.status})`);
-        return body;
-    }
-    const factors = async () => ((await auth('GET', 'user')).factors || []).filter(f => f.factor_type === 'totp');
-    async function useCode(ids, code) {
-        // Any of the person's devices may have made the code, so try each.
-        let last;
-        for (const id of ids) {
-            try {
-                const ch = await auth('POST', `factors/${id}/challenge`, {});
-                const d = await auth('POST', `factors/${id}/verify`, { challenge_id: ch.id, code });
-                localStorage.setItem('bwai-auth-token', d.access_token);
-                localStorage.setItem('bwai-auth-refresh', d.refresh_token);
-                return;
-            } catch (x) { if (x instanceof SignedOut) throw x; last = x; }
-        }
-        throw last;
-    }
-    async function newFactor() {
-        const all = await factors();
-        for (const f of all.filter(f => f.status !== 'verified')) await auth('DELETE', `factors/${f.id}`);   // half-finished set-ups
-        return auth('POST', 'factors', { factor_type: 'totp', issuer: 'BirdWatchAI', friendly_name: `Device ${new Date().toISOString().slice(0, 16).replace('T', ' ')}` });
-    }
-    const CODE = '<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required>';
-    const qrHtml = f => `<p>Scan this with an authenticator app, such as Google Authenticator or 1Password.</p>
-        <img class="er-qr" alt="QR code for your authenticator app" src="${f.totp.qr_code.startsWith('data:') ? esc(f.totp.qr_code) : 'data:image/svg+xml,' + enc(f.totp.qr_code)}">
-        <p class="er-small er-muted" style="margin-bottom:0.8rem;overflow-wrap:anywhere">Cannot scan it? Type this key into the app: <strong>${esc(f.totp.secret)}</strong></p>`;
-    const codeOf = f => f.elements.code.value.replace(/\D/g, '');
-
     async function askCode() {
         $('er-nav').hidden = true;
-        const ready = (await factors()).filter(f => f.status === 'verified').map(f => f.id);
+        const ready = (await verified()).map(f => f.id);
         const made = ready.length ? null : await newFactor();
         main.innerHTML = `<form class="er-card" style="max-width:460px"><h2>${made ? 'Set up your security code' : 'Enter your security code'}</h2>
             ${made ? '<p style="margin-bottom:0.6rem">Admins need a code from their phone as well as their sign-in.</p>' + qrHtml(made) : '<p style="margin-bottom:0.8rem">Open your authenticator app and type the 6-digit code for BirdWatchAI.</p>'}
@@ -323,8 +254,7 @@
         },
 
         async setup() {
-            const [staff, mine] = await Promise.all([api('staff'), factors()]);
-            const devices = mine.filter(f => f.status === 'verified');
+            const [staff, devices] = await Promise.all([api('staff'), verified()]);
             return `<div class="er-bar"><h2>Bins</h2><div class="er-row"><button type="button" class="er-btn" data-act="new-bin">Add a bin</button><button type="button" class="er-btn" data-act="new-rack">Add a rack</button></div></div>
                 <div class="er-tablewrap"><table><thead><tr><th>Bin</th><th class="er-num">Kinds of part</th><th>Note</th></tr></thead><tbody>${bins.map(b => `<tr><td>${esc(binName(b.code))}</td><td class="er-num">${b.items || ''}</td><td class="er-small">${esc(/^Your current/.test(b.notes || '') ? '' : b.notes)}</td></tr>`).join('')}</tbody></table></div>
                 <div class="er-bar" style="margin-top:1.5rem"><h2>People</h2><button type="button" class="er-btn" data-act="new-staff">Add a person</button></div>
@@ -398,7 +328,7 @@
         'new-staff': () => openForm('Add a person', field('Their email', '<input type="email" name="email" required>') + field('Access', '<select name="role"><option value="picker">Picks only</option><option value="admin">Full access</option></select>'), 'Add',
             async f => { await api('staff_set', { email: val(f, 'email'), role: val(f, 'role') }); return 'Added. They can sign in on the community page with that email.'; }),
         'new-device': async () => { const made = await newFactor(); openForm('Add a device', qrHtml(made) + field('6-digit code from the new device', CODE), 'Add device', async f => { await useCode([made.id], codeOf(f)); return 'Device added'; }); },
-        'drop-device': d => openForm('Remove this device?', `<p>The device added ${esc(d.when)} will stop making codes that work here.</p>`, 'Remove', async () => { await auth('DELETE', `factors/${d.id}`); return 'Device removed'; }),
+        'drop-device': d => openForm('Remove this device?', `<p>The device added ${esc(d.when)} will stop making codes that work here.</p>`, 'Remove', async () => { await removeFactor(d.id); return 'Device removed'; }),
         'toggle-staff': async d => { await api('staff_set', { email: d.email, role: d.role, active: !!d.active }); await render(); },
     };
 

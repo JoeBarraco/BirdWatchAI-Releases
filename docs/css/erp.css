@@ -93,7 +93,8 @@ dialog { margin: auto; width: min(560px, calc(100vw - 1.5rem)); max-height: calc
 dialog::backdrop { background: rgb(0 0 0 / 0.45); }
 dialog h2 { margin-bottom: 0.9rem; }
 .er-err { color: var(--bad); font-weight: 500; margin: 0.5rem 0; }
-.er-qr { display: block; width: 200px; height: 200px; margin: 0.8rem 0; padding: 8px; background: #fff; border-radius: 8px; }
+.ac-key { font-size: 0.875rem; color: var(--color-gray-500); margin-bottom: 0.8rem; overflow-wrap: anywhere; }
+.ac-qr { display: block; width: 200px; height: 200px; margin: 0.8rem 0; padding: 8px; background: #fff; border-radius: 8px; }
 .er-foot { display: flex; gap: 0.6rem; justify-content: flex-end; margin-top: 1rem; }
 #er-toast { position: fixed; left: 50%; bottom: 1.25rem; transform: translate(-50%, 200%); background: var(--color-gray-900); color: var(--bg-page); padding: 0.6rem 1.1rem; border-radius: 8px; visibility: hidden; transition: transform 0.2s; max-width: calc(100vw - 2rem); z-index: 5; }
 #er-toast.show { transform: translate(-50%, 0); visibility: visible; }

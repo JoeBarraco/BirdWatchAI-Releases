@@ -615,6 +615,9 @@ function handleModSessionError(err) {
 //                     asks the server once, not on every page load
 //   bwai-mod-mode     'off' when the moderator chose "Exit moderator mode";
 //                     stops it switching itself back on at the next load
+//
+// Admins also need an authenticator code every 12 hours (js/admin-code.js). Without one the
+// server answers { code_needed: true } and no token.
 function authEmail() {
     return (currentUser && !isModAsCommunityUser && currentUser.email || '').toLowerCase();
 }
@@ -641,6 +644,17 @@ async function enterModFromAuth(opts = {}) {
         if (!res.ok) return false;
         const data = await res.json();
         localStorage.setItem('bwai-mod-checked', authEmail());
+        if (data && data.code_needed) {
+            // An admin whose authenticator code is missing or over 12 hours old. The server sends
+            // no token. Keep "Enter moderator mode" on show, and ask for the code unless this is
+            // the automatic try at page load (opts.prompt === false), which must not interrupt.
+            localStorage.setItem('bwai-mod-known', authEmail());
+            updateModUI();
+            if (opts.prompt === false || !await AdminCode.ask()) return false;
+            authAccessToken = localStorage.getItem('bwai-auth-token');
+            authRefreshToken = localStorage.getItem('bwai-auth-refresh');
+            return enterModFromAuth({ ...opts, prompt: false });
+        }
         if (!data || !data.token) {
             localStorage.removeItem('bwai-mod-known');
             updateModUI();
@@ -674,7 +688,7 @@ async function maybeAutoEnterMod() {
     // that left the admin with no automatic entry and no button either.
     if (known && localStorage.getItem('bwai-mod-mode') === 'off') { updateModUI(); return; }
     const checked = localStorage.getItem('bwai-mod-checked') === em;
-    if (known || !checked) await enterModFromAuth({ quiet: known, render: false });
+    if (known || !checked) await enterModFromAuth({ quiet: known, render: false, prompt: false });
     updateModUI();
 }
 
@@ -695,9 +709,9 @@ async function copyTunnelToken() {
     if (!token || !isAdmin()) { showToast('Enter moderator mode as an admin first'); return; }
     try {
         await navigator.clipboard.writeText(token);
-        showToast('Tunnel sign-in token copied. It works for 8 hours; treat it like a password.');
+        showToast('Tunnel sign-in token copied. It works for up to 8 hours; treat it like a password.');
     } catch (e) {
-        window.prompt('Copy this Tunnel sign-in token (works for 8 hours; treat it like a password):', token);
+        window.prompt('Copy this Tunnel sign-in token (works for up to 8 hours; treat it like a password):', token);
     }
 }
 
