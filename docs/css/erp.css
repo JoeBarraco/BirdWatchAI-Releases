@@ -137,3 +137,9 @@ dialog fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 @media (max-width: 640px) { .er-show-s { display: block; } }
 .er-desc { max-width: 68ch; }
 @media (max-width: 640px) { td .er-desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } }
+.er-dense th, .er-dense td { padding: 0.35rem 0.6rem; vertical-align: middle; }
+.er-pickbox { width: 1.25rem; min-height: 1.25rem; margin: 0.25rem; display: block; }
+.er-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.er-show-only { display: none; }
+@media (max-width: 640px) { .er-show-only { display: table-cell; } }
+@media (max-width: 640px) { .er-dense td.er-num .er-btn { display: block; width: 100%; margin: 0.2rem 0; } .er-dense th, .er-dense td { padding: 0.35rem 0.4rem; } }
