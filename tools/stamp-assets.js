@@ -62,6 +62,7 @@ const checkOnly = process.argv.includes('--check');
 const HTML_FILES = [
     'docs/admin-activations.html',
     'docs/community.html',
+    'docs/erp.html',
     'docs/live.html',
     'docs/slideshow.html',
     'faq.html',
