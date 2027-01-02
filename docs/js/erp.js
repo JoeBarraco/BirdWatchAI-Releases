@@ -103,16 +103,16 @@
     }
     const lineRow = (cost, l = {}) => `<div class="er-row"><input class="grow" name="sku" list="er-skus" placeholder="Part" aria-label="Part" value="${esc(l.sku || '')}" autocomplete="off">
         <input class="qty" type="number" name="qty" min="0.01" step="any" placeholder="Qty" aria-label="Quantity" value="${l.qty ?? ''}">
-        ${cost ? '<input class="qty" type="number" name="cost" min="0" step="any" placeholder="Each $" aria-label="Cost each">' : ''}</div>`;
+        ${cost ? '<input class="qty" type="number" name="cost" min="0" step="any" placeholder="Each $" aria-label="Cost each"><input class="er-wide" type="url" name="url" placeholder="Product link (optional)" aria-label="Product link" autocomplete="off">' : ''}</div>`;
     const linesEditor = (cost, lines = []) => `<div class="er-lines" data-cost="${cost ? 1 : ''}"><p style="font-weight:500">Parts</p>${(lines.length ? lines : [{}]).map(l => lineRow(cost, l)).join('')}</div>
         <button type="button" class="er-btn" data-act="add-line">Add another part</button>`;
     function readLines(form) {
         return [...form.querySelectorAll('.er-lines .er-row')].map(r => {
             const g = n => r.querySelector(`[name=${n}]`)?.value.trim();
-            return { sku: g('sku')?.toUpperCase(), qty: g('qty'), cost: g('cost') };
+            return { sku: g('sku')?.toUpperCase(), qty: g('qty'), cost: g('cost'), url: g('url') };
         }).filter(l => l.sku).map(l => {
             if (!(Number(l.qty) > 0)) throw new Error(`Enter a quantity for ${l.sku}`);
-            return { sku: l.sku, qty: Number(l.qty), ...(l.cost ? { unit_cost: Number(l.cost) } : {}) };
+            return { sku: l.sku, qty: Number(l.qty), ...(l.cost ? { unit_cost: Number(l.cost) } : {}), ...(l.url ? { url: l.url } : {}) };
         });
     }
 
@@ -120,8 +120,22 @@
     const ORDER_STATE = { choose: ['Needs a choice', 'warn'], short: ['Short of parts', 'bad'], pick: ['Ready to pick', 'ok'], picking: ['Being picked', ''], ready: ['Ready to ship', 'ok'] };
     const JOB_STATE = { print: ['To print', ''], short: ['Short of parts', 'bad'], pick: ['Ready to pick', 'ok'], picking: ['Being picked', ''], ready: ['Ready to complete', 'ok'] };
     const stateTag = (map, s) => map[s] ? tag(...map[s]) : tag(s);
-    const ADMIN_NAV = [['today', 'Today'], ['orders', 'Orders'], ['pick', 'Pick'], ['products', 'Products'], ['stock', 'Inventory'], ['buying', 'Purchasing'], ['building', 'Jobs'], ['setup', 'Setup']];
+    const ADMIN_NAV = [['today', 'Today'], ['orders', 'Orders'], ['pick', 'Pick'], ['products', 'Products'], ['stock', 'Inventory'], ['buying', 'Purchasing'], ['building', 'Jobs'], ['projects', 'Projects'], ['reports', 'Reports'], ['setup', 'Setup']];
     const PICKER_NAV = [['pick', 'Pick'], ['find', 'Find a part']];
+
+    // ── Where to buy a part again ─
+    const AMAZON_NO = /\b\d{3}-\d{7}-\d{7}\b/;
+    function buyLink(s) {
+        const no = AMAZON_NO.exec(s.last_ref || '')?.[0], url = /^https?:\/\//.test(s.url || '') ? s.url : s.supplier === 'Amazon' && no ? `https://www.amazon.com/your-orders/order-details?orderID=${no}` : '';
+        return url ? `<a class="er-buy" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${s.url ? 'Buy again' : 'Last order'} &#8599;</a>` : '';
+    }
+    const supplierName = s => esc(s.supplier) + (s.seller && s.seller !== s.supplier ? `<span class="er-muted">, ${esc(s.seller)}</span>` : '');
+    const supplierForm = s => field('Supplier, like Amazon', `<input name="supplier" value="${esc(s.supplier || '')}" required>`) + field('Seller, if the supplier is a marketplace', `<input name="seller" value="${esc(s.seller || '')}">`)
+        + field('Product link', `<input type="url" name="url" value="${esc(s.url || '')}" placeholder="https://" autocomplete="off">`) + field('Supplier part number (Amazon links fill this in)', `<input name="ssku" value="${esc(s.supplier_sku || '')}" autocomplete="off">`)
+        + field('Pieces in a pack', `<input type="number" name="pack" min="0.001" step="any" value="${s.pack_qty ?? ''}">`) + field('Price of a pack ($)', `<input type="number" name="price" min="0" step="any" value="${s.pack_cost ?? ''}">`)
+        + field('Last order number', `<input name="ref" value="${esc(s.last_ref || '')}" autocomplete="off">`) + field('Last ordered', `<input type="date" name="on" value="${esc(s.last_ordered || '')}">`);
+    const readSupplier = f => ({ supplier: val(f, 'supplier'), seller: val(f, 'seller'), url: val(f, 'url'), supplier_sku: val(f, 'ssku'), pack_qty: num0(f, 'pack'), pack_cost: num0(f, 'price'), ref: val(f, 'ref'), on: val(f, 'on') });
+    let suppliers = [];
 
     // Open purchases, one row a part, soonest first. Today shows what is still to come (brief).
     function onOrder(open, brief = false) {
@@ -155,7 +169,91 @@
         return `<div class="er-bar" style="margin-top:1.5rem"><h2>Bill of materials</h2><div class="er-row"><button type="button" class="er-btn er-slim" data-act="tree-less">Close a level</button><button type="button" class="er-btn er-slim" data-act="tree-more">Open a level</button></div></div><div class="er-tablewrap"><table class="er-bom"><thead><tr><th>Component</th><th class="er-hide-s">Type</th><th class="er-num">Qty for 1</th><th class="er-num">Available</th><th class="er-num er-hide-s">Cost</th><th></th></tr></thead><tbody>${rows(b.bom, 0, '').join('')}</tbody></table></div>`;
     }
 
+    // ── Reports: each returns columns and rows, drawn once for the screen, paper and CSV ─
+    // A cell is text, a number, or { v: value for the file, t: what is shown }.
+    const $$ = n => n == null ? { v: '', t: '<span class="er-muted">Not known</span>' } : { v: Math.round(n * 10000) / 10000, t: usd(n) };
+    const q$ = (n, uom) => ({ v: Number(n), t: qty(n, uom) });
+    const isoDay = d => d.toLocaleDateString('en-CA');
+    const TYPE_NAME = { part: 'Purchased parts', printed: 'Printed parts', raw: 'Filament', assembly: 'Assemblies', packaging: 'Packaging' };
+    const REPORTS = {
+        value: ['Inventory value', 'What you own and what it is worth, by kind of part.', async () => {
+            const book = costBook(await api('products')), rows = [], sums = [];
+            for (const [type, name] of Object.entries(TYPE_NAME)) {
+                const list = items.filter(i => i.type === type).map(i => ({ i, n: Number(i.on_hand) + Number(i.on_hold) + Number(i.picked), c: book.of(i.sku) })).filter(x => x.n > 0).sort((a, b) => b.n * b.c.v - a.n * a.c.v);
+                if (!list.length) continue;
+                const sum = list.reduce((t, x) => t + x.n * x.c.v, 0); sums.push(sum);
+                rows.push(...list.map(({ i, n, c }) => [name, i.sku, i.name, q$(n, i.uom), $$(c.v || null), $$(c.v ? n * c.v : null)]), { sum: [`${name}, total`, '', '', '', '', $$(sum)] });
+            }
+            return { cols: ['Kind', 'BW part #', 'Name', '#On hand', '#Avg cost', '#Value'], rows, foot: ['Everything', '', '', '', '', $$(sums.reduce((a, b) => a + b, 0))], note: 'Includes stock on hold and picked. Parts with no cost count as zero.' };
+        }],
+        count: ['Count sheet', 'What should be in each bin, with a blank column to write in. Print it and walk the shelves.', async () => {
+            const list = await api('bins');
+            return { cols: ['Bin', 'BW part #', 'Name', '#Should be', '#Counted'], rows: list.filter(b => Number(b.qty)).map(b => [binName(b.bin), b.sku, b.name, q$(b.qty, b.uom), '']), note: 'Enter differences with Adjust Count on the part.' };
+        }],
+        margin: ['Product margins', 'Price against what the parts cost today.', async () => {
+            const data = await api('products');
+            return { cols: ['BW part #', 'Product', '#Price', '#Parts, avg cost', '#Left', '#Left %', 'Cost complete?'], rows: sellable(data).filter(p => p.price != null).map(p => { const c = bomOf(p.key, data).avg, pr = p.price / 100; return [productNo(p), p.name, $$(pr), $$(c.v), $$(pr - c.v), { v: Math.round((1 - c.v / pr) * 1000) / 10, t: `${Math.round((1 - c.v / pr) * 100)}%` }, c.part ? 'No, some parts have no cost' : 'Yes']; }), note: 'Parts only. Your time, packing, postage, card fees and tax are not included, so the real margin is lower.' };
+        }],
+        sales: ['Sales by month', 'Orders and what came in.', async () => {
+            const by = {}; for (const o of (await api('orders')).filter(o => o.status !== 'cancelled')) { const m = by[isoDay(new Date(o.ordered_at)).slice(0, 7)] ??= { n: 0, free: 0, paid: 0, parts: 0, post: 0, gaps: 0 }; m.n++; if (!o.total_cents) m.free++; m.paid += o.total_cents / 100; m.parts += Number(o.parts_cost || 0); m.post += (o.postage_cents || 0) / 100; if (o.parts_cost == null) m.gaps++; }
+            const row = (k, m) => [k, m.n, m.free, $$(m.paid), m.gaps === m.n ? $$(null) : $$(m.parts), m.gaps === m.n ? $$(null) : $$(m.post), m.gaps], keys = Object.keys(by).sort().reverse(), all = keys.reduce((t, k) => { for (const f in t) t[f] += by[k][f]; return t; }, { n: 0, free: 0, paid: 0, parts: 0, post: 0, gaps: 0 });
+            return { cols: ['Month', '#Orders', '#Paid nothing', '#Customers paid', '#Parts cost', '#Postage', '#Cost not recorded'], rows: keys.map(k => row(k, by[k])), foot: keys.length ? row('All', all) : null, note: 'Customers paid includes shipping and tax. Parts cost and postage are recorded when an order is shipped from FlightDeck, so earlier orders show under Cost not recorded.' };
+        }],
+        spend: ['Purchases by supplier', 'What you have on order and what has arrived, before tax and shipping.', async () => {
+            const by = {}; for (const p of (await api('purchases')).filter(p => p.status !== 'cancelled')) { const m = by[p.vendor] ??= { n: 0, got: 0, due: 0 }; m.n++; for (const l of p.lines) { m.got += Number(l.received) * Number(l.unit_cost || 0); if (p.status === 'open') m.due += Math.max(0, l.qty - l.received) * Number(l.unit_cost || 0); } }
+            const list = Object.entries(by).sort((a, b) => b[1].got + b[1].due - a[1].got - a[1].due), t = list.reduce((x, [, m]) => ({ n: x.n + m.n, got: x.got + m.got, due: x.due + m.due }), { n: 0, got: 0, due: 0 });
+            return { cols: ['Supplier', '#Purchases', '#Received', '#Still to come', '#Total'], rows: list.map(([k, m]) => [k, m.n, $$(m.got), $$(m.due), $$(m.got + m.due)]), foot: list.length ? ['All', t.n, $$(t.got), $$(t.due), $$(t.got + t.due)] : null, note: 'Only purchases recorded in FlightDeck. Stock you already had on January 2, 2027 came in as a starting count.' };
+        }],
+        moves: ['Stock movements', 'Every change to stock: what, when, where and who.', async (since, until) => {
+            const now = new Date(), ok = d => /^\d{4}-\d\d-\d\d$/.test(d || ''); since = ok(since) ? since : isoDay(new Date(now.getTime() - 30 * 864e5)); until = ok(until) ? until : isoDay(now);
+            const WHAT = { opening: 'Starting count', receive: 'Received', adjust: 'Count adjusted', move: 'Moved', pick: 'Picked', unpick: 'Put back', consume: 'Issued to a job', build: 'Completed by a job', ship: 'Shipped', return: 'Returned' }, list = await api('movements', { since, until });
+            return { top: `<div class="er-row er-noprint" style="margin-bottom:0.75rem"><label>From <input type="date" data-since value="${since}" style="width:auto"></label><label>To <input type="date" data-until value="${until}" style="width:auto"></label></div>`, cols: ['When', 'What', 'BW part #', 'Name', 'Bin', '#Change', 'For', 'By'],
+                rows: list.map(t => [{ v: t.at, t: new Date(t.at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) }, WHAT[t.type] || t.type, t.sku, t.name, { STAGE: 'Staging', WIP: 'In process' }[t.bin] || binName(t.bin), { v: Number(t.qty), t: (t.qty > 0 ? '+' : '') + qty(t.qty, t.uom) }, t.ref || '', t.by_email || '']), note: list.length === 5000 ? 'Showing the newest 5,000. Choose a shorter period to see the rest.' : '' };
+        }],
+    };
+    let shown = null;
+    const cellText = c => c && typeof c === 'object' ? c.t : esc(c ?? ''), cellFile = c => c && typeof c === 'object' ? c.v : c ?? '';
+    function saveCsv() {
+        // Text that a spreadsheet would run as a formula is made plain text.
+        const one = c => { let v = cellFile(c); if (typeof v === 'string' && /^[=+\-@\t\r]/.test(v)) v = "'" + v; v = String(v); return /[",\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; };
+        const lines = [shown.cols.map(c => c.replace(/^#/, '')), ...shown.rows.filter(r => !r.sum), ...(shown.foot ? [shown.foot] : [])].map(r => r.map(one).join(','));
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv' })); a.download = `FlightDeck ${shown.name} ${isoDay(new Date())}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    }
+
+    const projectForm = x => field('Name, like Squirrel Sweep', `<input name="name" maxlength="80" value="${esc(x.name || '')}" required>`) + field('Notes (optional)', `<textarea name="notes" rows="3">${esc(x.notes || '')}</textarea>`);
+    let projects = [];
+
     const screens = {
+        async projects() {
+            projects = await api('projects'); const book = costBook(await api('products')), by = Object.fromEntries(items.map(i => [i.sku, i]));
+            return `<div class="er-bar"><h2>Projects</h2><button type="button" class="er-btn main" data-act="project">New project</button></div>
+                ${projects.length ? `<div class="er-tablewrap"><table><thead><tr><th>Project</th><th class="er-num">Parts</th><th class="er-num">Value on hand</th><th></th></tr></thead><tbody>${projects.map(x => `<tr><td><a href="#project/${x.id}">${esc(x.name)}</a>${x.notes ? `<div class="er-small er-muted er-desc">${esc(x.notes)}</div>` : ''}</td><td class="er-num">${x.skus.length}</td><td class="er-num">${usd(x.skus.reduce((t, k) => t + Number(by[k]?.on_hand || 0) * book.of(k).v, 0))}</td><td class="er-num">${x.active ? '' : tag('Finished')}</td></tr>`).join('')}</tbody></table></div>` : empty('No projects yet. Make one to keep the parts for something you are developing together.')}`;
+        },
+
+        async project(id) {
+            const [list, data] = await Promise.all([api('projects'), api('products')]), x = (projects = list).find(y => y.id === Number(id));
+            if (!x) return empty('That project was not found.');
+            const book = costBook(data), by = Object.fromEntries(items.map(i => [i.sku, i])), info = Object.fromEntries(data.items.map(i => [i.sku, i])), rows = x.skus.map(k => ({ sku: k, name: info[k].name, uom: info[k].uom, type: info[k].type, c: book.of(k), ...(by[k] || {}) })).sort((a, b) => a.name.localeCompare(b.name)), worth = i => Number(i.on_hand || 0) * i.c.v;
+            return `<p><a href="#projects">&larr; All projects</a></p><div class="er-bar"><h2>${esc(x.name)}</h2><div class="er-row">${x.active ? '' : tag('Finished')}<button type="button" class="er-btn" data-act="project" data-id="${x.id}">Edit</button></div></div>${x.notes ? `<p class="er-desc" style="white-space:pre-line">${esc(x.notes)}</p>` : ''}
+                <div class="er-bar" style="margin-top:1.25rem"><h2>Parts</h2><button type="button" class="er-btn main" data-act="project-add" data-id="${x.id}">Add parts</button></div>
+                ${rows.length ? `<div class="er-tablewrap"><table class="er-dense"><thead><tr><th class="er-hide-m">BW part #</th><th>Name</th><th class="er-num">On hand</th><th class="er-num er-hide-s">On order</th><th class="er-num er-hide-s">Avg cost</th><th class="er-num er-hide-s">Value</th><th class="er-hide-s">Where</th><th></th></tr></thead><tbody>${rows.map(i => `<tr><td class="er-small er-hide-m er-sku">${esc(i.sku)}</td><td>${by[i.sku] ? `<a href="#item/${enc(i.sku)}">${esc(i.name)}</a>` : esc(i.name)}</td><td class="er-num">${by[i.sku] ? qty(i.on_hand, i.uom) : '<span class="er-small er-muted">Not counted</span>'}</td><td class="er-num er-hide-s">${Number(i.on_order) + Number(i.being_built) ? qty(Number(i.on_order) + Number(i.being_built), i.uom) : ''}</td><td class="er-num er-hide-s">${money(i.c)}</td><td class="er-num er-hide-s">${worth(i) ? usd(worth(i)) : ''}</td><td class="er-small er-hide-s">${esc(binsText(i.bins))}</td><td class="er-num"><button type="button" class="er-btn er-slim" data-act="project-drop" data-id="${x.id}" data-sku="${esc(i.sku)}" aria-label="Take ${esc(i.name)} out of this project">Remove</button></td></tr>`).join('')}</tbody><tfoot><tr><td class="er-hide-m"></td><td>${rows.length} parts</td><td></td><td class="er-hide-s"></td><td class="er-hide-s"></td><td class="er-num er-hide-s">${usd(rows.reduce((t, i) => t + worth(i), 0))}</td><td class="er-hide-s"></td><td></td></tr></tfoot></table></div>` : empty('No parts yet.')}
+                <p class="er-small er-muted" style="margin-top:0.6rem">A project keeps parts together so you can find them. It does not reserve them, and a part can be in more than one. To say how many of each go into one unit, make an assembly and add it here too.</p>`;
+        },
+
+        async reports() {
+            return `<h2>Reports</h2><ul class="er-list">${Object.entries(REPORTS).map(([k, [name, what]]) => `<li><a class="er-link" href="#report/${k}"><div class="er-title">${name}</div><div class="er-small er-muted">${what}</div></a></li>`).join('')}</ul>`;
+        },
+
+        async report(arg) {
+            const [key, ...rest] = arg.split('/'), rep = Object.hasOwn(REPORTS, key) && REPORTS[key];
+            if (!rep) return empty('That report was not found.');
+            const out = await rep[2](...rest); shown = { ...out, name: rep[0] };
+            const num_ = out.cols.map(c => c[0] === '#'), tr = (r, tag_ = 'td') => `<tr>${r.map((c, n) => `<${tag_}${num_[n] ? ' class="er-num"' : ''}>${cellText(c)}</${tag_}>`).join('')}</tr>`;
+            return `<p class="er-noprint"><a href="#reports">&larr; All reports</a></p><div class="er-bar"><div><h2>${rep[0]}</h2><p class="er-small er-muted">${day(isoDay(new Date()))}</p></div><div class="er-row er-noprint"><button type="button" class="er-btn er-slim" data-act="print">Print</button><button type="button" class="er-btn er-slim" data-act="csv">Download for Excel</button></div></div>${out.top || ''}
+                ${out.rows.length ? `<div class="er-tablewrap"><table class="er-dense er-report"><thead><tr>${out.cols.map((c, n) => `<th${num_[n] ? ' class="er-num"' : ''}>${esc(c.replace(/^#/, ''))}</th>`).join('')}</tr></thead><tbody>${out.rows.map(r => r.sum ? tr(r.sum).replace('<tr>', '<tr class="er-sum">') : tr(r)).join('')}</tbody>${out.foot ? `<tfoot>${tr(out.foot)}</tfoot>` : ''}</table></div>` : empty('Nothing to show yet.')}
+                ${out.note ? `<p class="er-small er-muted" style="margin-top:0.6rem">${out.note}</p>` : ''}`;
+        },
+
         async today() {
             const [states, jobs, plan, buys, problems, picks] = await Promise.all(
                 ['open_orders', 'open_jobs', 'plan', 'purchases', 'problems', 'picks'].map(a => api(a)));
@@ -264,39 +362,40 @@
 
         async stock(view) {
             const list = items.filter(i => i.type !== 'kit'), data = await api('products'), book = costBook(data), unused = unusedParts(data).sort((a, b) => a.name.localeCompare(b.name)), only = view === 'unused';
-            return `<div class="er-bar"><h2>Inventory</h2><button type="button" class="er-btn" data-act="new-item">New part</button></div>
+            return `<div class="er-bar"><h2>Inventory</h2><div class="er-row"><button type="button" class="er-btn" data-act="move-many">Move material</button><button type="button" class="er-btn" data-act="new-item">New part</button></div></div>
                 <input class="er-search" type="search" data-filter placeholder="Search parts or bins" aria-label="Search parts or bins">
                 <div class="er-seg"><a href="#stock"${only ? '' : ' aria-current="page"'}>All parts</a><a href="#stock/unused"${only ? ' aria-current="page"' : ''}>Not used in any product (${unused.filter(i => i.have).length})</a></div>
                 ${only ? unusedView(unused) : `<div class="er-tablewrap" style="margin-top:0.75rem"><table><thead><tr><th class="er-hide-m">BW part #</th><th>Name</th><th class="er-num">On hand</th><th class="er-num er-hide-s">Reorder point</th><th class="er-num er-hide-m">Allocated</th><th class="er-num er-hide-s">On order</th><th class="er-num er-hide-s">Avg cost</th><th class="er-num er-hide-s">Last cost</th><th>Where</th><th></th></tr></thead><tbody>
                 ${list.sort((a, b) => a.name.localeCompare(b.name)).map(i => `<tr data-text="${esc((i.name + ' ' + i.sku + ' ' + binsText(i.bins)).toLowerCase())}"><td class="er-small er-hide-m er-sku">${esc(i.sku)}</td><td><a href="#item/${enc(i.sku)}">${esc(i.name)}</a>${Number(i.available) < 0 ? ' ' + tag('Short', 'bad') : ''}${low(i) ? ' ' + tag(['printed', 'assembly'].includes(i.type) ? 'Make more' : 'Reorder', 'warn') : ''}${Number(i.reorder_point) ? `<div class="er-show-s er-small er-muted">Reorder point ${qty(i.reorder_point, i.uom)}</div>` : ''}</td>
-                    <td class="er-num">${qty(i.on_hand, i.uom)}</td><td class="er-num er-hide-s">${Number(i.reorder_point) ? qty(i.reorder_point, i.uom) : '<span class="er-small er-muted">Not set</span>'}</td><td class="er-num er-hide-m">${Number(i.reserved) ? qty(i.reserved, i.uom) : ''}</td><td class="er-num er-hide-s">${Number(i.on_order) + Number(i.being_built) ? qty(Number(i.on_order) + Number(i.being_built), i.uom) : ''}</td><td class="er-num er-hide-s">${money(book.of(i.sku))}</td><td class="er-num er-hide-s">${lastCell(book.of(i.sku, true))}</td><td class="er-small">${esc(binsText(i.bins).replace(/ \([^)]*\)$/, m => (i.bins || '').includes(',') ? m : ''))}</td><td class="er-num" data-sku="${esc(i.sku)}"><button type="button" class="er-btn er-slim" data-act="edit-item" aria-label="Edit ${esc(i.name)}">Edit</button></td></tr>`).join('')}</tbody></table></div><p class="er-small er-muted" style="margin-top:0.6rem">Reorder point is the least you want to have. When stock that is free, plus what is on order, falls below it, the part is marked here and listed on Today. Press Edit to set it.</p>`}`;
+                    <td class="er-num" data-sku="${esc(i.sku)}"><button type="button" class="er-numlink" data-act="count" title="Adjust count" aria-label="Adjust count of ${esc(i.name)}, now ${esc(num(i.on_hand))}">${qty(i.on_hand, i.uom)}</button></td><td class="er-num er-hide-s">${Number(i.reorder_point) ? qty(i.reorder_point, i.uom) : '<span class="er-small er-muted">Not set</span>'}</td><td class="er-num er-hide-m">${Number(i.reserved) ? qty(i.reserved, i.uom) : ''}</td><td class="er-num er-hide-s">${Number(i.on_order) + Number(i.being_built) ? qty(Number(i.on_order) + Number(i.being_built), i.uom) : ''}</td><td class="er-num er-hide-s">${money(book.of(i.sku))}</td><td class="er-num er-hide-s">${lastCell(book.of(i.sku, true))}</td><td class="er-small">${esc(binsText(i.bins).replace(/ \([^)]*\)$/, m => (i.bins || '').includes(',') ? m : ''))}</td><td class="er-num" data-sku="${esc(i.sku)}"><button type="button" class="er-btn er-slim" data-act="edit-item" aria-label="Edit ${esc(i.name)}">Edit</button></td></tr>`).join('')}</tbody></table></div><p class="er-small er-muted" style="margin-top:0.6rem">Reorder point is the least you want to have. When stock that is free, plus what is on order, falls below it, the part is marked here and listed on Today. Press Edit to set it.</p>`}`;
         },
 
         async item(sku) {
             const i = items.find(x => x.sku === sku);
             if (!i) return empty('That part was not found.');
-            const [log, data] = await Promise.all([api('ledger', { sku }), api('products')]), idle = unusedParts(data).find(x => x.sku === sku), known = data.items.find(x => x.sku === sku), label = known?.label;
+            const [log, data, sup] = await Promise.all([api('ledger', { sku }), api('products'), api('suppliers')]), from = (suppliers = sup).filter(x => x.sku === sku), inProjects = data.projects.filter(x => x.sku === sku), idle = unusedParts(data).find(x => x.sku === sku), known = data.items.find(x => x.sku === sku), label = known?.label;
             const mine = recipes.filter(r => r.sku === sku), can = ['assembly', 'printed'].includes(i.type);
             const used = recipes.filter(x => x.is_default).flatMap(x => x.lines.filter(l => l.sku === sku).map(l => ({ sku: x.sku, qty: l.qty, name: items.find(y => y.sku === x.sku)?.name || x.sku })));
             const WHAT = { opening: 'Starting count', receive: 'Received', adjust: 'Count adjusted', move: 'Moved', pick: 'Picked', unpick: 'Put back', consume: 'Issued to a job', build: 'Completed by a job', ship: 'Shipped', return: 'Returned' };
-            return `<p><a href="#stock">&larr; All inventory</a></p><h2>${esc(i.name)}</h2><p class="er-muted er-small">${esc(i.sku)}${i.unit_cost != null ? ` · average cost ${usd(i.unit_cost)} ${i.uom === 'g' ? 'a gram' : 'each'}` : ''}${known?.last_cost != null ? ` · last cost ${usd(known.last_cost)} (${day(known.last_cost_on)})` : ''} · reorder point ${qty(i.reorder_point, i.uom)}</p>${idle || label ? `<p>${idle ? tag('Not used in any product', label ? '' : 'warn') : ''} ${label ? tag(LABELS[label]) : ''}</p>` : ''}
+            return `<p><a href="#stock">&larr; All inventory</a></p><h2>${esc(i.name)}</h2><p class="er-muted er-small">${esc(i.sku)}${i.unit_cost != null ? ` · average cost ${usd(i.unit_cost)} ${i.uom === 'g' ? 'a gram' : 'each'}` : ''}${known?.last_cost != null ? ` · last cost ${usd(known.last_cost)} (${day(known.last_cost_on)})` : ''} · reorder point ${qty(i.reorder_point, i.uom)}</p>${idle || label || inProjects.length ? `<p>${inProjects.map(x => `<a href="#project/${x.id}">${tag(x.name + ' project', 'ok')}</a>`).join(' ')} ${idle && !inProjects.length ? tag('Not used in any product', label ? '' : 'warn') : ''} ${label ? tag(LABELS[label]) : ''}</p>` : ''}
                 <div class="er-card" data-sku="${esc(sku)}" style="margin-top:0.75rem"><p><strong>${qty(i.on_hand, i.uom)}</strong> on hand, ${qty(i.reserved, i.uom)} allocated, ${qty(i.on_order, i.uom)} on order${Number(i.on_hold) ? `, ${qty(i.on_hold, i.uom)} on hold` : ''}</p><p>${esc(binsText(i.bins)) || 'Not in any bin'}</p>
-                <div class="er-row" style="margin-top:0.75rem"><button type="button" class="er-btn main" data-act="count">Adjust Count</button><button type="button" class="er-btn" data-act="move">Move</button>${can && mine.length ? '<button type="button" class="er-btn" data-act="build" data-sku="' + esc(sku) + '">Create job</button>' : ''}<button type="button" class="er-btn" data-act="edit-item">Edit</button></div></div>
+                <div class="er-row" style="margin-top:0.75rem"><button type="button" class="er-btn main" data-act="count">Adjust Count</button><button type="button" class="er-btn" data-act="move">Move</button>${can && mine.length ? '<button type="button" class="er-btn" data-act="build" data-sku="' + esc(sku) + '">Create job</button>' : ''}<button type="button" class="er-btn" data-act="edit-item">Edit</button><button type="button" class="er-btn" data-act="to-project" data-sku="${esc(sku)}">Add to a project</button></div></div>
                 ${can ? bomTree(bomOf('sku:' + sku, data), data, 'sku:' + sku) + `<p class="er-small er-muted" style="margin-top:0.6rem">${mine.length ? 'Press the arrow to see what a part is made of.' : `Nothing in it yet, so a job cannot make it. Add its first part${i.type === 'assembly' ? ', which can be another assembly' : ''}.`}</p>` : ''}
                 ${can && mine.length > 1 ? `<h2>Other ways to make it</h2>${mine.filter(r => !r.is_default).map(r => `<div class="er-card" style="margin-bottom:0.6rem"><div class="er-bar"><h3>${esc(r.name)}</h3><button type="button" class="er-btn er-slim" data-act="edit-recipe" data-sku="${esc(sku)}" data-recipe="${esc(r.name)}">Edit</button></div>${r.lines.map(l => `<p>${qty(l.qty, l.uom)} × ${esc(l.name)}</p>`).join('')}</div>`).join('')}` : ''}
+                ${from.length || !can ? `<div class="er-bar" style="margin-top:1.5rem"><h2>Suppliers</h2><button type="button" class="er-btn er-slim" data-act="supplier" data-sku="${esc(sku)}">Add a supplier</button></div>${from.length ? `<div class="er-tablewrap"><table class="er-dense"><thead><tr><th>Supplier</th><th class="er-hide-s">Their part #</th><th class="er-num er-hide-s">Pack</th><th class="er-num">Price</th><th class="er-hide-s">Last ordered</th><th></th></tr></thead><tbody>${from.map(x => `<tr><td>${supplierName(x)}<div class="er-show-s er-small er-muted">${esc(x.supplier_sku || '')}</div></td><td class="er-small er-hide-s">${esc(x.supplier_sku || '')}</td><td class="er-num er-hide-s">${x.pack_qty ? qty(x.pack_qty, i.uom) : ''}</td><td class="er-num">${x.pack_cost == null ? '' : usd(x.pack_cost)}</td><td class="er-small er-hide-s">${day(x.last_ordered)}<div class="er-muted">${esc(x.last_ref || '')}</div></td><td class="er-num">${buyLink(x)} <button type="button" class="er-btn er-slim" data-act="supplier" data-sku="${esc(sku)}" data-id="${x.id}">Edit</button></td></tr>`).join('')}</tbody></table></div>` : empty('No supplier yet. One is added when you record a purchase.')}` : ''}
                 ${used.length ? `<h2>Where used</h2><ul class="er-list">${used.map(u => `<li><div class="er-row"><span class="grow">${items.find(x => x.sku === u.sku && x.type !== 'kit') ? `<a href="#item/${enc(u.sku)}">${esc(u.name)}</a>` : esc(u.name)}</span><span class="er-num">${qty(u.qty, i.uom)} each</span></div></li>`).join('')}</ul>` : ''}
                 <h2>History</h2>${log.length ? `<div class="er-tablewrap"><table><thead><tr><th>When</th><th>What</th><th>Bin</th><th class="er-num">Change</th></tr></thead><tbody>${log.map(t => `<tr><td class="er-small">${day(t.at)}</td><td>${WHAT[t.type] || esc(t.type)}${t.ref ? ' · ' + esc(t.ref) : ''}${t.by_email ? `<div class="er-small er-muted">${esc(t.by_email)}</div>` : ''}</td><td>${esc({ STAGE: 'Staging', WIP: 'In process' }[t.bin] || binName(t.bin))}</td><td class="er-num">${Number(t.qty) > 0 ? '+' : ''}${qty(t.qty, t.uom)}</td></tr>`).join('')}</tbody></table></div>` : empty('Nothing has happened to this part yet.')}`;
         },
 
         async buying() {
-            const [all, plan, data] = await Promise.all([api('purchases'), api('plan'), api('products')]);
+            const [all, plan, data, sup] = await Promise.all([api('purchases'), api('plan'), api('products'), api('suppliers')]); suppliers = sup;
             const open = all.filter(p => p.status === 'open'), past = all.filter(p => p.status !== 'open'), need = plan.filter(p => p.action === 'buy'), book = costBook(data);
-            const stock = Object.fromEntries(items.map(i => [i.sku, i])), from = sku => all.filter(p => p.lines.some(l => l.sku === sku)).sort((x, y) => y.id - x.id)[0]?.vendor || '';
+            const stock = Object.fromEntries(items.map(i => [i.sku, i])), from = sku => suppliers.find(x => x.sku === sku), buyAt = sku => { const x = from(sku); return x ? `${supplierName(x)}${x.supplier_sku ? `<div class="er-small er-muted">${esc(x.supplier_sku)}</div>` : ''}` : ''; }, again = sku => { const x = from(sku); return x ? buyLink(x) : ''; };
             const why = p => { const i = stock[p.sku], r = []; if (Number(i.reserved)) r.push('Orders and jobs'); if (Number(i.reorder_point)) r.push('Reorder point'); if (Number(p.demand) > Number(i.reserved) + Number(i.reorder_point)) r.push('To make other parts'); return r.join(', '); };
             const cost = p => { const c = book.of(p.sku, true); return c.part ? null : c.v; }, known = need.map(cost).filter(c => c != null).length, total = need.reduce((t, p) => t + (cost(p) ?? 0) * Number(p.short), 0);
             return `<div class="er-bar"><h2>To purchase</h2>${need.length ? '<button type="button" class="er-btn main" data-act="buy-picked">Record purchase of checked</button>' : ''}</div>
-                ${need.length ? `<div class="er-tablewrap"><table class="er-dense"><thead><tr><th><span class="er-sr">Choose</span></th><th class="er-hide-m">BW part #</th><th>Name</th><th class="er-num er-hide-s">On hand</th><th class="er-num er-hide-s">On order</th><th class="er-num er-hide-s">Required</th><th class="er-num">Buy</th><th class="er-num er-hide-s">Last cost</th><th class="er-num er-hide-s">Est. total</th><th class="er-hide-m">Last supplier</th><th class="er-hide-s">Needed for</th></tr></thead><tbody>
-                    ${need.map(p => { const c = cost(p); return `<tr><td><input type="checkbox" class="er-pickbox" value="${esc(p.sku)}" data-qty="${p.short}" aria-label="Choose ${esc(p.name)}"></td><td class="er-small er-hide-m er-sku">${esc(p.sku)}</td><td><a href="#item/${enc(p.sku)}">${esc(p.name)}</a><div class="er-show-s er-small er-muted">${esc(why(p))}</div></td><td class="er-num er-hide-s">${qty(p.have, p.uom)}</td><td class="er-num er-hide-s">${Number(p.incoming) ? qty(p.incoming, p.uom) : ''}</td><td class="er-num er-hide-s">${qty(p.demand, p.uom)}</td><td class="er-num">${qty(p.short, p.uom)}</td><td class="er-num er-hide-s">${c == null ? '<span class="er-muted">None</span>' : usd(c)}</td><td class="er-num er-hide-s">${c == null ? '' : usd(c * Number(p.short))}</td><td class="er-small er-hide-m">${esc(from(p.sku))}</td><td class="er-small er-hide-s">${esc(why(p))}</td></tr>`; }).join('')}</tbody></table></div>
+                ${need.length ? `<div class="er-tablewrap"><table class="er-dense"><thead><tr><th><span class="er-sr">Choose</span></th><th class="er-hide-m">BW part #</th><th>Name</th><th class="er-num er-hide-s">On hand</th><th class="er-num er-hide-s">On order</th><th class="er-num er-hide-s">Required</th><th class="er-num">Buy</th><th class="er-num er-hide-s">Last cost</th><th class="er-num er-hide-s">Est. total</th><th class="er-hide-m">Supplier</th><th class="er-hide-s">Needed for</th><th></th></tr></thead><tbody>
+                    ${need.map(p => { const c = cost(p); return `<tr><td><input type="checkbox" class="er-pickbox" value="${esc(p.sku)}" data-qty="${p.short}" aria-label="Choose ${esc(p.name)}"></td><td class="er-small er-hide-m er-sku">${esc(p.sku)}</td><td><a href="#item/${enc(p.sku)}">${esc(p.name)}</a><div class="er-show-s er-small er-muted">${esc(why(p))}</div></td><td class="er-num er-hide-s">${qty(p.have, p.uom)}</td><td class="er-num er-hide-s">${Number(p.incoming) ? qty(p.incoming, p.uom) : ''}</td><td class="er-num er-hide-s">${qty(p.demand, p.uom)}</td><td class="er-num">${qty(p.short, p.uom)}</td><td class="er-num er-hide-s">${c == null ? '<span class="er-muted">None</span>' : usd(c)}</td><td class="er-num er-hide-s">${c == null ? '' : usd(c * Number(p.short))}</td><td class="er-small er-hide-m">${buyAt(p.sku)}</td><td class="er-small er-hide-s">${esc(why(p))}</td><td class="er-num">${again(p.sku)}</td></tr>`; }).join('')}</tbody></table></div>
                     <p class="er-small er-muted" style="margin-top:0.6rem">Estimated total <strong>${usd(total)}</strong> before tax and shipping${known < need.length ? ', not counting parts with no cost yet' : ''}. Packs may hold more than you need.</p>` : empty('Nothing to purchase. Parts appear here when an order or job needs more than you have, or stock falls below its reorder point. Set reorder points on the Inventory page.')}
                 <div class="er-bar" style="margin-top:1.75rem"><h2>On order</h2><button type="button" class="er-btn" data-act="buy">New purchase</button></div>
                 ${onOrder(open)}
@@ -433,10 +532,25 @@
     const countField = on => `<label class="er-check"><input type="checkbox" name="stocked"${on ? ' checked' : ''}> Keep a count of this part</label>`;
     const num0 = (f, n) => val(f, n) === '' ? null : Number(val(f, n));
     // Everything about a part that can be changed by hand. A kit has only a name.
-    const partFields = (i, data) => field('Name', `<input name="name" value="${esc(i.name)}" required>`) + (['kit', 'choice'].includes(i.type) ? '' :
+    const partFields = (i, data) => field('Name', `<input name="name" value="${esc(i.name)}" required>`) + countFields(i) + (['kit', 'choice'].includes(i.type) ? '' :
         (i.type === 'raw' ? '' : field('Type', typeSelect(i.type, recipes.some(x => x.sku === i.sku) ? ['printed', 'assembly'] : ['part', 'printed', 'assembly', 'packaging']))) + costField(i)
         + field(`Reorder point: tell me when stock falls below this${i.uom === 'g' ? ' (grams)' : ''}`, `<input type="number" name="min" min="0" step="any" value="${Number(i.reorder_point)}">`) + labelField({ ...i, idle: !usedSkus(data).has(i.sku) }) + countField(i.stocked));
     const readPart = f => ({ name: val(f, 'name'), ...(f.elements.cost ? { unit_cost: num0(f, 'cost'), reorder_point: num0(f, 'min') || 0, label: val(f, 'label'), stocked: f.elements.stocked.checked, ...(f.elements.type ? { type: val(f, 'type') } : {}) } : {}) });
+    const binCounts = sku => [...(items.find(x => x.sku === sku)?.bins || '').matchAll(/([^,(]+) \(([\d.]+)\)/g)].map(m => ({ bin: m[1].trim(), n: Number(m[2]) }));
+    function countFields(i) {
+        if (!items.some(x => x.sku === i.sku && x.type !== 'kit')) return '';
+        const at = binCounts(i.sku), g = i.uom === 'g' ? ' (grams)' : '';
+        return at.length ? at.map(b => field(`On hand in ${binName(b.bin)}${g}`, `<input type="number" min="0" step="any" value="${b.n}" data-bin="${esc(b.bin)}" data-was="${b.n}" required>`)).join('')
+            : field(`On hand${g}`, '<input type="number" min="0" step="any" value="0" data-bin="" data-was="0" required>') + field('Which bin? Needed only if you have some', binSelect('newbin').replace(' required', ''));
+    }
+    // Counts go first: a part can stop being counted only once it is at zero.
+    async function saveCounts(f, sku) {
+        for (const x of f.querySelectorAll('[data-was]')) {
+            if (Number(x.value) === Number(x.dataset.was)) continue;
+            const location = x.dataset.bin || val(f, 'newbin'); if (!location) throw new Error('Choose the bin it is in');
+            await api('count', { sku, location, qty: Number(x.value) }); x.dataset.was = x.value;
+        }
+    }
     const nameOf = sku => tree.data.items.find(x => x.sku === sku).name;
 
     // ── Parts that no product and no bill of materials uses ─
@@ -448,15 +562,16 @@
     function unusedParts(data) {
         const inUse = usedSkus(data);
         const label = Object.fromEntries(data.items.map(i => [i.sku, i.label]));
-        return items.filter(i => i.type !== 'kit' && !inUse.has(i.sku)).map(i => ({ ...i, label: label[i.sku] || '', coming: Number(i.on_order) + Number(i.being_built), have: Number(i.on_hand) > 0 || Number(i.on_order) + Number(i.being_built) > 0 }));
+        return items.filter(i => i.type !== 'kit' && !inUse.has(i.sku)).map(i => ({ ...i, label: label[i.sku] || '', projects: data.projects.filter(x => x.sku === i.sku).map(x => x.name), coming: Number(i.on_order) + Number(i.being_built), have: Number(i.on_hand) > 0 || Number(i.on_order) + Number(i.being_built) > 0 }));
     }
     function unusedView(list) {
         const worth = l => l.reduce((t, i) => t + Number(i.on_hand) * Number(i.unit_cost || 0), 0);
         const group = (title, l, note = '') => !l.length ? '' : `<h2>${title}</h2>${note ? `<p class="er-small er-muted" style="margin-bottom:0.5rem">${note}</p>` : ''}<div class="er-tablewrap"><table><thead><tr><th>Part</th><th class="er-num">On hand</th><th class="er-num er-hide-s">Value</th><th></th></tr></thead><tbody>${l.map(i => `<tr data-text="${esc((i.name + ' ' + i.sku + ' ' + binsText(i.bins)).toLowerCase())}"><td><a href="#item/${enc(i.sku)}">${esc(i.name)}</a><div class="er-small er-muted">${[esc(binsText(i.bins)), i.coming ? qty(i.coming, i.uom) + ' on order' : ''].filter(Boolean).join(' · ')}</div></td><td class="er-num">${qty(i.on_hand, i.uom)}</td><td class="er-num er-hide-s">${!Number(i.on_hand) ? '' : i.unit_cost == null ? '<span class="er-small er-muted">No cost</span>' : usd(Number(i.on_hand) * Number(i.unit_cost))}</td><td class="er-num" data-sku="${esc(i.sku)}"><button type="button" class="er-btn er-slim" data-act="edit-item" aria-label="Edit ${esc(i.name)}">Edit</button> <button type="button" class="er-btn er-slim" data-act="label-item" data-sku="${esc(i.sku)}" data-label="${i.label}" aria-label="Label ${esc(i.name)}">Label</button></td></tr>`).join('')}</tbody></table></div>`;
-        const have = list.filter(i => i.have), none = have.filter(i => !i.label);
+        const have = list.filter(i => i.have), none = have.filter(i => !i.label && !i.projects.length), names = [...new Set(have.flatMap(i => i.projects))].sort();
         return `<p class="er-muted">No product and no bill of materials uses these. Value on hand: <strong>${usd(worth(have))}</strong>.</p>
             ${none.length ? group('No label: decide what to do', none, 'Use it, label it with the reason you keep it, or clear it out.') : '<h2>No label</h2>' + empty('Every unused part has a reason.')}
-            ${Object.entries(LABELS).map(([k, v]) => { const l = have.filter(i => i.label === k); return group(`${v} · ${usd(worth(l))}`, l); }).join('')}
+            ${names.map(n => { const l = have.filter(i => i.projects.includes(n)); return group(`${esc(n)} project · ${usd(worth(l))}`, l); }).join('')}
+            ${Object.entries(LABELS).map(([k, v]) => { const l = have.filter(i => i.label === k && !i.projects.length); return group(`${v} · ${usd(worth(l))}`, l); }).join('')}
             ${group('None on hand or on order', list.filter(i => !i.have))}`;
     }
     const canShip = b => b.unmapped ? tag('No bill of materials', 'bad') : tag(b.now ? `Can ship ${num(b.now)} now` : 'Cannot ship now', b.now ? 'ok' : 'warn');
@@ -512,7 +627,7 @@
         move: (d, el) => { const sku = el.closest('[data-sku]').dataset.sku, i = items.find(x => x.sku === sku); const first = /^([^(]+) \(([\d.]+)\)/.exec(i.bins || ''); openForm(`Move ${i.name}`, field('From', binSelect('from', first?.[1])) + field('To', binSelect('to')) + field('How many?', `<input type="number" name="qty" min="0.01" step="any" value="${first?.[2] || ''}" required>`), 'Move',
             async f => { await api('move', { sku, location: val(f, 'from'), to: val(f, 'to'), qty: Number(val(f, 'qty')) }); return 'Moved'; }); },
         'edit-item': async (d, el) => { const sku = el.closest('[data-sku]').dataset.sku, data = await api('products'), i = data.items.find(x => x.sku === sku); openForm('Edit part', partFields(i, data), 'Save',
-            async f => { await api('part_save', { sku, item: readPart(f) }); return 'Saved'; }); },
+            async f => { await saveCounts(f, sku); await api('part_save', { sku, item: readPart(f) }); return 'Saved'; }); },
         twist: d => { tree.open.has(d.path) ? tree.open.delete(d.path) : tree.open.add(d.path); paintTree(); },
         'tree-more': () => { const shut = [...main.querySelectorAll('.er-bom tr[data-full]:not([hidden])')].filter(t => !tree.open.has(t.dataset.path)), at = Math.min(...shut.map(t => +t.dataset.level)); shut.filter(t => +t.dataset.level === at).forEach(t => tree.open.add(t.dataset.path)); setTimeout(paintTree); },
         'tree-less': () => { const open = [...main.querySelectorAll('.er-bom tr[data-path]:not([hidden])')].filter(t => tree.open.has(t.dataset.path)), at = Math.max(...open.map(t => +t.dataset.level)); open.filter(t => +t.dataset.level === at).forEach(t => tree.open.delete(t.dataset.path)); setTimeout(paintTree); },
@@ -524,7 +639,7 @@
                 + (up ? field(`Quantity in one ${nameOf(up.sku)}${i.uom === 'g' ? ' (grams)' : ''}`, `<input type="number" name="qty" min="0.001" step="any" value="${up.qty}" required>`) : '')
                 + (others.length ? `<p class="er-small er-muted" style="margin-bottom:0.75rem">The quantity changes only the usual version. ${esc(others.map(x => x.name).join(', '))} is changed on the page for ${esc(nameOf(up.sku))}.</p>` : '')
                 + partFields(i, tree.data) + (up ? `<p style="margin-top:0.9rem"><button type="button" class="er-btn danger" data-act="remove-node" data-path="${d.path}">Remove from ${esc(nameOf(up.sku))}</button></p>` : ''), 'Save',
-            async f => { await api('part_save', { sku: n.sku, item: readPart(f), ...(up && Number(val(f, 'qty')) !== up.qty ? { parent: up.sku, line: up.line, qty: Number(val(f, 'qty')) } : {}) }); return 'Saved'; });
+            async f => { await saveCounts(f, n.sku); await api('part_save', { sku: n.sku, item: readPart(f), ...(up && Number(val(f, 'qty')) !== up.qty ? { parent: up.sku, line: up.line, qty: Number(val(f, 'qty')) } : {}) }); return 'Saved'; });
         },
         'remove-node': d => { const n = tree.nodes[d.path]; dialog.close(); openForm(`Remove this part?`, `<p><strong>${esc(n.name)}</strong> will no longer be part of ${esc(nameOf(n.up.sku))}, in every product that uses it. The part itself stays in your inventory.</p>`, 'Remove',
             async () => { await api('part_save', { sku: n.sku, parent: n.up.sku, line: n.up.line, remove: true }); return 'Removed'; }); },
@@ -539,6 +654,22 @@
                 await api('part_save', fresh ? { ...line, new: true, new_sku: val(f, 'newsku').toUpperCase(), item: { name: val(f, 'name'), type: val(f, 'type'), unit_cost: num0(f, 'cost'), reorder_point: num0(f, 'min') || 0, stocked: f.elements.stocked.checked } } : { ...line, sku: val(f, 'sku').toUpperCase() });
                 tree.open.add(d.path); return 'Part added'; });
         },
+        project: d => { const x = projects.find(y => y.id === Number(d.id)) || {}; openForm(x.id ? 'Edit project' : 'New project', projectForm(x) + (x.id ? `<label class="er-check"><input type="checkbox" name="done"${x.active ? '' : ' checked'}> This project is finished</label><p><button type="button" class="er-btn danger" data-act="project-delete" data-id="${x.id}" data-name="${esc(x.name)}">Delete this project</button></p>` : ''), x.id ? 'Save' : 'Create project',
+            async f => { const res = await api('project_save', { ...(x.id ? { id: x.id, active: !f.elements.done.checked } : {}), name: val(f, 'name'), notes: val(f, 'notes') }); location.hash = `project/${res.id}`; return x.id ? 'Saved' : 'Project created. Now add its parts'; }); },
+        'project-delete': d => { dialog.close(); openForm(`Delete ${d.name}?`, '<p>The parts stay in your inventory. Only the project goes away.</p>', 'Delete', async () => { await api('project_remove', { id: Number(d.id) }); location.hash = 'projects'; return 'Project deleted'; }); },
+        'project-drop': async d => { await api('project_parts', { id: Number(d.id), skus: [d.sku], remove: true }); toast('Taken out of the project'); await render(); },
+        'project-add': async d => { const x = projects.find(y => y.id === Number(d.id)), all = (await api('products')).items.filter(i => !['kit', 'choice'].includes(i.type) && !x.skus.includes(i.sku)).sort((a, b) => a.name.localeCompare(b.name));
+            openForm(`Add parts to ${x.name}`, `<input type="search" data-pickfilter placeholder="Search" aria-label="Search parts" style="margin-bottom:0.6rem"><div class="er-tablewrap er-picklist"><table class="er-dense"><tbody>${all.map(i => `<tr data-text="${esc((i.name + ' ' + i.sku).toLowerCase())}"><td><input type="checkbox" class="er-pickbox" value="${esc(i.sku)}" aria-label="Choose ${esc(i.name)}"></td><td>${esc(i.name)}<div class="er-small er-muted">${esc(i.sku)}</div></td></tr>`).join('')}</tbody></table></div>`, 'Add parts',
+                async f => { const skus = [...f.querySelectorAll('.er-pickbox:checked')].map(b => b.value); if (!skus.length) throw new Error('Check the parts to add'); await api('project_parts', { id: x.id, skus }); return skus.length === 1 ? '1 part added' : `${skus.length} parts added`; }); },
+        'to-project': async d => { projects = (await api('projects')).filter(x => !x.skus.includes(d.sku)); openForm('Add to a project', field('Project', `<select name="project" data-mode required><option value="">Choose a project</option>${projects.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}<option value="new">A new project</option></select>`) + `<fieldset data-for="new" hidden disabled>${field('Name, like Squirrel Sweep', '<input name="name" maxlength="80" required>')}</fieldset>`, 'Add',
+            async f => { let id = val(f, 'project'); if (id === 'new') id = (await api('project_save', { name: val(f, 'name') })).id; await api('project_parts', { id: Number(id), skus: [d.sku] }); return 'Added to the project'; }); },
+        supplier: d => { const x = suppliers.find(y => y.id === Number(d.id)) || {}; openForm(x.id ? 'Edit supplier' : 'Add a supplier', supplierForm(x) + (x.id ? `<p><button type="button" class="er-btn danger" data-act="supplier-drop" data-id="${x.id}" data-name="${esc(x.supplier)}">Remove this supplier</button></p>` : ''), 'Save',
+            async f => { await api('supplier_save', { ...(x.id ? { id: x.id } : {}), sku: d.sku, ...readSupplier(f) }); return 'Supplier saved'; }); },
+        'supplier-drop': d => { dialog.close(); openForm(`Remove ${d.name}?`, '<p>This forgets where the part was bought. Purchases and stock do not change.</p>', 'Remove', async () => { await api('supplier_remove', { id: Number(d.id) }); return 'Supplier removed'; }); },
+        'move-many': async () => { inBins = await api('bins'); openForm('Move material', field('From', binSelect('from')) + '<div id="er-moving"></div>' + field('To', binSelect('to')), 'Move',
+            async f => { const lines = [...f.querySelectorAll('#er-moving tbody tr')].filter(t => t.querySelector('[type=checkbox]')?.checked).map(t => ({ sku: t.dataset.sku, qty: Number(t.querySelector('[type=number]').value) }));
+                if (!lines.length) throw new Error('Check the parts to move'); await api('move_many', { from: val(f, 'from'), to: val(f, 'to'), lines }); return `${lines.length === 1 ? '1 part' : lines.length + ' parts'} moved`; }); },
+        csv: () => saveCsv(), print: () => window.print(),
         'auto-no': async (d, el) => { const f = el.closest('form'), box = f.querySelector('#er-no'); autoParts = (await api('products')).items; box.value = box.dataset.auto = autoNo(f.elements.type.value, autoParts); },
         'label-item': d => openForm('Why do you keep this part?', field(items.find(x => x.sku === d.sku).name, labelSelect(d.label)), 'Save', async f => { await api('item_save', { sku: d.sku, label: val(f, 'label') }); return 'Label saved'; }),
         'new-item': () => openForm('New part', field('Name', '<input name="name" required>') + field('Type', typeSelect('part', ['part', 'printed', 'assembly', 'packaging', 'raw'])) + noField('sku') + field('Cost each ($, optional)', '<input type="number" name="cost" min="0" step="any">') + field('Reorder point (optional)', '<input type="number" name="min" min="0" step="any" value="0">'), 'Add part',
@@ -568,14 +699,23 @@
         catch (x) { if (x instanceof SignedOut) signIn(); else if (x instanceof CodeNeeded) { role = ''; render(); } else toast(x.message); }
         finally { el.disabled = false; }
     });
-    let autoParts = [];
+    let autoParts = [], inBins = [];
+    function movingTable(from) {
+        const list = inBins.filter(b => b.bin === from && Number(b.qty) > 0);
+        return !from ? '' : !list.length ? '<p class="er-muted" style="margin-bottom:0.8rem">Nothing is in there.</p>' : `<div class="er-tablewrap" style="margin-bottom:0.8rem"><table class="er-dense"><thead><tr><th><input type="checkbox" class="er-pickbox" data-all aria-label="Choose everything"></th><th>Everything</th><th class="er-num">Move</th></tr></thead><tbody>${list.map(b => `<tr data-sku="${esc(b.sku)}"><td><input type="checkbox" class="er-pickbox" aria-label="Choose ${esc(b.name)}"></td><td>${esc(b.name)}<div class="er-small er-muted">${qty(b.qty, b.uom)} there</div></td><td class="er-num"><input type="number" class="qty" min="0.001" max="${Number(b.qty)}" step="any" value="${Number(b.qty)}" aria-label="How many ${esc(b.name)}"></td></tr>`).join('')}</tbody></table></div>`;
+    }
     document.addEventListener('change', e => {
         // A generated number follows the type; one typed by hand is left alone.
         if (e.target.name === 'type') { const box = e.target.form?.querySelector('#er-no'); if (box?.dataset.auto && box.value === box.dataset.auto) box.value = box.dataset.auto = autoNo(e.target.value, autoParts); }
+        if (e.target.name === 'from' && $('er-moving')) $('er-moving').innerHTML = movingTable(e.target.value);
+        if (e.target.matches('[data-all]')) $('er-moving').querySelectorAll('tbody [type=checkbox]').forEach(x => { x.checked = e.target.checked; });
+        if (e.target.matches('#er-moving [type=number]')) e.target.closest('tr').querySelector('[type=checkbox]').checked = true;
+        if (e.target.matches('[data-since],[data-until]')) location.hash = `report/moves/${main.querySelector('[data-since]').value}/${main.querySelector('[data-until]').value}`;
         if (!e.target.matches('[data-mode]')) return;
         dialog.querySelectorAll('fieldset[data-for]').forEach(x => { x.hidden = x.disabled = x.dataset.for !== e.target.value; });
     });
     document.addEventListener('input', e => {
+        if (e.target.matches('[data-pickfilter]')) { const w = e.target.value.toLowerCase().split(/\s+/).filter(Boolean); dialog.querySelectorAll('[data-text]').forEach(x => { x.hidden = !w.every(y => x.dataset.text.includes(y)); }); return; }
         if (!e.target.matches('[data-filter]')) return;
         const words = e.target.value.toLowerCase().split(/\s+/).filter(Boolean);
         main.querySelectorAll('[data-text]').forEach(r => { r.hidden = !words.every(w => r.dataset.text.includes(w)); });
@@ -599,7 +739,7 @@
             [bins, items, recipes] = await Promise.all([api('locations'), role === 'admin' ? api('items') : [], role === 'admin' ? api('recipes') : []]);
             const html = await screens[name](arg);
             if (mine !== turn) return;   // a newer screen was opened meanwhile
-            const at = { order: 'orders', item: 'stock', product: 'products' }[name] || name;
+            const at = { order: 'orders', item: 'stock', product: 'products', report: 'reports', project: 'projects' }[name] || name;
             $('er-nav').innerHTML = nav.map(([k, t]) => `<a href="#${k}" ${k === at ? 'aria-current="page"' : ''}>${t}</a>`).join('');
             $('er-nav').hidden = false;
             $('er-nav').querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' });

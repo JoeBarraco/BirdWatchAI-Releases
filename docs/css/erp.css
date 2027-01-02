@@ -146,3 +146,15 @@ dialog fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 @media (max-width: 640px) { .er-dense td.er-num .er-btn { display: block; width: 100%; margin: 0.2rem 0; } .er-dense th, .er-dense td { padding: 0.35rem 0.4rem; } }
 .er-auto { display: flex; gap: 0.5rem; } .er-auto input { flex: 1; min-width: 0; } .er-auto .er-btn { white-space: nowrap; }
 .er-field-div { margin-bottom: 0.8rem; font-weight: 500; } .er-field-div > label { display: block; margin-bottom: 0.2rem; }
+.er-buy { font-weight: 600; white-space: nowrap; }
+.er-row > .er-wide { flex: 1 1 100%; }
+.er-sum td, tfoot td { font-weight: 700; background: var(--bg-sub); }
+#er-moving .qty { width: 6rem; }
+@media print {
+    .er-head, .er-nav, .er-noprint, #er-toast { display: none !important; }
+    body { background: #fff; color: #000; padding: 0; } main { max-width: none; padding: 0; }
+    .er-tablewrap { border: 0; overflow: visible; } .er-report { font-size: 11pt; } .er-report td, .er-report th { border: 1px solid #999; } thead { display: table-header-group; } tr { break-inside: avoid; }
+}
+.er-picklist { max-height: 45vh; overflow: auto; }
+.er-numlink { font: inherit; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--color-primary); background: none; border: 0; padding: 0.35rem 0.4rem; margin: -0.35rem -0.4rem; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; border-radius: 6px; }
+.er-numlink:hover { background: var(--mute-bg); }
