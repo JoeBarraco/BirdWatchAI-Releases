@@ -420,17 +420,20 @@
     const countField = on => `<label class="er-check"><input type="checkbox" name="stocked"${on ? ' checked' : ''}> Keep a count of this part</label>`;
     const num0 = (f, n) => val(f, n) === '' ? null : Number(val(f, n));
     // Everything about a part that can be changed by hand. A kit has only a name.
-    const partFields = i => field('Name', `<input name="name" value="${esc(i.name)}" required>`) + (['kit', 'choice'].includes(i.type) ? '' :
+    const partFields = (i, data) => field('Name', `<input name="name" value="${esc(i.name)}" required>`) + (['kit', 'choice'].includes(i.type) ? '' :
         (i.type === 'raw' ? '' : field('Type', typeSelect(i.type, recipes.some(x => x.sku === i.sku) ? ['printed', 'assembly'] : ['part', 'printed', 'assembly', 'packaging']))) + costField(i)
-        + field(`Reorder point: tell me when stock falls below this${i.uom === 'g' ? ' (grams)' : ''}`, `<input type="number" name="min" min="0" step="any" value="${Number(i.reorder_point)}">`) + field('Label', labelSelect(i.label)) + countField(i.stocked));
+        + field(`Reorder point: tell me when stock falls below this${i.uom === 'g' ? ' (grams)' : ''}`, `<input type="number" name="min" min="0" step="any" value="${Number(i.reorder_point)}">`) + labelField({ ...i, idle: !usedSkus(data).has(i.sku) }) + countField(i.stocked));
     const readPart = f => ({ name: val(f, 'name'), ...(f.elements.cost ? { unit_cost: num0(f, 'cost'), reorder_point: num0(f, 'min') || 0, label: val(f, 'label'), stocked: f.elements.stocked.checked, ...(f.elements.type ? { type: val(f, 'type') } : {}) } : {}) });
     const nameOf = sku => tree.data.items.find(x => x.sku === sku).name;
 
     // ── Parts that no product and no bill of materials uses ─
     const LABELS = { project: 'Project', accessory: 'Accessory', used: 'Used or spare', supplies: 'Supplies' };
-    const labelSelect = now => `<select name="label"><option value="">None</option>${Object.entries(LABELS).map(([k, v]) => `<option value="${k}"${k === now ? ' selected' : ''}>${v}</option>`).join('')}</select>`;
+    const LABEL_HELP = { project: 'for something you are still developing', accessory: 'an add-on you do not sell yet', used: 'second-hand or a backup, not to ship as new', supplies: 'used up in packing and shipping' };
+    const labelSelect = now => `<select name="label"><option value="">None: a product uses it, or not decided</option>${Object.entries(LABELS).map(([k, v]) => `<option value="${k}"${k === now ? ' selected' : ''}>${v}: ${LABEL_HELP[k]}</option>`).join('')}</select>`;
+    const labelField = i => `${field('Label', labelSelect(i.label))}<p class="er-small er-muted" style="margin:-0.5rem 0 0.8rem">${i.idle ? 'No product uses this part. The label says why you keep it.' : 'A product or bill of materials uses this part, so it does not need a label.'}</p>`;
+    const usedSkus = data => new Set([...data.shop.filter(s => s.active && s.ships).map(s => s.sku), ...recipes.flatMap(x => x.lines.map(l => l.sku)), ...data.rules.map(x => x.sku)]);
     function unusedParts(data) {
-        const inUse = new Set([...data.shop.filter(s => s.active && s.ships).map(s => s.sku), ...recipes.flatMap(x => x.lines.map(l => l.sku)), ...data.rules.map(x => x.sku)]);
+        const inUse = usedSkus(data);
         const label = Object.fromEntries(data.items.map(i => [i.sku, i.label]));
         return items.filter(i => i.type !== 'kit' && !inUse.has(i.sku)).map(i => ({ ...i, label: label[i.sku] || '', coming: Number(i.on_order) + Number(i.being_built), have: Number(i.on_hand) > 0 || Number(i.on_order) + Number(i.being_built) > 0 }));
     }
@@ -495,7 +498,7 @@
             async f => { await api('count', { sku, location: val(f, 'bin'), qty: Number(val(f, 'qty')) }); return 'Count saved'; }); },
         move: (d, el) => { const sku = el.closest('[data-sku]').dataset.sku, i = items.find(x => x.sku === sku); const first = /^([^(]+) \(([\d.]+)\)/.exec(i.bins || ''); openForm(`Move ${i.name}`, field('From', binSelect('from', first?.[1])) + field('To', binSelect('to')) + field('How many?', `<input type="number" name="qty" min="0.01" step="any" value="${first?.[2] || ''}" required>`), 'Move',
             async f => { await api('move', { sku, location: val(f, 'from'), to: val(f, 'to'), qty: Number(val(f, 'qty')) }); return 'Moved'; }); },
-        'edit-item': async (d, el) => { const sku = el.closest('[data-sku]').dataset.sku, i = (await api('products')).items.find(x => x.sku === sku); openForm('Edit part', partFields(i), 'Save',
+        'edit-item': async (d, el) => { const sku = el.closest('[data-sku]').dataset.sku, data = await api('products'), i = data.items.find(x => x.sku === sku); openForm('Edit part', partFields(i, data), 'Save',
             async f => { await api('part_save', { sku, item: readPart(f) }); return 'Saved'; }); },
         twist: d => { tree.open.has(d.path) ? tree.open.delete(d.path) : tree.open.add(d.path); paintTree(); },
         'tree-more': () => { const shut = [...main.querySelectorAll('.er-bom tr[data-full]:not([hidden])')].filter(t => !tree.open.has(t.dataset.path)), at = Math.min(...shut.map(t => +t.dataset.level)); shut.filter(t => +t.dataset.level === at).forEach(t => tree.open.add(t.dataset.path)); setTimeout(paintTree); },
@@ -507,7 +510,7 @@
             openForm('Edit part', `<p class="er-small er-muted" style="margin-bottom:0.75rem">${esc(i.sku)}${up && up.line !== n.sku ? `. The order's camera and lens choose this part for "${esc(nameOf(up.line))}"; the quantity and Remove apply to that line` : ''}</p>`
                 + (up ? field(`Quantity in one ${nameOf(up.sku)}${i.uom === 'g' ? ' (grams)' : ''}`, `<input type="number" name="qty" min="0.001" step="any" value="${up.qty}" required>`) : '')
                 + (others.length ? `<p class="er-small er-muted" style="margin-bottom:0.75rem">The quantity changes only the usual version. ${esc(others.map(x => x.name).join(', '))} is changed on the page for ${esc(nameOf(up.sku))}.</p>` : '')
-                + partFields(i) + (up ? `<p style="margin-top:0.9rem"><button type="button" class="er-btn danger" data-act="remove-node" data-path="${d.path}">Remove from ${esc(nameOf(up.sku))}</button></p>` : ''), 'Save',
+                + partFields(i, tree.data) + (up ? `<p style="margin-top:0.9rem"><button type="button" class="er-btn danger" data-act="remove-node" data-path="${d.path}">Remove from ${esc(nameOf(up.sku))}</button></p>` : ''), 'Save',
             async f => { await api('part_save', { sku: n.sku, item: readPart(f), ...(up && Number(val(f, 'qty')) !== up.qty ? { parent: up.sku, line: up.line, qty: Number(val(f, 'qty')) } : {}) }); return 'Saved'; });
         },
         'remove-node': d => { const n = tree.nodes[d.path]; dialog.close(); openForm(`Remove this part?`, `<p><strong>${esc(n.name)}</strong> will no longer be part of ${esc(nameOf(n.up.sku))}, in every product that uses it. The part itself stays in your inventory.</p>`, 'Remove',
