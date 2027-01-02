@@ -190,9 +190,18 @@
             const list = await api('bins');
             return { cols: ['Bin', 'BW part #', 'Name', '#Should be', '#Counted'], rows: list.filter(b => Number(b.qty)).map(b => [binName(b.bin), b.sku, b.name, q$(b.qty, b.uom), '']), note: 'Enter differences with Adjust Count on the part.' };
         }],
-        margin: ['Product margins', 'Price against what the parts cost today, for everything you sell.', async () => {
-            const data = await api('products');
-            return { cols: ['BW part #', 'Product', '#Price', '#Parts, avg cost', '#Left', '#Left %', 'Cost complete?'], rows: [...sellable(data), ...data.shop.filter(x => x.active && !x.ships).map(x => ({ ...x, digital: true }))].filter(p => p.price > 0).map(p => { const c = bomOf(p.key, data).avg, pr = p.price / 100; return [productNo(p), p.name, $$(pr), $$(c.v), $$(pr - c.v), { v: Math.round((1 - c.v / pr) * 1000) / 10, t: `${Math.round((1 - c.v / pr) * 100)}%` }, p.digital ? 'Digital, no parts' : c.part ? 'No, some parts have no cost' : 'Yes']; }), note: 'Parts only. Digital items have no parts, so all of the price is left. Your time, packing, postage, card fees and tax are not included, so the real margin is lower.' };
+        margin: ['Product margins', 'Price, parts and Stripe fee for everything you sell, and how many sold.', async () => {
+            const [data, sold] = await Promise.all([api('products'), api('sold')]), R = sold.rates, by = Object.fromEntries(sold.lines.map(x => [x.key, x])); rates = R;
+            const fee = (pr, yearly) => pr > 0 ? Math.round(pr * (Number(R.pct) + (yearly ? Number(R.billing) : 0)) + Number(R.cents)) / 100 : 0;
+            const all = [...sellable(data), ...data.shop.filter(x => x.active && !x.ships).map(x => ({ ...x, digital: true }))].filter(p => p.price > 0)
+                .map(p => { const x = by[p.key] || {}; return { no: productNo(p), name: p.name, price: p.price / 100, c: bomOf(p.key, data).avg, digital: p.digital, paid: Number(x.paid || 0), free: Number(x.free || 0), took: Number(x.cents || 0) / 100 }; });
+            all.push(...sold.plans.map(x => ({ no: 'PLAN-' + x.tier.toUpperCase(), name: x.name, price: x.price / 100, c: { v: 0, part: false }, digital: true, yearly: true, paid: x.sold, free: 0, took: null, now: x.active })));
+            const t = all.reduce((q, x) => ({ paid: q.paid + x.paid, free: q.free + x.free, took: q.took + (x.took || 0) }), { paid: 0, free: 0, took: 0 });
+            return { top: `<div class="er-row er-noprint" style="margin-bottom:0.75rem"><span class="er-small er-muted">Stripe: ${num(R.pct)}% + ${R.cents}¢ a sale, and ${num(R.billing)}% more on yearly plans.</span><button type="button" class="er-btn er-slim" data-act="rates">Change</button></div>`,
+                cols: ['BW part #', 'Product', '#Price', '#Parts', '#Stripe fee', '#Left', '#Left %', '#Sold', '#Given free', '#Taken in', 'Notes'],
+                rows: all.map(x => { const f = fee(x.price, x.yearly), left = x.price - x.c.v - f; return [x.no, x.name, $$(x.price), $$(x.c.v), $$(f), $$(left), { v: Math.round(left / x.price * 1000) / 10, t: `${Math.round(left / x.price * 100)}%` }, x.paid, x.free || '', x.took == null ? { v: '', t: '' } : $$(x.took), x.yearly ? `Yearly, ${x.now} active now` : x.digital ? 'Digital, no parts' : x.c.part ? 'Some parts have no cost yet' : '']; }),
+                foot: ['All', '', '', '', '', '', '', t.paid, t.free || '', $$(t.took), ''],
+                note: 'The Stripe fee is for one item bought alone with a US card. On a bigger order the fixed part is paid only once; cards from other countries cost more. Your time, packing and postage are not included. Sold counts what was bought by itself: a license inside a bundle counts as the bundle. Taken in is after discounts, before the fee. Plans do not show what they took in, and renewals are not counted.' };
         }],
         sales: ['Sales by month', 'Orders and what came in.', async () => {
             const by = {}; for (const o of (await api('orders')).filter(o => o.status !== 'cancelled')) { const m = by[isoDay(new Date(o.ordered_at)).slice(0, 7)] ??= { n: 0, free: 0, paid: 0, parts: 0, post: 0, gaps: 0 }; m.n++; if (!o.total_cents) m.free++; m.paid += o.total_cents / 100; m.parts += Number(o.parts_cost || 0); m.post += (o.postage_cents || 0) / 100; if (o.parts_cost == null) m.gaps++; }
@@ -211,7 +220,7 @@
                 rows: list.map(t => [{ v: t.at, t: new Date(t.at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) }, WHAT[t.type] || t.type, t.sku, t.name, { STAGE: 'Staging', WIP: 'In process' }[t.bin] || binName(t.bin), { v: Number(t.qty), t: (t.qty > 0 ? '+' : '') + qty(t.qty, t.uom) }, t.ref || '', t.by_email || '']), note: list.length === 5000 ? 'Showing the newest 5,000. Choose a shorter period to see the rest.' : '' };
         }],
     };
-    let shown = null;
+    let shown = null, rates = null;
     const cellText = c => c && typeof c === 'object' ? c.t : esc(c ?? ''), cellFile = c => c && typeof c === 'object' ? c.v : c ?? '';
     function saveCsv() {
         // Text that a spreadsheet would run as a formula is made plain text.
@@ -764,6 +773,8 @@
         'move-many': async () => { inBins = await api('bins'); openForm('Move material', field('From', binSelect('from')) + '<div id="er-moving"></div>' + field('To', binSelect('to')), 'Move',
             async f => { const lines = [...f.querySelectorAll('#er-moving tbody tr')].filter(t => t.querySelector('[type=checkbox]')?.checked).map(t => ({ sku: t.dataset.sku, qty: Number(t.querySelector('[type=number]').value) }));
                 if (!lines.length) throw new Error('Check the parts to move'); await api('move_many', { from: val(f, 'from'), to: val(f, 'to'), lines }); return `${lines.length === 1 ? '1 part' : lines.length + ' parts'} moved`; }); },
+        rates: () => openForm('Stripe fees', '<p class="er-small er-muted" style="margin-bottom:0.75rem">Used only for the margins report. Your real rates are in Stripe, under Settings.</p>' + field('Percent of each sale', `<input type="number" name="pct" min="0" max="100" step="any" value="${Number(rates.pct)}" required>`) + field('Cents on each sale', `<input type="number" name="cents" min="0" step="1" value="${rates.cents}" required>`) + field('Extra percent on yearly plans', `<input type="number" name="billing" min="0" max="100" step="any" value="${Number(rates.billing)}" required>`), 'Save',
+            async f => { await api('rates_save', { pct: Number(val(f, 'pct')), cents: Number(val(f, 'cents')), billing: Number(val(f, 'billing')) }); return 'Saved'; }),
         csv: () => saveCsv(), print: () => window.print(),
         'auto-no': async (d, el) => { const f = el.closest('form'), box = f.querySelector('#er-no'); { const all = await api('products'); autoParts = [...all.items, ...all.gone]; } box.value = box.dataset.auto = autoNo(d.type || f.elements.type.value, autoParts); },
         'label-item': d => openForm('Why do you keep this part?', field(items.find(x => x.sku === d.sku).name, labelSelect(d.label)), 'Save', async f => { await api('item_save', { sku: d.sku, label: val(f, 'label') }); return 'Label saved'; }),
