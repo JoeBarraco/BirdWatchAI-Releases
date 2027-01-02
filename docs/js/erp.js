@@ -195,13 +195,13 @@
             const fee = (pr, yearly) => pr > 0 ? Math.round(pr * (Number(R.pct) + (yearly ? Number(R.billing) : 0)) + Number(R.cents)) / 100 : 0;
             const all = [...sellable(data), ...data.shop.filter(x => x.active && !x.ships).map(x => ({ ...x, digital: true }))].filter(p => p.price > 0)
                 .map(p => { const x = by[p.key] || {}; return { no: productNo(p), name: p.name, price: p.price / 100, c: bomOf(p.key, data).avg, digital: p.digital, paid: Number(x.paid || 0), free: Number(x.free || 0), took: Number(x.cents || 0) / 100 }; });
-            all.push(...sold.plans.map(x => ({ no: 'PLAN-' + x.tier.toUpperCase(), name: x.name, price: x.price / 100, c: { v: 0, part: false }, digital: true, yearly: true, paid: x.sold, free: 0, took: null, now: x.active })));
+            all.push(...sold.plans.map(x => ({ no: 'PLAN-' + x.tier.toUpperCase(), name: x.name, price: x.price / 100, c: { v: 0, part: false }, digital: true, yearly: true, paid: x.sold, free: x.free, took: null, now: x.active })));
             const t = all.reduce((q, x) => ({ paid: q.paid + x.paid, free: q.free + x.free, took: q.took + (x.took || 0) }), { paid: 0, free: 0, took: 0 });
             return { top: `<div class="er-row er-noprint" style="margin-bottom:0.75rem"><span class="er-small er-muted">Stripe: ${num(R.pct)}% + ${R.cents}¢ a sale, and ${num(R.billing)}% more on yearly plans.</span><button type="button" class="er-btn er-slim" data-act="rates">Change</button></div>`,
                 cols: ['BW part #', 'Product', '#Price', '#Parts', '#Stripe fee', '#Left', '#Left %', '#Sold', '#Given free', '#Taken in', 'Notes'],
-                rows: all.map(x => { const f = fee(x.price, x.yearly), left = x.price - x.c.v - f; return [x.no, x.name, $$(x.price), $$(x.c.v), $$(f), $$(left), { v: Math.round(left / x.price * 1000) / 10, t: `${Math.round(left / x.price * 100)}%` }, x.paid, x.free || '', x.took == null ? { v: '', t: '' } : $$(x.took), x.yearly ? `Yearly, ${x.now} active now` : x.digital ? 'Digital, no parts' : x.c.part ? 'Some parts have no cost yet' : '']; }),
+                rows: all.map(x => { const f = fee(x.price, x.yearly), left = x.price - x.c.v - f; return [x.no, x.name, $$(x.price), $$(x.c.v), $$(f), $$(left), { v: Math.round(left / x.price * 1000) / 10, t: `${Math.round(left / x.price * 100)}%` }, x.paid, x.free || '', x.took == null ? { v: '', t: '' } : $$(x.took), x.yearly ? `Yearly, ${x.now} paying now` : x.digital ? 'Digital, no parts' : x.c.part ? 'Some parts have no cost yet' : '']; }),
                 foot: ['All', '', '', '', '', '', '', t.paid, t.free || '', $$(t.took), ''],
-                note: 'The Stripe fee is for one item bought alone with a US card. On a bigger order the fixed part is paid only once; cards from other countries cost more. Your time, packing and postage are not included. Sold counts what was bought by itself: a license inside a bundle counts as the bundle. Taken in is after discounts, before the fee. Plans do not show what they took in, and renewals are not counted.' };
+                note: 'The Stripe fee is for one item bought alone with a US card. On a bigger order the fixed part is paid only once; cards from other countries cost more. Your time, packing and postage are not included. Sold counts what was bought by itself: a license inside a bundle counts as the bundle. Taken in is after discounts, before the fee. For plans, given free counts the feeders you gave one to; your own feeders, your own purchases and test feeders are left out. Plans do not show what they took in, and renewals are not counted.' };
         }],
         sales: ['Sales by month', 'Orders and what came in.', async () => {
             const by = {}; for (const o of (await api('orders')).filter(o => o.status !== 'cancelled')) { const m = by[isoDay(new Date(o.ordered_at)).slice(0, 7)] ??= { n: 0, free: 0, paid: 0, parts: 0, post: 0, gaps: 0 }; m.n++; if (!o.total_cents) m.free++; m.paid += o.total_cents / 100; m.parts += Number(o.parts_cost || 0); m.post += (o.postage_cents || 0) / 100; if (o.parts_cost == null) m.gaps++; }
@@ -264,16 +264,18 @@
         },
 
         async today() {
-            const [states, jobs, plan, buys, problems, picks] = await Promise.all(
-                ['open_orders', 'open_jobs', 'plan', 'purchases', 'problems', 'picks'].map(a => api(a)));
+            const [states, jobs, plan, buys, problems, picks, sup] = await Promise.all(
+                ['open_orders', 'open_jobs', 'plan', 'purchases', 'problems', 'picks', 'suppliers'].map(a => api(a)));
             const todo = [
                 ...states.map(o => `<li><a class="er-link" href="#order/${enc(o.order_no)}"><div class="er-row"><span class="grow er-title">Order ${esc(o.order_no)}</span>${stateTag(ORDER_STATE, o.state)}</div></a></li>`),
                 ...jobs.map(j => `<li><a class="er-link" href="#building"><div class="er-row"><span class="grow er-title">Job ${esc(j.job_no)}</span>${stateTag(JOB_STATE, j.state)}</div></a></li>`),
             ];
             const buy = plan.filter(p => p.action === 'buy'), build = plan.filter(p => p.action === 'build');
             const due = buys.filter(b => b.status === 'open');
+            suppliers = sup;
+            const lastFrom = sku => { const x = suppliers.find(y => y.sku === sku); return x ? `<div class="er-small">${x.last_ordered ? 'Last bought from' : 'Supplier:'} ${supplierName(x)}${x.last_ordered ? `, ${day(x.last_ordered)}` : ''} ${buyLink(x)}</div>` : `<div class="er-small"><a href="#item/${enc(sku)}">Add where to buy it</a></div>`; };
             const short = (list, act, label) => `<ul class="er-list">${list.map(p => `<li><div class="er-row"><div class="grow"><div class="er-title">${esc(p.name)}</div>
-                <div class="er-small er-muted">Need ${qty(p.demand, p.uom)}, have ${qty(p.have, p.uom)}${Number(p.incoming) ? `, coming ${qty(p.incoming, p.uom)}` : ''}</div></div>
+                <div class="er-small er-muted">Need ${qty(p.demand, p.uom)}, have ${qty(p.have, p.uom)}${Number(p.incoming) ? `, coming ${qty(p.incoming, p.uom)}` : ''}</div>${act === 'buy' ? lastFrom(p.sku) : ''}</div>
                 <button type="button" class="er-btn" data-act="${act}" data-sku="${esc(p.sku)}" data-qty="${p.short}">${label} ${qty(p.short, p.uom)}</button></div></li>`).join('')}</ul>`;
             return `${problems.length ? `<h2>Orders that did not come in</h2><div class="er-card">${problems.map(p => `<p>${esc(p.message)}</p>`).join('')}
                     <p class="er-small er-muted">The customer still got their license. Fix the cause, then try again.</p><button type="button" class="er-btn" data-act="resync">Try again</button></div>` : ''}
