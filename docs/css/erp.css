@@ -178,3 +178,6 @@ div.er-in { color: var(--color-gray-500); max-width: 60ch; }
 .er-products .er-bullets { font-size: 0.8125rem; }
 .er-dense.er-facts tr + tr th { border-top: 1px solid var(--border); }
 .er-facts th { width: 8rem; font-weight: 600; text-align: left; vertical-align: top; }
+
+/* Revisions side by side: rows that differ */
+.er-compare tr.er-differs td { background: color-mix(in srgb, currentColor 7%, transparent); }
