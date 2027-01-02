@@ -254,14 +254,16 @@
         },
 
         async setup() {
-            const [staff, devices] = await Promise.all([api('staff'), verified()]);
+            const [staff, devices, names] = await Promise.all([api('staff'), verified(), api('devices')]);
+            const when = f => new Date(f.created_at).toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
             return `<div class="er-bar"><h2>Bins</h2><div class="er-row"><button type="button" class="er-btn" data-act="new-bin">Add a bin</button><button type="button" class="er-btn" data-act="new-rack">Add a rack</button></div></div>
                 <div class="er-tablewrap"><table><thead><tr><th>Bin</th><th class="er-num">Kinds of part</th><th>Note</th></tr></thead><tbody>${bins.map(b => `<tr><td>${esc(binName(b.code))}</td><td class="er-num">${b.items || ''}</td><td class="er-small">${esc(/^Your current/.test(b.notes || '') ? '' : b.notes)}</td></tr>`).join('')}</tbody></table></div>
                 <div class="er-bar" style="margin-top:1.5rem"><h2>People</h2><button type="button" class="er-btn" data-act="new-staff">Add a person</button></div>
                 <ul class="er-list">${staff.map(s => `<li><div class="er-row"><span class="grow er-title">${esc(s.email)}</span>${tag(!s.active ? 'Off' : s.role === 'admin' ? 'Full access' : 'Picks only', s.active ? 'ok' : '')}${s.email === me ? '' : `<button type="button" class="er-btn" data-act="toggle-staff" data-email="${esc(s.email)}" data-role="${esc(s.role)}" data-active="${s.active ? '' : 1}">${s.active ? 'Turn off' : 'Turn on'}</button>`}</div></li>`).join('')}</ul>
                 <p class="er-small er-muted" style="margin-top:0.6rem">A person who picks only sees pick lists and bins: no customers, prices or purchases. They sign in on the community page with this email. People with full access also set up a security code the first time.</p>
                 <div class="er-bar" style="margin-top:1.5rem"><h2>Your security codes</h2><button type="button" class="er-btn" data-act="new-device">Add a device</button></div>
-                <ul class="er-list">${devices.map(f => `<li><div class="er-row"><span class="grow er-title">Added ${day(f.created_at)}</span>${devices.length > 1 ? `<button type="button" class="er-btn danger" data-act="drop-device" data-id="${esc(f.id)}" data-when="${esc(day(f.created_at))}">Remove</button>` : tag('Your only device', 'warn')}</div></li>`).join('')}</ul>
+                <ul class="er-list">${devices.map(f => `<li><div class="er-row"><div class="grow"><div class="er-title">${esc(names[f.id] || 'No name yet')}</div><div class="er-small er-muted">Added ${esc(when(f))}</div></div>${devices.length > 1 ? '' : tag('Your only device', 'warn')}
+                    <button type="button" class="er-btn" data-act="name-device" data-id="${esc(f.id)}" data-name="${esc(names[f.id] || '')}">${names[f.id] ? 'Rename' : 'Name it'}</button>${devices.length > 1 ? `<button type="button" class="er-btn danger" data-act="drop-device" data-id="${esc(f.id)}" data-when="${esc(names[f.id] || 'The device added ' + when(f))}">Remove</button>` : ''}</div></li>`).join('')}</ul>
                 <p class="er-small er-muted" style="margin-top:0.6rem">${devices.length > 1 ? 'Any of these devices can make your code.' : 'Add a second device, or a password manager that syncs, in case you lose your phone.'}</p>`;
         },
     };
@@ -327,8 +329,9 @@
             async f => { const r = await api('rack_add', { rack: val(f, 'rack'), shelves: Number(val(f, 'shelves')), bins: Number(val(f, 'bins')) }); return `${r.added} bins added`; }),
         'new-staff': () => openForm('Add a person', field('Their email', '<input type="email" name="email" required>') + field('Access', '<select name="role"><option value="picker">Picks only</option><option value="admin">Full access</option></select>'), 'Add',
             async f => { await api('staff_set', { email: val(f, 'email'), role: val(f, 'role') }); return 'Added. They can sign in on the community page with that email.'; }),
-        'new-device': async () => { const made = await newFactor(); openForm('Add a device', qrHtml(made) + field('6-digit code from the new device', CODE), 'Add device', async f => { await useCode([made.id], codeOf(f)); return 'Device added'; }); },
-        'drop-device': d => openForm('Remove this device?', `<p>The device added ${esc(d.when)} will stop making codes that work here.</p>`, 'Remove', async () => { await removeFactor(d.id); return 'Device removed'; }),
+        'new-device': async () => { const made = await newFactor(); openForm('Add a device', field('Name, like iPhone or 1Password', '<input name="name" maxlength="40" required>') + qrHtml(made) + field('6-digit code from the new device', CODE), 'Add device', async f => { await useCode([made.id], codeOf(f)); await api('device_name', { id: made.id, name: val(f, 'name') }); return 'Device added'; }); },
+        'name-device': d => openForm('Name this device', field('Name, like iPhone or 1Password', `<input name="name" maxlength="40" value="${esc(d.name)}" required>`), 'Save', async f => { await api('device_name', { id: d.id, name: val(f, 'name') }); return 'Name saved'; }),
+        'drop-device': d => openForm('Remove this device?', `<p>${esc(d.when)} will stop making codes that work here.</p>`, 'Remove', async () => { await removeFactor(d.id); return 'Device removed'; }),
         'toggle-staff': async d => { await api('staff_set', { email: d.email, role: d.role, active: !!d.active }); await render(); },
     };
 
