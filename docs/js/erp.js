@@ -211,8 +211,10 @@
         async products() {
             const data = await api('products');
             return `<h2>Products</h2><p class="er-muted" style="margin-bottom:0.75rem">What you sell and ship. Open one to see its bill of materials.</p>
-                <ul class="er-list">${sellable(data).map(p => { const b = bomOf(p.key, data); return `<li><a class="er-link" href="#product/${enc(p.key)}"><div class="er-row"><div class="grow"><div class="er-title">${esc(p.name)}</div>
-                    <div class="er-small er-muted">${p.price == null ? 'Not in the shop' : 'Price ' + usd(p.price / 100)} · parts cost ${usd(b.total)}${b.unknown.size ? ' so far' : ''}</div></div>${canShip(b)}</div></a></li>`; }).join('')}</ul>`;
+                <div class="er-tablewrap"><table><thead><tr><th class="er-hide-s">BW part #</th><th>Name</th><th class="er-num">Price</th><th class="er-num">Avg cost</th><th class="er-num er-hide-s">Last cost</th><th class="er-hide-s"></th></tr></thead><tbody>
+                ${sellable(data).map(p => { const b = bomOf(p.key, data), no = productNo(p); return `<tr><td class="er-small er-hide-s er-sku">${esc(no)}</td><td><a href="#product/${enc(p.key)}">${esc(p.name)}</a><div class="er-show-s er-small er-muted">${esc(no)}</div><div class="er-show-s">${canShip(b)}</div></td>
+                    <td class="er-num">${p.price == null ? '<span class="er-small er-muted">Not in shop</span>' : usd(p.price / 100)}</td><td class="er-num">${money(b.avg)}</td><td class="er-num er-hide-s">${lastCell(b.last)}</td><td class="er-num er-hide-s">${canShip(b)}</td></tr>`; }).join('')}</tbody></table></div>
+                <p class="er-small er-muted" style="margin-top:0.6rem">Avg cost is the average paid for what you have. Last cost is the newest price of each part, with the date of the newest one. A + means some parts have no cost yet.</p>`;
         },
 
         async product(key) {
@@ -236,10 +238,10 @@
                     ...(n.children.length ? [`<tr data-path="${path}.add" data-level="${level + 1}"><td ${pad(level + 1)} colspan="6"><button type="button" class="er-btn er-slim" data-act="add-node" data-path="${path}">+ Add a part to ${esc(n.name)}</button></td></tr>`] : [])];
             });
             setTimeout(paintTree);
-            return `<p><a href="#products">&larr; All products</a></p><div class="er-bar"><h2>${esc(p.name)}</h2>${canShip(b)}</div>
+            return `<p><a href="#products">&larr; All products</a></p><div class="er-bar"><h2>${esc(p.name)}</h2>${canShip(b)}</div><p class="er-small er-muted" style="margin:-0.5rem 0 0.75rem">BW part # ${esc(productNo(p))}</p>
                 <div class="er-card"><p><strong>${num(b.now)}</strong> can ship from finished stock.${b.now < 999 && b.limits.length ? ` Limited by: ${b.limits.slice(0, 6).map(esc).join('; ')}.` : ''}</p>
                 <p><strong>${b.made >= 999 ? '999 or more' : num(b.made)}</strong> can ship if you first make what you have the materials for.${b.made < 999 && b.block.length ? ` To ship more, you still need: ${b.block.map(esc).join('; ')}.` : ''}</p>
-                <p style="margin-top:0.5rem">${p.price == null ? 'Not in the shop' : 'Price ' + usd(p.price / 100)} · parts cost <strong>${usd(b.total)}</strong></p>
+                <p style="margin-top:0.5rem">${p.price == null ? 'Not in the shop' : 'Price ' + usd(p.price / 100)} · avg cost <strong>${money(b.avg)}</strong> · last cost <strong>${money(b.last)}</strong>${b.last.on ? ` as of ${day(b.last.on)}` : ''}</p>
                 ${b.unknown.size ? `<p class="er-small er-muted">Cost not known yet, so not included: ${[...b.unknown].map(esc).join('; ')}.</p>` : ''}
                 ${b.waits.length ? `<p class="er-small er-muted">Not included until the order decides it: ${b.waits.map(esc).join('; ')}.</p>` : ''}</div>
                 <div class="er-bar" style="margin-top:1.5rem"><h2>Bill of materials</h2><div class="er-row"><button type="button" class="er-btn er-slim" data-act="tree-less">Close a level</button><button type="button" class="er-btn er-slim" data-act="tree-more">Open a level</button></div></div><div class="er-tablewrap"><table class="er-bom"><thead><tr><th>Component</th><th class="er-hide-s">Type</th><th class="er-num">Qty for 1</th><th class="er-num">Available</th><th class="er-num er-hide-s">Cost</th><th></th></tr></thead><tbody>${rows(b.bom, 0, '').join('')}</tbody></table></div>
@@ -247,23 +249,23 @@
         },
 
         async stock(view) {
-            const list = items.filter(i => i.type !== 'kit'), unused = unusedParts(await api('products')).sort((a, b) => a.name.localeCompare(b.name)), only = view === 'unused';
+            const list = items.filter(i => i.type !== 'kit'), data = await api('products'), book = costBook(data), unused = unusedParts(data).sort((a, b) => a.name.localeCompare(b.name)), only = view === 'unused';
             return `<div class="er-bar"><h2>Inventory</h2><button type="button" class="er-btn" data-act="new-item">New part</button></div>
                 <input class="er-search" type="search" data-filter placeholder="Search parts or bins" aria-label="Search parts or bins">
                 <div class="er-seg"><a href="#stock"${only ? '' : ' aria-current="page"'}>All parts</a><a href="#stock/unused"${only ? ' aria-current="page"' : ''}>Not used in any product (${unused.filter(i => i.have).length})</a></div>
-                ${only ? unusedView(unused) : `<div class="er-tablewrap" style="margin-top:0.75rem"><table><thead><tr><th>Part</th><th class="er-num">On hand</th><th class="er-num er-hide-s">Allocated</th><th class="er-num er-hide-s">On order</th><th>Where</th><th></th></tr></thead><tbody>
-                ${list.sort((a, b) => a.name.localeCompare(b.name)).map(i => `<tr data-text="${esc((i.name + ' ' + i.sku + ' ' + binsText(i.bins)).toLowerCase())}"><td><a href="#item/${enc(i.sku)}">${esc(i.name)}</a>${Number(i.available) < 0 ? ' ' + tag('Short', 'bad') : ''}</td>
-                    <td class="er-num">${qty(i.on_hand, i.uom)}</td><td class="er-num er-hide-s">${Number(i.reserved) ? qty(i.reserved, i.uom) : ''}</td><td class="er-num er-hide-s">${Number(i.on_order) + Number(i.being_built) ? qty(Number(i.on_order) + Number(i.being_built), i.uom) : ''}</td><td class="er-small">${esc(binsText(i.bins).replace(/ \([^)]*\)$/, m => (i.bins || '').includes(',') ? m : ''))}</td><td class="er-num" data-sku="${esc(i.sku)}"><button type="button" class="er-btn er-slim" data-act="edit-item" aria-label="Edit ${esc(i.name)}">Edit</button></td></tr>`).join('')}</tbody></table></div>`}`;
+                ${only ? unusedView(unused) : `<div class="er-tablewrap" style="margin-top:0.75rem"><table><thead><tr><th class="er-hide-m">BW part #</th><th>Name</th><th class="er-num">On hand</th><th class="er-num er-hide-m">Allocated</th><th class="er-num er-hide-s">On order</th><th class="er-num er-hide-s">Avg cost</th><th class="er-num er-hide-s">Last cost</th><th>Where</th><th></th></tr></thead><tbody>
+                ${list.sort((a, b) => a.name.localeCompare(b.name)).map(i => `<tr data-text="${esc((i.name + ' ' + i.sku + ' ' + binsText(i.bins)).toLowerCase())}"><td class="er-small er-hide-m er-sku">${esc(i.sku)}</td><td><a href="#item/${enc(i.sku)}">${esc(i.name)}</a>${Number(i.available) < 0 ? ' ' + tag('Short', 'bad') : ''}</td>
+                    <td class="er-num">${qty(i.on_hand, i.uom)}</td><td class="er-num er-hide-m">${Number(i.reserved) ? qty(i.reserved, i.uom) : ''}</td><td class="er-num er-hide-s">${Number(i.on_order) + Number(i.being_built) ? qty(Number(i.on_order) + Number(i.being_built), i.uom) : ''}</td><td class="er-num er-hide-s">${money(book.of(i.sku))}</td><td class="er-num er-hide-s">${lastCell(book.of(i.sku, true))}</td><td class="er-small">${esc(binsText(i.bins).replace(/ \([^)]*\)$/, m => (i.bins || '').includes(',') ? m : ''))}</td><td class="er-num" data-sku="${esc(i.sku)}"><button type="button" class="er-btn er-slim" data-act="edit-item" aria-label="Edit ${esc(i.name)}">Edit</button></td></tr>`).join('')}</tbody></table></div>`}`;
         },
 
         async item(sku) {
             const i = items.find(x => x.sku === sku);
             if (!i) return empty('That part was not found.');
-            const [log, data] = await Promise.all([api('ledger', { sku }), api('products')]), idle = unusedParts(data).find(x => x.sku === sku), label = data.items.find(x => x.sku === sku)?.label;
+            const [log, data] = await Promise.all([api('ledger', { sku }), api('products')]), idle = unusedParts(data).find(x => x.sku === sku), known = data.items.find(x => x.sku === sku), label = known?.label;
             const mine = recipes.filter(r => r.sku === sku), can = ['assembly', 'printed'].includes(i.type);
             const used = recipes.filter(x => x.is_default).flatMap(x => x.lines.filter(l => l.sku === sku).map(l => ({ sku: x.sku, qty: l.qty, name: items.find(y => y.sku === x.sku)?.name || x.sku })));
             const WHAT = { opening: 'Starting count', receive: 'Received', adjust: 'Count adjusted', move: 'Moved', pick: 'Picked', unpick: 'Put back', consume: 'Issued to a job', build: 'Completed by a job', ship: 'Shipped', return: 'Returned' };
-            return `<p><a href="#stock">&larr; All inventory</a></p><h2>${esc(i.name)}</h2><p class="er-muted er-small">${esc(i.sku)}${i.unit_cost != null ? ` · ${usd(i.unit_cost)} ${i.uom === 'g' ? 'a gram' : 'each'}` : ''} · reorder point ${qty(i.reorder_point, i.uom)}</p>${idle || label ? `<p>${idle ? tag('Not used in any product', label ? '' : 'warn') : ''} ${label ? tag(LABELS[label]) : ''}</p>` : ''}
+            return `<p><a href="#stock">&larr; All inventory</a></p><h2>${esc(i.name)}</h2><p class="er-muted er-small">${esc(i.sku)}${i.unit_cost != null ? ` · average cost ${usd(i.unit_cost)} ${i.uom === 'g' ? 'a gram' : 'each'}` : ''}${known?.last_cost != null ? ` · last cost ${usd(known.last_cost)} (${day(known.last_cost_on)})` : ''} · reorder point ${qty(i.reorder_point, i.uom)}</p>${idle || label ? `<p>${idle ? tag('Not used in any product', label ? '' : 'warn') : ''} ${label ? tag(LABELS[label]) : ''}</p>` : ''}
                 <div class="er-card" data-sku="${esc(sku)}" style="margin-top:0.75rem"><p><strong>${qty(i.on_hand, i.uom)}</strong> on hand, ${qty(i.reserved, i.uom)} allocated, ${qty(i.on_order, i.uom)} on order${Number(i.on_hold) ? `, ${qty(i.on_hold, i.uom)} on hold` : ''}</p><p>${esc(binsText(i.bins)) || 'Not in any bin'}</p>
                 <div class="er-row" style="margin-top:0.75rem"><button type="button" class="er-btn main" data-act="count">Adjust Count</button><button type="button" class="er-btn" data-act="move">Move</button>${can && mine.length ? '<button type="button" class="er-btn" data-act="build" data-sku="' + esc(sku) + '">Create job</button>' : ''}<button type="button" class="er-btn" data-act="edit-item">Edit</button></div></div>
                 ${can ? `<h2>Bill of materials</h2>${mine.length ? mine.map(r => `<div class="er-card" style="margin-bottom:0.6rem"><div class="er-bar"><h3>${esc(r.name)}${r.is_default ? ' (usual)' : ''}</h3><button type="button" class="er-btn" data-act="edit-recipe" data-sku="${esc(sku)}" data-recipe="${esc(r.name)}">Edit</button></div>${r.lines.map(l => `<p>${qty(l.qty, l.uom)} × ${esc(l.name)}</p>`).join('')}</div>`).join('') : empty('No bill of materials yet, so a job cannot make this.')}
@@ -308,6 +310,23 @@
                 <p class="er-small er-muted" style="margin-top:0.6rem">${devices.length > 1 ? 'Any of these devices can make your code.' : 'Add a second device, or a password manager that syncs, in case you lose your phone.'}</p>`;
         },
     };
+
+    // Cost of one piece: its own average or last cost, or else what its bill of materials adds up to.
+    // part = some of it is not known; on = the date of the newest cost in it.
+    function costBook(data) {
+        const info = Object.fromEntries(data.items.map(i => [i.sku, i])), usual = Object.fromEntries(recipes.filter(x => x.is_default).map(x => [x.sku, x.lines]));
+        const of = (sku, last, seen = []) => {
+            const i = info[sku], own = last ? i.last_cost ?? i.unit_cost : i.unit_cost;
+            if (own != null) return { v: Number(own), part: false, on: i.last_cost_on || '' };
+            if (!usual[sku] || seen.includes(sku)) return { v: 0, part: true, on: '' };
+            return sum(usual[sku].map(l => [Number(l.qty), of(l.sku, last, [...seen, sku])]));
+        };
+        const sum = list => list.reduce((t, [q, c]) => ({ v: t.v + q * c.v, part: t.part || c.part, on: c.on > t.on ? c.on : t.on }), { v: 0, part: false, on: '' });
+        return { of, sum };
+    }
+    const money = c => c.v ? usd(c.v) + (c.part ? '+' : '') : '<span class="er-muted">None</span>';
+    const lastCell = c => money(c) + (c.v && c.on ? `<div class="er-small er-muted er-date">${day(c.on)}</div>` : '');
+    const partNo = key => key.startsWith('sku:') ? key.slice(4) : key.toUpperCase();
 
     // ── Products: bills of materials of what the shop sells ─
     // Mirrors the server: erp.add_shop_key opens bundles, erp.add_need opens kits, and
@@ -362,10 +381,12 @@
         const total = leaves.reduce((t, n) => n.type === 'choice' || n.unmapped ? t : t + n.qty * cost(n.sku), 0);
         const partial = n => n.children.length ? info[n.sku].unit_cost == null && n.children.some(partial) : n.type === 'choice' || (!n.digital && info[n.sku]?.unit_cost == null);
         const each = n => n.digital || n.unmapped || n.type === 'choice' || (info[n.sku].unit_cost == null && !usual[n.sku]) ? null : cost(n.sku);
+        const book = costBook(data), total_ = last => book.sum(leaves.map(n => [n.qty, n.type === 'choice' || n.unmapped ? { v: 0, part: true, on: '' } : book.of(n.sku, last)]));
         // How many of a kit its parts would make, so a closed row still shows a shortage inside it.
         const sets = n => { const q = {}; picks([n]).filter(x => x.stocked && x.type !== 'choice').forEach(x => { q[x.sku] = (q[x.sku] || 0) + x.qty; }); const l = Object.entries(q).map(([k, v]) => Math.floor(avail(k) * n.qty / v + 1e-9)); return l.length ? Math.min(...l) : null; };
-        return { sets, bom, leaves, now, made, limits, total, unknown, block: [...block], waits: leaves.filter(n => n.type === 'choice').map(n => n.name), unmapped, avail, each, partial };
+        return { sets, bom, leaves, now, made, limits, total, unknown, avg: total_(false), last: total_(true), block: [...block], waits: leaves.filter(n => n.type === 'choice').map(n => n.name), unmapped, avail, each, partial };
     }
+    const productNo = p => p.sku || partNo(p.key);
     const sellable = data => {
         const inKits = new Set(recipes.filter(x => x.is_default).flatMap(x => x.lines.map(l => l.sku))), sold = new Set(data.shop.map(s => s.sku));
         return [...data.shop.filter(s => s.active && s.ships), ...data.items.filter(i => i.type === 'kit' && !sold.has(i.sku) && !inKits.has(i.sku)).map(i => ({ key: 'sku:' + i.sku, name: i.name, price: null }))];
@@ -384,7 +405,7 @@
     }
     const TYPES = { part: 'Purchased part', printed: 'Printed part', assembly: 'Assembly', packaging: 'Packaging', raw: 'Raw material: filament (grams)' };
     const typeSelect = (now, list) => `<select name="type">${list.map(k => `<option value="${k}"${k === now ? ' selected' : ''}>${TYPES[k]}</option>`).join('')}</select>`;
-    const costField = i => field(i?.uom === 'g' ? 'Cost a gram ($)' : ['printed', 'assembly'].includes(i?.type) ? 'Cost each ($). Leave empty to add up its parts' : 'Cost each ($)', `<input type="number" name="cost" min="0" step="any" value="${i?.unit_cost ?? ''}">`);
+    const costField = i => field(i?.uom === 'g' ? 'Average cost a gram ($)' : ['printed', 'assembly'].includes(i?.type) ? 'Average cost each ($). Leave empty to add up its parts' : i ? 'Average cost each ($)' : 'Cost each ($)', `<input type="number" name="cost" min="0" step="any" value="${i?.unit_cost ?? ''}">`);
     const countField = on => `<label class="er-check"><input type="checkbox" name="stocked"${on ? ' checked' : ''}> Keep a count of this part</label>`;
     const num0 = (f, n) => val(f, n) === '' ? null : Number(val(f, n));
     // Everything about a part that can be changed by hand. A kit has only a name.

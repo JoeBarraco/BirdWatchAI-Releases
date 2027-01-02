@@ -42,7 +42,7 @@ main:focus { outline: none; }
 .er-nav a { padding: 0.5rem 0.8rem; border-radius: 8px; text-decoration: none; color: var(--color-gray-700); font-weight: 500; white-space: nowrap; }
 .er-nav a:hover { background: var(--bg-sub); }
 .er-nav a[aria-current] { background: var(--color-primary); color: var(--on-primary); }
-main { max-width: 1000px; margin: 0 auto; padding: 1rem 1rem 4rem; }
+main { max-width: 1240px; margin: 0 auto; padding: 1rem 1rem 4rem; }
 
 .er-muted { color: var(--color-gray-500); }
 .er-small { font-size: 0.875rem; }
@@ -129,3 +129,9 @@ dialog fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .er-check { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.8rem; font-weight: 500; }
 .er-check input { width: 1.25rem; min-height: 1.25rem; }
 @media (max-width: 640px) { .er-bom th, .er-bom td { padding-left: 0.3rem; padding-right: 0.4rem; } .er-twist { flex-basis: 1.8rem; } }
+
+.er-sku { white-space: nowrap; color: var(--color-gray-500); }
+.er-date { font-weight: 400; }
+.er-show-s { display: none; }
+@media (max-width: 1000px) { .er-hide-m { display: none; } }
+@media (max-width: 640px) { .er-show-s { display: block; } }
