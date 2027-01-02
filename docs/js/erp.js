@@ -133,6 +133,28 @@
                         <td class="er-num">${left > 0 ? `<button type="button" class="er-btn main er-slim" data-act="receive" data-line="${l.line}" data-sku="${esc(l.sku)}" data-name="${esc(l.name)}" data-qty="${left}">Receive</button>` : tag('Received', 'ok')}${l.first && !brief ? ` <button type="button" class="er-btn er-slim" data-act="edit-po" data-id="${p.id}">Edit</button>` : ''}</td></tr>`; }).join('')}</tbody></table></div>` : empty('No open purchases.');
     }
 
+    // The bill of materials as a tree, for a product or for a part that is made.
+    function bomTree(b, data, key) {
+        if (tree.key !== key) tree = { key, open: new Set(b.bom.length === 1 ? ['0'] : []) };
+        tree.data = data; tree.nodes = {};
+        const TYPE = { part: 'Purchased', printed: 'Printed', raw: 'Raw material', assembly: 'Assembly', kit: 'Kit', packaging: 'Packaging' };
+        const pad = level => `style="padding-left:${0.5 + level * 1.25}rem"`;
+        const rows = (list, level, up) => list.flatMap((n, x) => {
+            const path = up + (n.up?.line || x), c = b.each(n), link = n.sku && !['kit', 'choice'].includes(n.type) && n.stocked, holds = ['kit', 'assembly', 'printed'].includes(n.type);
+            tree.nodes[path] = n;
+            const have = n.digital || n.type === 'choice' || n.unmapped ? null : n.type === 'kit' ? b.sets(n) : n.stocked ? b.avail(n.sku) : null;
+            return [`<tr data-path="${path}" data-level="${level}"${n.children.length ? ' data-full' : ''}><td ${pad(level)}><div class="er-node">${n.children.length ? `<button type="button" class="er-twist" data-act="twist" data-path="${path}" aria-label="What is in ${esc(n.name)}"></button>` : '<span class="er-twist"></span>'}<div>${link ? `<a href="#item/${enc(n.sku)}">${esc(n.name)}</a>` : esc(n.name)}${n.type === 'choice' ? `<div class="er-small er-muted">Depends on the order: ${n.options.map(esc).join(', or ')}</div>` : ''}${holds && !n.children.length ? `<button type="button" class="er-btn er-slim" data-act="add-node" data-path="${path}" aria-label="Add a bill of materials to ${esc(n.name)}">+ Add a bill of materials</button>` : ''}</div></div></td>
+                <td class="er-small er-hide-s">${n.digital ? 'Digital' : n.type === 'choice' ? 'Chosen per order' : TYPE[n.type] || ''}</td><td class="er-num">${qty(n.qty, n.uom)}</td>
+                <td class="er-num">${have != null ? `<span class="${have < n.qty ? 'er-low' : ''}">${qty(have, n.uom)}</span>` : n.sku && n.type !== 'choice' ? '<span class="er-small er-muted">Not counted</span>' : ''}</td>
+                <td class="er-num er-hide-s">${c == null ? '' : usd(c * n.qty) + (b.partial(n) ? '+' : '')}</td>
+                <td class="er-num">${n.sku ? `<button type="button" class="er-btn er-slim" data-act="edit-node" data-path="${path}" aria-label="Edit ${esc(n.name)}">Edit</button>` : ''}</td></tr>`,
+                ...rows(n.children, level + 1, path + '.'),
+                ...(n.children.length ? [`<tr data-path="${path}.add" data-level="${level + 1}"><td ${pad(level + 1)} colspan="6"><button type="button" class="er-btn er-slim" data-act="add-node" data-path="${path}">+ Add a part to ${esc(n.name)}</button></td></tr>`] : [])];
+        });
+        setTimeout(paintTree);
+        return `<div class="er-bar" style="margin-top:1.5rem"><h2>Bill of materials</h2><div class="er-row"><button type="button" class="er-btn er-slim" data-act="tree-less">Close a level</button><button type="button" class="er-btn er-slim" data-act="tree-more">Open a level</button></div></div><div class="er-tablewrap"><table class="er-bom"><thead><tr><th>Component</th><th class="er-hide-s">Type</th><th class="er-num">Qty for 1</th><th class="er-num">Available</th><th class="er-num er-hide-s">Cost</th><th></th></tr></thead><tbody>${rows(b.bom, 0, '').join('')}</tbody></table></div>`;
+    }
+
     const screens = {
         async today() {
             const [states, jobs, plan, buys, problems, picks] = await Promise.all(
@@ -230,30 +252,13 @@
             const data = await api('products'), p = sellable(data).find(x => x.key === key);
             if (!p) return empty('That product was not found.');
             const b = bomOf(key, data);
-            if (tree.key !== key) tree = { key, open: new Set(b.bom.length === 1 ? ['0'] : []) };
-            tree.data = data; tree.nodes = {};
-            const TYPE = { part: 'Purchased', printed: 'Printed', raw: 'Raw material', assembly: 'Assembly', kit: 'Kit', packaging: 'Packaging' };
-            const pad = level => `style="padding-left:${0.5 + level * 1.25}rem"`;
-            const rows = (list, level, up) => list.flatMap((n, x) => {
-                const path = up + (n.up?.line || x), c = b.each(n), link = n.sku && !['kit', 'choice'].includes(n.type) && n.stocked, holds = ['kit', 'assembly', 'printed'].includes(n.type);
-                tree.nodes[path] = n;
-                const have = n.digital || n.type === 'choice' || n.unmapped ? null : n.type === 'kit' ? b.sets(n) : n.stocked ? b.avail(n.sku) : null;
-                return [`<tr data-path="${path}" data-level="${level}"${n.children.length ? ' data-full' : ''}><td ${pad(level)}><div class="er-node">${n.children.length ? `<button type="button" class="er-twist" data-act="twist" data-path="${path}" aria-label="What is in ${esc(n.name)}"></button>` : '<span class="er-twist"></span>'}<div>${link ? `<a href="#item/${enc(n.sku)}">${esc(n.name)}</a>` : esc(n.name)}${n.type === 'choice' ? `<div class="er-small er-muted">Depends on the order: ${n.options.map(esc).join(', or ')}</div>` : ''}${holds && !n.children.length ? `<button type="button" class="er-btn er-slim" data-act="add-node" data-path="${path}" aria-label="Add a bill of materials to ${esc(n.name)}">+ Add a bill of materials</button>` : ''}</div></div></td>
-                    <td class="er-small er-hide-s">${n.digital ? 'Digital' : n.type === 'choice' ? 'Chosen per order' : TYPE[n.type] || ''}</td><td class="er-num">${qty(n.qty, n.uom)}</td>
-                    <td class="er-num">${have != null ? `<span class="${have < n.qty ? 'er-low' : ''}">${qty(have, n.uom)}</span>` : n.sku && n.type !== 'choice' ? '<span class="er-small er-muted">Not counted</span>' : ''}</td>
-                    <td class="er-num er-hide-s">${c == null ? '' : usd(c * n.qty) + (b.partial(n) ? '+' : '')}</td>
-                    <td class="er-num">${n.sku ? `<button type="button" class="er-btn er-slim" data-act="edit-node" data-path="${path}" aria-label="Edit ${esc(n.name)}">Edit</button>` : ''}</td></tr>`,
-                    ...rows(n.children, level + 1, path + '.'),
-                    ...(n.children.length ? [`<tr data-path="${path}.add" data-level="${level + 1}"><td ${pad(level + 1)} colspan="6"><button type="button" class="er-btn er-slim" data-act="add-node" data-path="${path}">+ Add a part to ${esc(n.name)}</button></td></tr>`] : [])];
-            });
-            setTimeout(paintTree);
             return `<p><a href="#products">&larr; All products</a></p><div class="er-bar"><h2>${esc(p.name)}</h2>${canShip(b)}</div><p class="er-small er-muted" style="margin:-0.5rem 0 0.75rem">BW part # ${esc(productNo(p))}</p><div class="er-row" style="margin-bottom:0.9rem;align-items:flex-start"><p class="grow er-desc" style="white-space:pre-line">${data.texts[key] ? esc(data.texts[key]) : '<span class="er-muted">No description yet.</span>'}</p><button type="button" class="er-btn er-slim" data-act="edit-text" data-key="${esc(key)}" data-name="${esc(p.name)}">Edit description</button></div>
                 <div class="er-card"><p><strong>${num(b.now)}</strong> can ship from finished stock.${b.now < 999 && b.limits.length ? ` Limited by: ${b.limits.slice(0, 6).map(esc).join('; ')}.` : ''}</p>
                 <p><strong>${b.made >= 999 ? '999 or more' : num(b.made)}</strong> can ship if you first make what you have the materials for.${b.made < 999 && b.block.length ? ` To ship more, you still need: ${b.block.map(esc).join('; ')}.` : ''}</p>
                 <p style="margin-top:0.5rem">${p.price == null ? 'Not in the shop' : 'Price ' + usd(p.price / 100)} · avg cost <strong>${money(b.avg)}</strong> · last cost <strong>${money(b.last)}</strong>${b.last.on ? ` as of ${day(b.last.on)}` : ''}</p>
                 ${b.unknown.size ? `<p class="er-small er-muted">Cost not known yet, so not included: ${[...b.unknown].map(esc).join('; ')}.</p>` : ''}
                 ${b.waits.length ? `<p class="er-small er-muted">Not included until the order decides it: ${b.waits.map(esc).join('; ')}.</p>` : ''}</div>
-                <div class="er-bar" style="margin-top:1.5rem"><h2>Bill of materials</h2><div class="er-row"><button type="button" class="er-btn er-slim" data-act="tree-less">Close a level</button><button type="button" class="er-btn er-slim" data-act="tree-more">Open a level</button></div></div><div class="er-tablewrap"><table class="er-bom"><thead><tr><th>Component</th><th class="er-hide-s">Type</th><th class="er-num">Qty for 1</th><th class="er-num">Available</th><th class="er-num er-hide-s">Cost</th><th></th></tr></thead><tbody>${rows(b.bom, 0, '').join('')}</tbody></table></div>
+                ${bomTree(b, data, key)}
                 <p class="er-small er-muted" style="margin-top:0.6rem">Press the arrow to see what a line is made of. ${p.contains?.length ? 'The top lines come from the shop, so they are changed there. ' : ''}Changes apply to new orders and jobs; open ones keep the parts they started with. Available means on hand and not allocated to an order or job. Red means fewer than one product needs. A + after a cost means part of it is not known yet.</p>`;
         },
 
@@ -277,8 +282,8 @@
             return `<p><a href="#stock">&larr; All inventory</a></p><h2>${esc(i.name)}</h2><p class="er-muted er-small">${esc(i.sku)}${i.unit_cost != null ? ` · average cost ${usd(i.unit_cost)} ${i.uom === 'g' ? 'a gram' : 'each'}` : ''}${known?.last_cost != null ? ` · last cost ${usd(known.last_cost)} (${day(known.last_cost_on)})` : ''} · reorder point ${qty(i.reorder_point, i.uom)}</p>${idle || label ? `<p>${idle ? tag('Not used in any product', label ? '' : 'warn') : ''} ${label ? tag(LABELS[label]) : ''}</p>` : ''}
                 <div class="er-card" data-sku="${esc(sku)}" style="margin-top:0.75rem"><p><strong>${qty(i.on_hand, i.uom)}</strong> on hand, ${qty(i.reserved, i.uom)} allocated, ${qty(i.on_order, i.uom)} on order${Number(i.on_hold) ? `, ${qty(i.on_hold, i.uom)} on hold` : ''}</p><p>${esc(binsText(i.bins)) || 'Not in any bin'}</p>
                 <div class="er-row" style="margin-top:0.75rem"><button type="button" class="er-btn main" data-act="count">Adjust Count</button><button type="button" class="er-btn" data-act="move">Move</button>${can && mine.length ? '<button type="button" class="er-btn" data-act="build" data-sku="' + esc(sku) + '">Create job</button>' : ''}<button type="button" class="er-btn" data-act="edit-item">Edit</button></div></div>
-                ${can ? `<h2>Bill of materials</h2>${mine.length ? mine.map(r => `<div class="er-card" style="margin-bottom:0.6rem"><div class="er-bar"><h3>${esc(r.name)}${r.is_default ? ' (usual)' : ''}</h3><button type="button" class="er-btn" data-act="edit-recipe" data-sku="${esc(sku)}" data-recipe="${esc(r.name)}">Edit</button></div>${r.lines.map(l => `<p>${qty(l.qty, l.uom)} × ${esc(l.name)}</p>`).join('')}</div>`).join('') : empty('No bill of materials yet, so a job cannot make this.')}
-                    ${mine.length ? '' : `<p style="margin-top:0.6rem"><button type="button" class="er-btn" data-act="edit-recipe" data-sku="${esc(sku)}" data-recipe="${i.type === 'printed' ? 'White PETG' : 'Standard'}">Add a bill of materials</button></p>`}` : ''}
+                ${can ? bomTree(bomOf('sku:' + sku, data), data, 'sku:' + sku) + `<p class="er-small er-muted" style="margin-top:0.6rem">${mine.length ? 'Press the arrow to see what a part is made of.' : `Nothing in it yet, so a job cannot make it. Add its first part${i.type === 'assembly' ? ', which can be another assembly' : ''}.`}</p>` : ''}
+                ${can && mine.length > 1 ? `<h2>Other ways to make it</h2>${mine.filter(r => !r.is_default).map(r => `<div class="er-card" style="margin-bottom:0.6rem"><div class="er-bar"><h3>${esc(r.name)}</h3><button type="button" class="er-btn er-slim" data-act="edit-recipe" data-sku="${esc(sku)}" data-recipe="${esc(r.name)}">Edit</button></div>${r.lines.map(l => `<p>${qty(l.qty, l.uom)} × ${esc(l.name)}</p>`).join('')}</div>`).join('')}` : ''}
                 ${used.length ? `<h2>Where used</h2><ul class="er-list">${used.map(u => `<li><div class="er-row"><span class="grow">${items.find(x => x.sku === u.sku && x.type !== 'kit') ? `<a href="#item/${enc(u.sku)}">${esc(u.name)}</a>` : esc(u.name)}</span><span class="er-num">${qty(u.qty, i.uom)} each</span></div></li>`).join('')}</ul>` : ''}
                 <h2>History</h2>${log.length ? `<div class="er-tablewrap"><table><thead><tr><th>When</th><th>What</th><th>Bin</th><th class="er-num">Change</th></tr></thead><tbody>${log.map(t => `<tr><td class="er-small">${day(t.at)}</td><td>${WHAT[t.type] || esc(t.type)}${t.ref ? ' · ' + esc(t.ref) : ''}${t.by_email ? `<div class="er-small er-muted">${esc(t.by_email)}</div>` : ''}</td><td>${esc({ STAGE: 'Staging', WIP: 'In process' }[t.bin] || binName(t.bin))}</td><td class="er-num">${Number(t.qty) > 0 ? '+' : ''}${qty(t.qty, t.uom)}</td></tr>`).join('')}</tbody></table></div>` : empty('Nothing has happened to this part yet.')}`;
         },
@@ -421,6 +426,9 @@
     }
     const TYPES = { part: 'Purchased part', printed: 'Printed part', assembly: 'Assembly', packaging: 'Packaging', raw: 'Raw material: filament (grams)' };
     const typeSelect = (now, list) => `<select name="type">${list.map(k => `<option value="${k}"${k === now ? ' selected' : ''}>${TYPES[k]}</option>`).join('')}</select>`;
+    const AUTO = { part: 'P', printed: 'PR', assembly: 'ASM', packaging: 'PKG', raw: 'RAW' };
+    const autoNo = (type, all) => { const p = AUTO[type] + '-', used = all.filter(i => new RegExp(`^${p}\\d+$`).test(i.sku)).map(i => Number(i.sku.slice(p.length))); return p + (Math.max(1000, ...used) + 1); };
+    const noField = name => `<div class="er-field-div"><label for="er-no">Part number</label><div class="er-auto"><input id="er-no" name="${name}" required autocapitalize="characters" autocomplete="off" placeholder="Type one, like CAM-C113"><button type="button" class="er-btn" data-act="auto-no">Auto-generate</button></div></div>`;
     const costField = i => field(i?.uom === 'g' ? 'Average cost a gram ($)' : ['printed', 'assembly'].includes(i?.type) ? 'Average cost each ($). Leave empty to add up its parts' : i ? 'Average cost each ($)' : 'Cost each ($)', `<input type="number" name="cost" min="0" step="any" value="${i?.unit_cost ?? ''}">`);
     const countField = on => `<label class="er-check"><input type="checkbox" name="stocked"${on ? ' checked' : ''}> Keep a count of this part</label>`;
     const num0 = (f, n) => val(f, n) === '' ? null : Number(val(f, n));
@@ -525,15 +533,16 @@
             $('er-skus').innerHTML = tree.data.items.filter(i => i.sku !== n.sku && (kit ? i.type !== 'raw' : !['kit', 'choice'].includes(i.type))).map(i => `<option value="${esc(i.sku)}">${esc(i.name)}</option>`).join('');
             openForm(`Add a part to ${n.name}`, field('Which part?', '<select name="mode" data-mode><option value="old">One already in the system</option><option value="new">A new part</option></select>')
                 + `<fieldset data-for="old">${field('Part: type a name or part number', `<input name="sku" list="er-skus" required autocomplete="off"${n.type === 'printed' && !n.children.length ? ' value="PETG-WHITE"' : ''}>`)}</fieldset>`
-                + `<fieldset data-for="new" hidden disabled>${field('Name', '<input name="name" required>')}${field('Part number (short, like CAM-C113)', '<input name="newsku" required autocapitalize="characters" autocomplete="off">')}${field('Type', typeSelect('part', ['part', 'printed', 'assembly', 'packaging', ...(kit ? [] : ['raw'])]))}${costField()}${field('Reorder point (optional)', '<input type="number" name="min" min="0" step="any" value="0">')}${countField(true)}</fieldset>`
+                + `<fieldset data-for="new" hidden disabled>${field('Name', '<input name="name" required>')}${field('Type', typeSelect('part', ['part', 'printed', 'assembly', 'packaging', ...(kit ? [] : ['raw'])]))}${noField('newsku')}${costField()}${field('Reorder point (optional)', '<input type="number" name="min" min="0" step="any" value="0">')}${countField(true)}</fieldset>`
                 + field(`Quantity in one ${n.name} (filament in grams)`, `<input type="number" name="qty" min="0.001" step="any" required${n.type === 'printed' ? '' : ' value="1"'}>`), 'Add part',
             async f => { const fresh = val(f, 'mode') === 'new', line = { parent: n.sku, qty: Number(val(f, 'qty')), add: true };
                 await api('part_save', fresh ? { ...line, new: true, new_sku: val(f, 'newsku').toUpperCase(), item: { name: val(f, 'name'), type: val(f, 'type'), unit_cost: num0(f, 'cost'), reorder_point: num0(f, 'min') || 0, stocked: f.elements.stocked.checked } } : { ...line, sku: val(f, 'sku').toUpperCase() });
                 tree.open.add(d.path); return 'Part added'; });
         },
+        'auto-no': async (d, el) => { const f = el.closest('form'), box = f.querySelector('#er-no'); autoParts = (await api('products')).items; box.value = box.dataset.auto = autoNo(f.elements.type.value, autoParts); },
         'label-item': d => openForm('Why do you keep this part?', field(items.find(x => x.sku === d.sku).name, labelSelect(d.label)), 'Save', async f => { await api('item_save', { sku: d.sku, label: val(f, 'label') }); return 'Label saved'; }),
-        'new-item': () => openForm('New part', field('Name', '<input name="name" required>') + field('Part number (short, like CAM-C113)', '<input name="sku" required autocapitalize="characters" autocomplete="off">') + field('Type', '<select name="type"><option value="part">Purchased part</option><option value="printed">Printed part</option><option value="assembly">Assembly</option><option value="raw">Raw material: filament (grams)</option><option value="packaging">Packaging</option></select>') + field('Cost each ($, optional)', '<input type="number" name="cost" min="0" step="any">') + field('Reorder point (optional)', '<input type="number" name="min" min="0" step="any" value="0">'), 'Add part',
-            async f => { const sku = val(f, 'sku').toUpperCase(); await api('item_save', { new: true, new_sku: sku, name: val(f, 'name'), type: val(f, 'type'), unit_cost: val(f, 'cost') || null, reorder_point: Number(val(f, 'min') || 0) }); location.hash = `item/${enc(sku)}`; return 'Part added'; }),
+        'new-item': () => openForm('New part', field('Name', '<input name="name" required>') + field('Type', typeSelect('part', ['part', 'printed', 'assembly', 'packaging', 'raw'])) + noField('sku') + field('Cost each ($, optional)', '<input type="number" name="cost" min="0" step="any">') + field('Reorder point (optional)', '<input type="number" name="min" min="0" step="any" value="0">'), 'Add part',
+            async f => { const sku = val(f, 'sku').toUpperCase(); await api('item_save', { new: true, new_sku: sku, name: val(f, 'name'), type: val(f, 'type'), unit_cost: val(f, 'cost') || null, reorder_point: Number(val(f, 'min') || 0) }); location.hash = `item/${enc(sku)}`; return val(f, 'type') === 'assembly' ? 'Assembly added. Now add its parts' : 'Part added'; }),
         'edit-recipe': d => { const r = recipes.find(x => x.sku === d.sku && x.name === d.recipe); skuOptions(i => i.type !== 'kit' && i.sku !== d.sku); openForm(`Bill of materials: ${d.recipe}`, '<p class="er-small er-muted" style="margin-bottom:0.75rem">Parts for one piece. Filament is in grams. Jobs already created keep their old one. To remove a part, clear its box.</p>' + linesEditor(false, r ? r.lines.map(l => ({ sku: l.sku, qty: Number(l.qty) })) : d.recipe.endsWith(' PETG') ? [{ sku: 'PETG-' + d.recipe.split(' ')[0].toUpperCase() }] : []), 'Save',
             async f => { await api('recipe_save', { sku: d.sku, recipe: d.recipe, lines: readLines(f) }); return 'Bill of materials saved'; }); },
         'new-order': () => { skuOptions(i => i.type !== 'raw'); openForm('New order', field('Kind', '<select name="kind"><option value="sale">Sale</option><option value="gift">Gift</option><option value="promo">Promotion</option><option value="loan">Loan</option></select>') + field('Order number', `<input name="no" required value="M-${new Date().toISOString().slice(2, 10).replace(/-/g, '')}-${String(Date.now() % 1000).padStart(3, '0')}">`) + field('Name', '<input name="name" required>') + field('Email (optional)', '<input type="email" name="email">') + field('Ship to', '<textarea name="addr" rows="2"></textarea>') + field('Total paid ($)', '<input type="number" name="total" min="0" step="0.01" value="0">') + linesEditor(false), 'Create order',
@@ -559,7 +568,10 @@
         catch (x) { if (x instanceof SignedOut) signIn(); else if (x instanceof CodeNeeded) { role = ''; render(); } else toast(x.message); }
         finally { el.disabled = false; }
     });
+    let autoParts = [];
     document.addEventListener('change', e => {
+        // A generated number follows the type; one typed by hand is left alone.
+        if (e.target.name === 'type') { const box = e.target.form?.querySelector('#er-no'); if (box?.dataset.auto && box.value === box.dataset.auto) box.value = box.dataset.auto = autoNo(e.target.value, autoParts); }
         if (!e.target.matches('[data-mode]')) return;
         dialog.querySelectorAll('fieldset[data-for]').forEach(x => { x.hidden = x.disabled = x.dataset.for !== e.target.value; });
     });

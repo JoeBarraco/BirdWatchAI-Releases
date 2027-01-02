@@ -35,10 +35,11 @@ h3 { font-size: 1rem; font-weight: 600; }
 :focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; }
 main:focus { outline: none; }
 
-.er-head { display: flex; align-items: center; gap: 0.75rem; padding: 0.6rem 1rem; background: var(--bg-card); border-bottom: 1px solid var(--border); }
-.er-head h1 { font-size: 1.2rem; flex: 1; }
+.er-head { position: sticky; top: 0; z-index: 3; height: 58px; display: flex; align-items: center; gap: 0.75rem; padding: 0 1rem; background: var(--bg-card); border-bottom: 1px solid var(--border); }
+.er-brand { flex: 1; display: flex; align-items: center; gap: 0.6rem; text-decoration: none; color: inherit; }
+.er-head h1 { font-size: 1.35rem; }
 .er-back { text-decoration: none; font-size: 1.3rem; padding: 0.25rem 0.5rem; }
-.er-nav { display: flex; gap: 0.25rem; padding: 0.4rem 1rem; background: var(--bg-card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 2; overflow-x: auto; }
+.er-nav { display: flex; gap: 0.25rem; padding: 0.4rem 1rem; background: var(--bg-card); border-bottom: 1px solid var(--border); position: sticky; top: 58px; z-index: 2; overflow-x: auto; }
 .er-nav a { padding: 0.5rem 0.8rem; border-radius: 8px; text-decoration: none; color: var(--color-gray-700); font-weight: 500; white-space: nowrap; }
 .er-nav a:hover { background: var(--bg-sub); }
 .er-nav a[aria-current] { background: var(--color-primary); color: var(--on-primary); }
@@ -143,3 +144,5 @@ dialog fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .er-show-only { display: none; }
 @media (max-width: 640px) { .er-show-only { display: table-cell; } }
 @media (max-width: 640px) { .er-dense td.er-num .er-btn { display: block; width: 100%; margin: 0.2rem 0; } .er-dense th, .er-dense td { padding: 0.35rem 0.4rem; } }
+.er-auto { display: flex; gap: 0.5rem; } .er-auto input { flex: 1; min-width: 0; } .er-auto .er-btn { white-space: nowrap; }
+.er-field-div { margin-bottom: 0.8rem; font-weight: 500; } .er-field-div > label { display: block; margin-bottom: 0.2rem; }

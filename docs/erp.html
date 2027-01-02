@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
 <title>FlightDeck · BirdWatchAI admin</title>
+<link rel="icon" type="image/png" href="images/flightdeck-logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Source+Sans+3:wght@400;500;600&display=swap" rel="stylesheet">
@@ -12,12 +13,12 @@
     // Same theme switch as the community page (localStorage 'bwai-theme'), applied before paint.
     try { const t = localStorage.getItem('bwai-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch {}
 </script>
-<link rel="stylesheet" href="css/erp.css?v=9789c9cb">
+<link rel="stylesheet" href="css/erp.css?v=8695ad28">
 </head>
 <body>
 <header class="er-head">
     <a class="er-back" href="community.html" aria-label="Back to the community page">&larr;</a>
-    <h1>FlightDeck</h1>
+    <a class="er-brand" href="#today"><img src="images/flightdeck-logo.png" alt="" width="36" height="36"><h1>FlightDeck</h1></a>
     <button type="button" class="er-btn" data-act="refresh">Refresh</button>
 </header>
 <nav class="er-nav" id="er-nav" aria-label="Sections" hidden></nav>
@@ -26,6 +27,6 @@
 <div id="er-toast" role="status" aria-live="polite"></div>
 <datalist id="er-skus"></datalist>
 <script src="js/admin-code.js?v=95bc70dc"></script>
-<script src="js/erp.js?v=a0ab35be"></script>
+<script src="js/erp.js?v=8d25d7fc"></script>
 </body>
 </html>
