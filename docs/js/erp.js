@@ -190,9 +190,9 @@
             const list = await api('bins');
             return { cols: ['Bin', 'BW part #', 'Name', '#Should be', '#Counted'], rows: list.filter(b => Number(b.qty)).map(b => [binName(b.bin), b.sku, b.name, q$(b.qty, b.uom), '']), note: 'Enter differences with Adjust Count on the part.' };
         }],
-        margin: ['Product margins', 'Price against what the parts cost today.', async () => {
+        margin: ['Product margins', 'Price against what the parts cost today, for everything you sell.', async () => {
             const data = await api('products');
-            return { cols: ['BW part #', 'Product', '#Price', '#Parts, avg cost', '#Left', '#Left %', 'Cost complete?'], rows: sellable(data).filter(p => p.price != null).map(p => { const c = bomOf(p.key, data).avg, pr = p.price / 100; return [productNo(p), p.name, $$(pr), $$(c.v), $$(pr - c.v), { v: Math.round((1 - c.v / pr) * 1000) / 10, t: `${Math.round((1 - c.v / pr) * 100)}%` }, c.part ? 'No, some parts have no cost' : 'Yes']; }), note: 'Parts only. Your time, packing, postage, card fees and tax are not included, so the real margin is lower.' };
+            return { cols: ['BW part #', 'Product', '#Price', '#Parts, avg cost', '#Left', '#Left %', 'Cost complete?'], rows: [...sellable(data), ...data.shop.filter(x => x.active && !x.ships).map(x => ({ ...x, digital: true }))].filter(p => p.price > 0).map(p => { const c = bomOf(p.key, data).avg, pr = p.price / 100; return [productNo(p), p.name, $$(pr), $$(c.v), $$(pr - c.v), { v: Math.round((1 - c.v / pr) * 1000) / 10, t: `${Math.round((1 - c.v / pr) * 100)}%` }, p.digital ? 'Digital, no parts' : c.part ? 'No, some parts have no cost' : 'Yes']; }), note: 'Parts only. Digital items have no parts, so all of the price is left. Your time, packing, postage, card fees and tax are not included, so the real margin is lower.' };
         }],
         sales: ['Sales by month', 'Orders and what came in.', async () => {
             const by = {}; for (const o of (await api('orders')).filter(o => o.status !== 'cancelled')) { const m = by[isoDay(new Date(o.ordered_at)).slice(0, 7)] ??= { n: 0, free: 0, paid: 0, parts: 0, post: 0, gaps: 0 }; m.n++; if (!o.total_cents) m.free++; m.paid += o.total_cents / 100; m.parts += Number(o.parts_cost || 0); m.post += (o.postage_cents || 0) / 100; if (o.parts_cost == null) m.gaps++; }
