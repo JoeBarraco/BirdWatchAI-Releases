@@ -162,4 +162,19 @@ dialog fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .er-in a { color: var(--color-gray-700); }
 div.er-in { color: var(--color-gray-500); max-width: 60ch; }
 .er-tag.info { background: var(--info-bg); color: var(--info); }
-.er-gap { max-width: 68ch; margin-top: 0.25rem; } .er-gap a { color: inherit; }
+.er-nowrap { white-space: nowrap; }
+.er-orders td, .er-products td { vertical-align: top; }
+.er-orders td, .er-orders td.er-small { font-size: 0.9rem; }
+@media (min-width: 1001px) { .er-orders { table-layout: fixed; } .er-orders th:nth-child(1) { width: 6.5rem; } .er-orders th:nth-child(2) { width: 7.5rem; } .er-orders th:nth-child(3) { width: 11rem; } .er-orders th:nth-child(5) { width: 4rem; } .er-orders th:nth-child(6) { width: 6.5rem; } .er-orders th:nth-child(7) { width: 6rem; } .er-orders th:nth-child(8) { width: 9rem; } .er-orders th:nth-child(9) { width: 9.5rem; } }
+.er-products td { font-size: 0.875rem; line-height: 1.35; }
+.er-products .er-about { max-width: 20rem; font-size: 0.8125rem; }
+.er-products .er-about > div { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.er-products .er-state { white-space: nowrap; }
+.er-products .er-date { font-size: 0.75rem; white-space: nowrap; }
+.er-bullets { margin: 0.15rem 0 0; padding-left: 1.1rem; list-style: disc; }
+.er-bullets li { margin: 0.1rem 0; }
+.er-card .er-bullets { margin-bottom: 0.5rem; }
+.er-gaphead { font-weight: 600; }
+.er-products .er-bullets { font-size: 0.8125rem; }
+.er-dense.er-facts tr + tr th { border-top: 1px solid var(--border); }
+.er-facts th { width: 8rem; font-weight: 600; text-align: left; vertical-align: top; }

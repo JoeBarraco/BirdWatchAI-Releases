@@ -290,13 +290,16 @@
         async orders() {
             const [orders, states] = await Promise.all([api('orders'), api('open_orders')]);
             const st = Object.fromEntries(states.map(s => [s.order_no, s.state]));
-            const row = o => `<li><a class="er-link" href="#order/${enc(o.order_no)}"><div class="er-row"><div class="grow"><div class="er-title">${esc(o.order_no)} · ${esc(o.customer || 'No name')}</div>
-                <div class="er-small er-muted">${day(o.ordered_at)} · ${(o.lines || []).map(l => `${num(l.qty)} × ${esc(l.name)}`).join(', ')}</div></div>
-                ${o.status === 'open' ? stateTag(ORDER_STATE, st[o.order_no]) : tag(o.status === 'closed' ? 'Done' : o.status[0].toUpperCase() + o.status.slice(1))}</div></a></li>`;
+            const lines = (o, f) => (o.lines || []).map(l => `<div>${f(l)}</div>`).join('');
+            const sent = o => o.shipped_at ? `${day(o.shipped_at).replace(/, \d{4}$/, '')}${o.tracking ? `<div class="er-muted er-date">${esc([o.carrier, o.tracking].filter(Boolean).join(' '))}</div>` : ''}` : '';
+            const row = o => `<tr><td class="er-nowrap"><a href="#order/${enc(o.order_no)}">${esc(o.order_no)}</a><div class="er-show-s er-small er-muted">${day(o.ordered_at).replace(/, \d{4}$/, '')}</div></td><td class="er-small er-hide-s er-nowrap">${day(o.ordered_at)}</td><td>${esc(o.customer || 'No name')}<div class="er-show-s er-small er-muted">${lines(o, l => `${num(l.qty)} × ${esc(l.name)}`)}</div></td>
+                <td class="er-hide-s">${lines(o, l => esc(l.name))}</td><td class="er-num er-hide-s">${lines(o, l => num(l.qty))}</td><td class="er-num er-hide-s">${usd(o.total_cents / 100)}</td><td class="er-small er-hide-m">${esc(o.channel)}</td><td class="er-small er-hide-m">${sent(o)}</td>
+                <td class="er-num">${o.status === 'open' ? stateTag(ORDER_STATE, st[o.order_no]) : tag(o.status === 'closed' ? 'Done' : o.status[0].toUpperCase() + o.status.slice(1))}</td></tr>`;
+            const table = list => `<div class="er-tablewrap"><table class="er-dense er-orders"><thead><tr><th>Order #</th><th class="er-hide-s">Ordered</th><th>Customer</th><th class="er-hide-s">Item</th><th class="er-num er-hide-s">Qty</th><th class="er-num er-hide-s">Total</th><th class="er-hide-m">From</th><th class="er-hide-m">Sent</th><th class="er-num">Status</th></tr></thead><tbody>${list.map(row).join('')}</tbody></table></div>`;
             const open = orders.filter(o => o.status === 'open'), past = orders.filter(o => o.status !== 'open');
             return `<div class="er-bar"><h2>Open orders</h2><button type="button" class="er-btn main" data-act="new-order">New order</button></div>
-                ${open.length ? `<ul class="er-list">${open.map(row).join('')}</ul>` : empty('No open orders. Paid shop orders appear here by themselves.')}
-                <h2>Past orders</h2>${past.length ? `<ul class="er-list">${past.map(row).join('')}</ul>` : empty('None yet.')}`;
+                ${open.length ? table(open) : empty('No open orders. Paid shop orders appear here by themselves.')}
+                <h2>Past orders</h2>${past.length ? table(past) : empty('None yet.')}`;
         },
 
         async order(no) {
@@ -312,12 +315,12 @@
                 picking: '<a class="er-btn main" style="text-decoration:none;display:inline-flex;align-items:center" href="#pick">Open the pick list</a>',
                 ready: '<button type="button" class="er-btn main" data-act="order-ship">Ship it</button>',
             }[state] || '';
+            const facts = [['Ordered', day(o.ordered_at)], ['From', esc(o.channel)], ['Customer', esc(o.customer || '')], ['Email', esc(o.email || '')], ['Ship to', addr.map(esc).join('<br>')],
+                ['Sent', o.shipped_at || o.tracking ? [day(o.shipped_at), esc([o.carrier, o.tracking].filter(Boolean).join(' '))].filter(Boolean).join(', ') : ''], ['Parts cost', o.parts_cost != null ? usd(o.parts_cost) : ''], ['Postage', o.postage_cents ? usd(o.postage_cents / 100) : '']];
             return `<p><a href="#orders">&larr; All orders</a></p><div class="er-bar"><h2>${esc(o.order_no)} · ${esc(o.customer || 'No name')}</h2>${o.status === 'open' ? stateTag(ORDER_STATE, state) : tag(o.status === 'closed' ? 'Done' : o.status)}</div>
-                <div class="er-card" data-order="${esc(no)}"><p>${(o.lines || []).map(l => `${num(l.qty)} × ${esc(l.name)}`).join('<br>')}</p>
-                <p class="er-muted er-small" style="margin:0.5rem 0">${day(o.ordered_at)} · ${esc(o.channel)} · ${usd(o.total_cents / 100)}${o.email ? ' · ' + esc(o.email) : ''}</p>
-                ${addr.length ? `<p style="margin-bottom:0.75rem">${addr.map(esc).join('<br>')}</p>` : ''}
-                ${o.tracking ? `<p>Sent ${day(o.shipped_at)} by ${esc(o.carrier || '')}, tracking ${esc(o.tracking)}</p>` : ''}
-                ${o.parts_cost != null ? `<p class="er-small er-muted">Parts cost ${usd(o.parts_cost)}${o.postage_cents ? `, postage ${usd(o.postage_cents / 100)}` : ''}</p>` : ''}
+                <div class="er-tablewrap"><table class="er-dense er-facts"><tbody>${facts.filter(f => f[1]).map(f => `<tr><th scope="row">${f[0]}</th><td>${f[1]}</td></tr>`).join('')}</tbody></table></div>
+                <h2>Items</h2><div class="er-tablewrap"><table class="er-dense"><thead><tr><th>Item</th><th class="er-num">Qty</th></tr></thead><tbody>${(o.lines || []).map(l => `<tr><td>${esc(l.name)}</td><td class="er-num">${num(l.qty)}</td></tr>`).join('')}</tbody><tfoot><tr><td>Order total</td><td class="er-num">${usd(o.total_cents / 100)}</td></tr></tfoot></table></div>
+                <div${o.choices.length || o.status === 'open' ? ' class="er-card" style="margin-top:0.75rem"' : ''} data-order="${esc(no)}">
                 ${o.choices.map(c => `<div class="er-row" style="margin:0.5rem 0"><strong class="grow">${esc(c.name)} × ${num(c.qty)}</strong><select class="grow" aria-label="${esc(c.name)}" data-choice="${esc(c.choice)}"><option value="">Choose one</option>${c.options.map(x => `<option value="${esc(x.sku)}">${esc(x.name)}</option>`).join('')}</select>
                     ${c.qty > 1 ? `<input class="qty" type="number" min="1" max="${c.qty}" value="${c.qty}" aria-label="How many">` : ''}<button type="button" class="er-btn main" data-act="choose">Use this</button></div>`).join('')}
                 ${o.status === 'open' ? `<div class="er-row" style="margin-top:0.75rem">${act}<button type="button" class="er-btn danger" data-act="order-cancel">Cancel order</button></div>` : ''}</div>
@@ -353,9 +356,9 @@
         async products() {
             const [data, buys] = await Promise.all([api('products'), api('purchases')]); data.arrivals = arrivals(buys);
             return `<div class="er-bar"><h2>Products</h2><button type="button" class="er-btn main" data-act="product">New product</button></div><p class="er-muted" style="margin-bottom:0.75rem">What you sell and ship. Open one to see its bill of materials.</p>
-                <div class="er-tablewrap"><table><thead><tr><th class="er-hide-s">BW part #</th><th>Name</th><th class="er-num">Price</th><th class="er-num">Avg cost</th><th class="er-num er-hide-s">Last cost</th><th class="er-hide-s"></th></tr></thead><tbody>
-                ${sellable(data).map(p => { const b = bomOf(p.key, data), no = productNo(p); return `<tr><td class="er-small er-hide-s er-sku">${esc(no)}</td><td><a href="#product/${enc(p.key)}">${esc(p.name)}</a><div class="er-show-s er-small er-muted">${esc(no)}</div><div class="er-small er-muted er-desc">${esc(data.texts[p.key] || '')}</div>${gapLine(b, data)}<div class="er-show-s">${canShip(b)}</div></td>
-                    <td class="er-num">${p.price == null ? '<span class="er-small er-muted">Not in shop</span>' : usd(p.price / 100) + (p.here ? '<div class="er-small er-muted er-date">Planned</div>' : '')}</td><td class="er-num">${money(b.avg)}</td><td class="er-num er-hide-s">${lastCell(b.last)}</td><td class="er-num er-hide-s">${canShip(b)}</td></tr>`; }).join('')}</tbody></table></div>
+                <div class="er-tablewrap"><table class="er-dense er-products"><thead><tr><th class="er-hide-s">BW part #</th><th>Name</th><th class="er-hide-m">Description</th><th class="er-num">Price</th><th class="er-num er-hide-s">Avg cost</th><th class="er-num er-hide-s">Last cost</th><th class="er-hide-s">Status</th><th class="er-hide-s">Parts needed</th></tr></thead><tbody>
+                ${sellable(data).map(p => { const b = bomOf(p.key, data), no = productNo(p), gaps = gapLine(b, data); return `<tr><td class="er-hide-s er-sku">${esc(no)}</td><td><a href="#product/${enc(p.key)}">${esc(p.name)}</a><div class="er-show-s er-muted">${esc(no)}</div><div class="er-show-s">${canShip(b)}${gaps}</div></td><td class="er-muted er-hide-m er-about" title="${esc(data.texts[p.key] || '')}"><div>${esc(data.texts[p.key] || '')}</div></td>
+                    <td class="er-num">${p.price == null ? '<span class="er-muted">Not in shop</span>' : usd(p.price / 100) + (p.here ? '<div class="er-muted er-date">Planned</div>' : '')}</td><td class="er-num er-hide-s">${money(b.avg)}</td><td class="er-num er-hide-s">${lastCell(b.last)}</td><td class="er-hide-s er-state">${canShip(b)}</td><td class="er-hide-s">${gaps}</td></tr>`; }).join('')}</tbody></table></div>
                 <p class="er-small er-muted" style="margin-top:0.6rem">Avg cost is the average paid for what you have. Last cost is the newest price of each part, with the date of the newest one. A + means some parts have no cost yet.</p>
                 <p class="er-small er-muted"><strong>Can make</strong>: you have the materials, but it has to be built or printed first. <strong>When parts arrive</strong>: everything else it needs is on order. <strong>Missing parts</strong>: something it needs is not on hand or on order. Each count is for that product alone.</p>`;
         },
@@ -365,8 +368,8 @@
             if (!p) return empty('That product was not found.');
             const b = bomOf(key, data);
             return `<p><a href="#products">&larr; All products</a></p><div class="er-bar"><h2>${esc(p.name)}</h2><div class="er-row">${canShip(b)}${p.here ? `<button type="button" class="er-btn er-slim" data-act="product" data-sku="${esc(p.here)}">Edit</button><button type="button" class="er-btn er-slim danger" data-act="delete-part" data-sku="${esc(p.here)}">Delete</button>` : ''}</div></div><p class="er-small er-muted" style="margin:-0.5rem 0 0.75rem">BW part # ${esc(productNo(p))}</p><div class="er-row" style="margin-bottom:0.9rem;align-items:flex-start"><p class="grow er-desc" style="white-space:pre-line">${data.texts[key] ? esc(data.texts[key]) : '<span class="er-muted">No description yet.</span>'}</p><button type="button" class="er-btn er-slim" data-act="edit-text" data-key="${esc(key)}" data-name="${esc(p.name)}">Edit description</button></div>
-                <div class="er-card"><p><strong>${num(b.now)}</strong> can ship from finished stock.${b.now < 999 && b.limits.length ? ` Limited by: ${b.limits.slice(0, 6).map(esc).join('; ')}.` : ''}</p>
-                <p><strong>${b.made >= 999 ? '999 or more' : num(b.made)}</strong> can ship if you first make what you have the materials for.${b.made < 999 && b.block.length ? ` To ship more, you still need: ${b.block.map(esc).join('; ')}.` : ''}</p>
+                <div class="er-card"><p><strong>${num(b.now)}</strong> can ship from finished stock.${b.now < 999 && b.limits.length ? ' Limited by:' : ''}</p>${b.now < 999 && b.limits.length ? partList(b.limits.slice(0, 6), data) : ''}
+                <p><strong>${b.made >= 999 ? '999 or more' : num(b.made)}</strong> can ship if you first make what you have the materials for.${b.made < 999 && b.block.length ? ' To ship more, you still need:' : ''}</p>${b.made < 999 && b.block.length ? partList(b.block, data) : ''}
                 ${b.soon > b.made ? `<p><strong>${b.soon >= 999 ? '999 or more' : num(b.soon)}</strong> can ship once what is on order arrives.${b.due ? ` The next one can go after ${day(b.due)}.` : ' Not every part has a due date.'}</p>` : ''}
                 <p style="margin-top:0.5rem">${p.here ? 'Not in the shop' + (p.price == null ? '' : ` · planned price ${usd(p.price / 100)}`) : 'Price ' + usd(p.price / 100)} · avg cost <strong>${money(b.avg)}</strong> · last cost <strong>${money(b.last)}</strong>${b.last.on ? ` as of ${day(b.last.on)}` : ''}</p>
                 ${b.unknown.size ? `<p class="er-small er-muted">Cost not known yet, so not included: ${[...b.unknown].map(esc).join('; ')}.</p>` : ''}
@@ -652,11 +655,12 @@
     }
     const canShip = b => !b.leaves.length ? tag('No parts yet', 'warn') : b.unmapped ? tag('No bill of materials', 'bad') : b.now ? tag(`Can ship ${num(b.now)} now`, 'ok') : b.made ? tag(`Can make ${b.made >= 999 ? 'plenty' : num(b.made)}`, 'info')
         : b.soon ? tag(`${num(b.soon)} when parts arrive`, 'info') + (b.due ? `<div class="er-small er-muted er-date">Due ${day(b.due).replace(/, \d{4}$/, '')}</div>` : '') : tag('Missing parts', 'warn');
-    function gapLine(b, data) {
-        if (b.now || b.made || b.unmapped || !b.leaves.length || !b.gaps.length) return '';
-        const link = t => { const i = data.items.find(x => t === x.name || t.startsWith(x.name + ': ')); return i ? `<a href="#item/${enc(i.sku)}">${esc(i.name)}</a>${t === i.name ? '' : ' (no bill of materials yet)'}` : esc(t); };
-        return `<div class="er-small er-gap"><strong>${b.soon ? 'Waiting for' : 'Missing'}:</strong> ${b.gaps.map(link).join('; ')}</div>`;
+    // Parts named in a product's sums, as bullets: BW part #, name, then any note.
+    function partList(list, data) {
+        return `<ul class="er-bullets">${list.map(t => { const i = data.items.filter(x => t === x.name || t.startsWith(x.name + ': ')).sort((x, y) => y.name.length - x.name.length)[0], note = i && t !== i.name ? t.slice(i.name.length + 2) : '';
+            return i ? `<li><a href="#item/${enc(i.sku)}">${esc(i.sku)}</a> ${esc(i.name)}${note ? ` <span class="er-muted">(${esc(note)})</span>` : ''}</li>` : `<li>${esc(t)}</li>`; }).join('')}</ul>`;
     }
+    const gapLine = (b, data) => b.now || b.made || b.unmapped || !b.leaves.length || !b.gaps.length ? '' : `<div class="er-gaphead">${b.soon ? 'Waiting for' : 'Missing'}</div>${partList(b.gaps, data)}`;
     // What is still to come on open purchases, for the dates above.
     const arrivals = buys => buys.filter(p => p.status === 'open').flatMap(p => p.lines.map(l => ({ sku: l.sku, n: Math.max(0, l.qty - l.received), due: (p.due_at || '').slice(0, 10) })));
 
