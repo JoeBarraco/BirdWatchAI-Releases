@@ -110,3 +110,5 @@ dialog h2 { margin-bottom: 0.9rem; }
     .er-pick [data-act="fewer"] { order: 4; min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { #er-toast { transition: none; } }
+
+.er-low { color: var(--bad); }
