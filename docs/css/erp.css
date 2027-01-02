@@ -4,7 +4,7 @@
     --color-gray-500: #6f6a62; --color-gray-700: #4a4640; --color-gray-900: #2a2825;
     --bg-page: #faf8f5; --bg-card: #ffffff; --bg-input: #ffffff; --bg-sub: #f5f3f0;
     --border: #e8e4de; --border-input: #b9b3a9;
-    --ok: #256b42; --ok-bg: #e3f1e8; --warn: #944a00; --warn-bg: #fdebd6; --bad: #b03226; --bad-bg: #fbe1de; --mute-bg: #eeebe6;
+    --ok: #256b42; --ok-bg: #e3f1e8; --info: #1f5c8a; --info-bg: #e1eef8; --warn: #944a00; --warn-bg: #fdebd6; --bad: #b03226; --bad-bg: #fbe1de; --mute-bg: #eeebe6;
 }
 [data-theme="dark"] {
     color-scheme: dark;
@@ -12,7 +12,7 @@
     --color-gray-500: #a5a09a; --color-gray-700: #ccc8c2; --color-gray-900: #f0ede8;
     --bg-page: #1a1a18; --bg-card: #242420; --bg-input: #2e2e2a; --bg-sub: #2a2a26;
     --border: #3a3a34; --border-input: #66665c;
-    --ok: #7fd09a; --ok-bg: #1e3a2a; --warn: #ffb74d; --warn-bg: #4a3520; --bad: #ef9a9a; --bad-bg: #4a2020; --mute-bg: #34342f;
+    --ok: #7fd09a; --ok-bg: #1e3a2a; --info: #8cc4ee; --info-bg: #1d3548; --warn: #ffb74d; --warn-bg: #4a3520; --bad: #ef9a9a; --bad-bg: #4a2020; --mute-bg: #34342f;
 }
 @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
@@ -21,7 +21,7 @@
         --color-gray-500: #a5a09a; --color-gray-700: #ccc8c2; --color-gray-900: #f0ede8;
         --bg-page: #1a1a18; --bg-card: #242420; --bg-input: #2e2e2a; --bg-sub: #2a2a26;
         --border: #3a3a34; --border-input: #66665c;
-        --ok: #7fd09a; --ok-bg: #1e3a2a; --warn: #ffb74d; --warn-bg: #4a3520; --bad: #ef9a9a; --bad-bg: #4a2020; --mute-bg: #34342f;
+        --ok: #7fd09a; --ok-bg: #1e3a2a; --info: #8cc4ee; --info-bg: #1d3548; --warn: #ffb74d; --warn-bg: #4a3520; --bad: #ef9a9a; --bad-bg: #4a2020; --mute-bg: #34342f;
     }
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -161,3 +161,5 @@ dialog fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .er-delrow { align-items: flex-start; margin-bottom: 0.5rem; } .er-delrow input { flex: none; margin-top: 0.1rem; }
 .er-in a { color: var(--color-gray-700); }
 div.er-in { color: var(--color-gray-500); max-width: 60ch; }
+.er-tag.info { background: var(--info-bg); color: var(--info); }
+.er-gap { max-width: 68ch; margin-top: 0.25rem; } .er-gap a { color: inherit; }

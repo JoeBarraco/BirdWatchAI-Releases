@@ -338,21 +338,23 @@
         },
 
         async products() {
-            const data = await api('products');
+            const [data, buys] = await Promise.all([api('products'), api('purchases')]); data.arrivals = arrivals(buys);
             return `<div class="er-bar"><h2>Products</h2><button type="button" class="er-btn main" data-act="product">New product</button></div><p class="er-muted" style="margin-bottom:0.75rem">What you sell and ship. Open one to see its bill of materials.</p>
                 <div class="er-tablewrap"><table><thead><tr><th class="er-hide-s">BW part #</th><th>Name</th><th class="er-num">Price</th><th class="er-num">Avg cost</th><th class="er-num er-hide-s">Last cost</th><th class="er-hide-s"></th></tr></thead><tbody>
-                ${sellable(data).map(p => { const b = bomOf(p.key, data), no = productNo(p); return `<tr><td class="er-small er-hide-s er-sku">${esc(no)}</td><td><a href="#product/${enc(p.key)}">${esc(p.name)}</a><div class="er-show-s er-small er-muted">${esc(no)}</div><div class="er-small er-muted er-desc">${esc(data.texts[p.key] || '')}</div><div class="er-show-s">${canShip(b)}</div></td>
+                ${sellable(data).map(p => { const b = bomOf(p.key, data), no = productNo(p); return `<tr><td class="er-small er-hide-s er-sku">${esc(no)}</td><td><a href="#product/${enc(p.key)}">${esc(p.name)}</a><div class="er-show-s er-small er-muted">${esc(no)}</div><div class="er-small er-muted er-desc">${esc(data.texts[p.key] || '')}</div>${gapLine(b, data)}<div class="er-show-s">${canShip(b)}</div></td>
                     <td class="er-num">${p.price == null ? '<span class="er-small er-muted">Not in shop</span>' : usd(p.price / 100) + (p.here ? '<div class="er-small er-muted er-date">Planned</div>' : '')}</td><td class="er-num">${money(b.avg)}</td><td class="er-num er-hide-s">${lastCell(b.last)}</td><td class="er-num er-hide-s">${canShip(b)}</td></tr>`; }).join('')}</tbody></table></div>
-                <p class="er-small er-muted" style="margin-top:0.6rem">Avg cost is the average paid for what you have. Last cost is the newest price of each part, with the date of the newest one. A + means some parts have no cost yet.</p>`;
+                <p class="er-small er-muted" style="margin-top:0.6rem">Avg cost is the average paid for what you have. Last cost is the newest price of each part, with the date of the newest one. A + means some parts have no cost yet.</p>
+                <p class="er-small er-muted"><strong>Can make</strong>: you have the materials, but it has to be built or printed first. <strong>When parts arrive</strong>: everything else it needs is on order. <strong>Missing parts</strong>: something it needs is not on hand or on order. Each count is for that product alone.</p>`;
         },
 
         async product(key) {
-            const data = await api('products'), p = sellable(data).find(x => x.key === key);
+            const [data, buys] = await Promise.all([api('products'), api('purchases')]); data.arrivals = arrivals(buys); const p = sellable(data).find(x => x.key === key);
             if (!p) return empty('That product was not found.');
             const b = bomOf(key, data);
             return `<p><a href="#products">&larr; All products</a></p><div class="er-bar"><h2>${esc(p.name)}</h2><div class="er-row">${canShip(b)}${p.here ? `<button type="button" class="er-btn er-slim" data-act="product" data-sku="${esc(p.here)}">Edit</button><button type="button" class="er-btn er-slim danger" data-act="delete-part" data-sku="${esc(p.here)}">Delete</button>` : ''}</div></div><p class="er-small er-muted" style="margin:-0.5rem 0 0.75rem">BW part # ${esc(productNo(p))}</p><div class="er-row" style="margin-bottom:0.9rem;align-items:flex-start"><p class="grow er-desc" style="white-space:pre-line">${data.texts[key] ? esc(data.texts[key]) : '<span class="er-muted">No description yet.</span>'}</p><button type="button" class="er-btn er-slim" data-act="edit-text" data-key="${esc(key)}" data-name="${esc(p.name)}">Edit description</button></div>
                 <div class="er-card"><p><strong>${num(b.now)}</strong> can ship from finished stock.${b.now < 999 && b.limits.length ? ` Limited by: ${b.limits.slice(0, 6).map(esc).join('; ')}.` : ''}</p>
                 <p><strong>${b.made >= 999 ? '999 or more' : num(b.made)}</strong> can ship if you first make what you have the materials for.${b.made < 999 && b.block.length ? ` To ship more, you still need: ${b.block.map(esc).join('; ')}.` : ''}</p>
+                ${b.soon > b.made ? `<p><strong>${b.soon >= 999 ? '999 or more' : num(b.soon)}</strong> can ship once what is on order arrives.${b.due ? ` The next one can go after ${day(b.due)}.` : ' Not every part has a due date.'}</p>` : ''}
                 <p style="margin-top:0.5rem">${p.here ? 'Not in the shop' + (p.price == null ? '' : ` · planned price ${usd(p.price / 100)}`) : 'Price ' + usd(p.price / 100)} · avg cost <strong>${money(b.avg)}</strong> · last cost <strong>${money(b.last)}</strong>${b.last.on ? ` as of ${day(b.last.on)}` : ''}</p>
                 ${b.unknown.size ? `<p class="er-small er-muted">Cost not known yet, so not included: ${[...b.unknown].map(esc).join('; ')}.</p>` : ''}
                 ${b.waits.length ? `<p class="er-small er-muted">The order decides: ${b.waits.map(esc).join('; ')}. The cost uses the dearest option.</p>` : ''}</div>
@@ -483,10 +485,10 @@
         const open_ = leaves.filter(n => n.type === 'choice'), anyOf = n => n.from.reduce((t, k) => t + avail(k), 0);
         const now = unmapped || !leaves.some(n => n.stocked || n.type === 'choice') ? 0 : Math.min(...Object.entries(need).map(([k, q]) => Math.floor(avail(k) / q)), ...open_.map(n => Math.floor(anyOf(n) / n.qty)));
         const limits = [...Object.keys(need).filter(k => Math.floor(avail(k) / need[k]) === now).map(k => info[k].name), ...open_.filter(n => Math.floor(anyOf(n) / n.qty) === now).map(n => n.name)];
-        const block = new Set(), possible = n => {
+        const block = new Set(), possible = (n, has = avail) => {
             const left = {};
             const take = (sku, q) => {
-                left[sku] ??= avail(sku);
+                left[sku] ??= has(sku);
                 const use = Math.min(left[sku], q); left[sku] -= use; q -= use;
                 if (q <= 1e-9) return true;
                 if (!['assembly', 'printed'].includes(info[sku].type)) { block.add(info[sku].name); return false; }
@@ -495,10 +497,17 @@
             };
             block.clear();
             // For a choice, use what is finished first, then whichever option can still be made.
-            const pick = c => { let q = c.qty * n; for (const k of c.from) { left[k] ??= avail(k); const use = Math.min(left[k], q); left[k] -= use; q -= use; } return q <= 1e-9 || c.from.some(k => { const keep = { ...left }, was = new Set(block); if (take(k, q)) return true; Object.keys(left).forEach(x => delete left[x]); Object.assign(left, keep); if (c.from.indexOf(k) < c.from.length - 1) { block.clear(); was.forEach(x => block.add(x)); } return false; }); };
+            const pick = c => { let q = c.qty * n; for (const k of c.from) { left[k] ??= has(k); const use = Math.min(left[k], q); left[k] -= use; q -= use; } return q <= 1e-9 || c.from.some(k => { const keep = { ...left }, was = new Set(block); if (take(k, q)) return true; Object.keys(left).forEach(x => delete left[x]); Object.assign(left, keep); if (c.from.indexOf(k) < c.from.length - 1) { block.clear(); was.forEach(x => block.add(x)); } return false; }); };
             return [...Object.entries(need).map(([k, q]) => take(k, q * n)), ...open_.map(pick)].every(Boolean);
         };
         let made = now; while (!unmapped && Number.isFinite(made) && made < 999 && possible(made + 1)) made++;
+        // With what is on order and being made as well; and the day the last of it is due for one to ship.
+        const needs_ = [...block], incoming = (sku, by) => Number(stock[sku]?.being_built || 0) + (data.arrivals || []).filter(x => x.sku === sku && (by === undefined || (x.due || '9999') <= by)).reduce((t, x) => t + x.n, 0), after = by => sku => Math.max(0, Number(stock[sku]?.on_hand ?? 0) + incoming(sku, by) - Number(stock[sku]?.reserved ?? 0));
+        let soon = made; while (!unmapped && Number.isFinite(soon) && soon < 999 && possible(soon + 1, after())) soon++;
+        const day_ = soon > made ? [...new Set((data.arrivals || []).map(x => x.due || '9999'))].sort().find(d => possible(made + 1, after(d))) : '', due = day_ === '9999' ? '' : day_;
+        // What one more is short of: not even on order, or only waiting to arrive.
+        if (!unmapped && !soon) possible(1, after());
+        const gaps = soon ? needs_ : [...block];
         const unknown = new Set();
         const cost = (sku, seen = []) => {
             const c = info[sku].unit_cost;
@@ -512,7 +521,7 @@
         const book = costBook(data), total_ = last => book.sum(leaves.map(n => [n.qty, n.unmapped ? { v: 0, part: true, on: '' } : n.type === 'choice' ? n.from.map(k => book.of(k, last)).reduce((a, b) => b.v > a.v ? b : a, { v: 0, part: true, on: '' }) : book.of(n.sku, last)]));
         // How many of a kit its parts would make, so a closed row still shows a shortage inside it.
         const sets = n => { const q = {}; picks([n]).filter(x => x.stocked && x.type !== 'choice').forEach(x => { q[x.sku] = (q[x.sku] || 0) + x.qty; }); const l = Object.entries(q).map(([k, v]) => Math.floor(avail(k) * n.qty / v + 1e-9)); return l.length ? Math.min(...l) : null; };
-        return { sets, anyOf, bom, leaves, now, made, limits, total, unknown, avg: total_(false), last: total_(true), block: [...block], waits: leaves.filter(n => n.type === 'choice').map(n => n.name), unmapped, avail, each, partial };
+        return { sets, anyOf, bom, leaves, now, made, limits, total, unknown, avg: total_(false), last: total_(true), block: needs_, soon, due, gaps, waits: leaves.filter(n => n.type === 'choice').map(n => n.name), unmapped, avail, each, partial };
     }
     const productNo = p => p.sku || partNo(p.key);
     const sellable = data => {
@@ -628,7 +637,15 @@
             ${Object.entries(LABELS).map(([k, v]) => { const l = have.filter(i => i.label === k && !i.projects.length); return group(`${v} · ${usd(worth(l))}`, l); }).join('')}
             ${group('None on hand or on order', list.filter(i => !i.have))}`;
     }
-    const canShip = b => !b.leaves.length ? tag('No parts yet', 'warn') : b.unmapped ? tag('No bill of materials', 'bad') : tag(b.now ? `Can ship ${num(b.now)} now` : 'Cannot ship now', b.now ? 'ok' : 'warn');
+    const canShip = b => !b.leaves.length ? tag('No parts yet', 'warn') : b.unmapped ? tag('No bill of materials', 'bad') : b.now ? tag(`Can ship ${num(b.now)} now`, 'ok') : b.made ? tag(`Can make ${b.made >= 999 ? 'plenty' : num(b.made)}`, 'info')
+        : b.soon ? tag(`${num(b.soon)} when parts arrive`, 'info') + (b.due ? `<div class="er-small er-muted er-date">Due ${day(b.due).replace(/, \d{4}$/, '')}</div>` : '') : tag('Missing parts', 'warn');
+    function gapLine(b, data) {
+        if (b.now || b.made || b.unmapped || !b.leaves.length || !b.gaps.length) return '';
+        const link = t => { const i = data.items.find(x => t === x.name || t.startsWith(x.name + ': ')); return i ? `<a href="#item/${enc(i.sku)}">${esc(i.name)}</a>${t === i.name ? '' : ' (no bill of materials yet)'}` : esc(t); };
+        return `<div class="er-small er-gap"><strong>${b.soon ? 'Waiting for' : 'Missing'}:</strong> ${b.gaps.map(link).join('; ')}</div>`;
+    }
+    // What is still to come on open purchases, for the dates above.
+    const arrivals = buys => buys.filter(p => p.status === 'open').flatMap(p => p.lines.map(l => ({ sku: l.sku, n: Math.max(0, l.qty - l.received), due: (p.due_at || '').slice(0, 10) })));
 
     function needsTable(needs, open) {
         return `<div class="er-tablewrap"><table><thead><tr><th>Component</th><th class="er-num">Required</th>${open ? '<th class="er-num">Picked</th><th class="er-hide-s">Where</th>' : ''}</tr></thead><tbody>${needs.map(n => {
