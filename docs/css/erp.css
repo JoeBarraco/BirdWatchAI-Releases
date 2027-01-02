@@ -159,3 +159,5 @@ dialog fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .er-numlink { font: inherit; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--color-primary); background: none; border: 0; padding: 0.35rem 0.4rem; margin: -0.35rem -0.4rem; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; border-radius: 6px; }
 .er-numlink:hover { background: var(--mute-bg); }
 .er-delrow { align-items: flex-start; margin-bottom: 0.5rem; } .er-delrow input { flex: none; margin-top: 0.1rem; }
+.er-in a { color: var(--color-gray-700); }
+div.er-in { color: var(--color-gray-500); max-width: 60ch; }
