@@ -1,4 +1,4 @@
-// Stock and orders (erp.html): the screens for the ERP in Supabase schema "erp".
+// FlightDeck (erp.html): the screens for the ERP in Supabase schema "erp".
 //
 // This file holds no data and no secrets. Every read and write goes through one function,
 // public.erp_api(action, args), which checks the signed-in account against erp.staff on the
